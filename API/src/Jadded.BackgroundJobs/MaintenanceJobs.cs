@@ -1,6 +1,8 @@
 using Hangfire;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Jadded.Application.Common.Interfaces;
 
 namespace Jadded.BackgroundJobs;
@@ -59,14 +61,34 @@ public sealed class HousekeepingPurgeJob(
             logger,
             async (services, ct) =>
             {
-                var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<JobsOptions>>().Value;
+                var options = services.GetRequiredService<IOptions<JobsOptions>>().Value;
                 var clock = services.GetRequiredService<TimeProvider>();
                 var db = services.GetRequiredService<IApplicationDBContext>();
                 var persistence = services.GetRequiredService<IPersistenceOperations>();
-                var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-Math.Max(1, options.ErrorLogRetentionDays));
 
-                var oldLogs = db.ErrorLogs.Where(e => e.CreatedAt < cutoff);
-                await persistence.ExecuteDeleteOrRemoveAsync(oldLogs, ct);
+                await ErrorLogPurger.PurgeOlderThanAsync(db, persistence, clock, options.ErrorLogRetentionDays, ct);
             },
             cancellationToken);
+}
+
+public static class ErrorLogPurger
+{
+    public static Task<int> PurgeOlderThanAsync(
+        IApplicationDBContext db,
+        IPersistenceOperations persistence,
+        TimeProvider clock,
+        int retentionDays,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-Math.Max(1, retentionDays));
+        var oldLogs = db.ErrorLogs
+            .IgnoreQueryFilters()
+            .Where(e => e.CreatedAt < cutoff);
+
+        return persistence.ExecuteDeleteOrRemoveAsync(oldLogs, ct);
+    }
 }

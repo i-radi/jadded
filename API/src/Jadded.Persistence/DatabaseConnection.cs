@@ -36,8 +36,10 @@ public static class DatabaseConnection
             Username = configuration["Database:User"] is { Length: > 0 } user ? user : "jadded",
             Password = configuration["Database:Password"],
             SslMode = SslMode.Prefer,
-            MaxPoolSize = int.TryParse(configuration["Database:MaxPoolSize"], out var pool) ? pool : 30,
+            MaxPoolSize = int.TryParse(configuration["Database:MaxPoolSize"], out var pool) ? pool : 20,
             CommandTimeout = 15,
+            ConnectionIdleLifetime = 60,
+            ConnectionPruningInterval = 10,
         }.ConnectionString;
     }
 
@@ -79,6 +81,10 @@ public static class DatabaseConnection
             Username = username,
             Password = password,
             SslMode = SslMode.Require,
+            MaxPoolSize = 20,
+            CommandTimeout = 15,
+            ConnectionIdleLifetime = 60,
+            ConnectionPruningInterval = 10,
         };
 
         var query = uri.Query.TrimStart('?');
@@ -92,6 +98,14 @@ public static class DatabaseConnection
                 if (key == "sslmode" && Enum.TryParse<SslMode>(val, true, out var sslMode))
                 {
                     builder.SslMode = sslMode;
+                }
+                else if (key == "maxpoolsize" && int.TryParse(val, out var maxPool) && maxPool > 0)
+                {
+                    builder.MaxPoolSize = maxPool;
+                }
+                else if (key == "commandtimeout" && int.TryParse(val, out var timeout) && timeout > 0)
+                {
+                    builder.CommandTimeout = timeout;
                 }
             }
         }

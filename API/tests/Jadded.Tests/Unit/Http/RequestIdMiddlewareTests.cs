@@ -119,7 +119,7 @@ public sealed class RequestIdMiddlewareTests
                 services.RemoveAll<IApplicationDBContext>();
                 services.RemoveAll<NpgsqlDataSource>();
 
-                services.AddDbContext<ApplicationDBContext>(options =>
+                services.AddDbContextPool<ApplicationDBContext>(options =>
                     options.UseInMemoryDatabase(_dbName));
                 services.AddScoped<IApplicationDBContext>(sp =>
                     sp.GetRequiredService<ApplicationDBContext>());
