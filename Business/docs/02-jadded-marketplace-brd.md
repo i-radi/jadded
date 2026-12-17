@@ -47,7 +47,7 @@ Launch **Jadded (جَدِّد)** — *"جدّد بيتك.. من بيت لبيت"
 
 ### 2.3 Full Codebase Rename (`EPIC-00`)
 Per stakeholder decision, the entire boilerplate codebase (while keeping the Git repository name unchanged) must be renamed to **Jadded**:
-- **`.NET 10` (`API/`):** Rename `RadiBoilerplate.slnx` → `Jadded.slnx`, all `.csproj` files (`Jadded.Api`, `Jadded.Application`, `Jadded.Domain`, `Jadded.Infrastructure`, `Jadded.Persistence`, `Jadded.BackgroundJobs`, `Jadded.Tests`), all C# namespaces (`RadiBoilerplate.*` → `Jadded.*`), `Dockerfile`, `appsettings*.json`, and `docs/swagger/`.
+- **`.NET 10` (`API/`):** Rename the legacy starter solution (`*.slnx`) → `Jadded.slnx`, all `.csproj` files (`Jadded.Api`, `Jadded.Application`, `Jadded.Domain`, `Jadded.Infrastructure`, `Jadded.Persistence`, `Jadded.BackgroundJobs`, `Jadded.Tests`), all C# namespaces (`Jadded.*`), `Dockerfile`, `appsettings*.json`, and `docs/swagger/`.
 - **`Next.js 16` (`Web/`):** Update `Web/src/config/brand.ts`, `Web/src/app/globals.css`, `package.json`, metadata/titles, default locale to `ar` (`dir="rtl"`), and Jadded SVG/icon assets.
 - **`Expo` (`Mobile/`):** Update `Mobile/app.config.js` (app name, slug, bundleId/package `com.raditech.jadded`), `Mobile/lib/theme.ts`, EN/AR i18n strings, and app icon/splash assets.
 - **CI/CD & Docs:** Update `.github/workflows/ci.yml`, `production-cd.yml`, `deploy-mobile-eas.yml` project/solution references.

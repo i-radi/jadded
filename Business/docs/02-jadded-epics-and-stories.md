@@ -26,16 +26,16 @@
 
 ### `STORY-001`: Rename .NET Solution, Projects, Namespaces & CI/CD Workflows to Jadded
 - **As a** developer on the Jadded team
-- **I want to** rename `RadiBoilerplate.slnx`, all `.csproj` projects, C# namespaces, `Dockerfile`, and GitHub Actions workflows to `Jadded`
+- **I want to** rename the legacy starter `.slnx`, all `.csproj` projects, C# namespaces, `Dockerfile`, and GitHub Actions workflows to `Jadded`
 - **So that** the entire backend codebase, artifacts, and CI pipelines reflect the Jadded brand cleanly
 - **Story Points:** 5
 - **Labels:** `api`, `devops`
 - **Acceptance Criteria:**
-  1. **Given** the `API/` directory, **When** `RadiBoilerplate.slnx` and all `RadiBoilerplate.*` projects/namespaces are renamed to `Jadded.slnx` and `Jadded.*`, **Then** `dotnet build API/Jadded.slnx` succeeds with 0 errors and 0 warnings.
+  1. **Given** the `API/` directory, **When** the legacy starter `.slnx` and all projects/namespaces are renamed to `Jadded.slnx` and `Jadded.*`, **Then** `dotnet build API/Jadded.slnx` succeeds with 0 errors and 0 warnings.
   2. **Given** `Jadded.Tests` including `ArchitectureGuardrailTests`, **When** `dotnet test API/Jadded.slnx --no-build` runs, **Then** all unit and integration tests pass.
   3. **Given** `.github/workflows/ci.yml` and `production-cd.yml`, **When** solution/project paths and service names are updated to `Jadded`, **Then** workflow YAML syntax is valid and references `API/Jadded.slnx`.
 - **Technical Tasks:**
-  - [ ] API: Rename `.slnx`, `.csproj` folders/files, and `RadiBoilerplate.*` namespaces to `Jadded.*`
+  - [ ] API: Rename `.slnx`, `.csproj` folders/files, and all namespaces to `Jadded.*`
   - [ ] API: Update `Dockerfile`, `appsettings*.json`, and `docs/swagger/`
   - [ ] DevOps: Update `.github/workflows/*.yml`
 
