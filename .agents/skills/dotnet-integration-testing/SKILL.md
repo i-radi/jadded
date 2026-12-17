@@ -1,6 +1,6 @@
 ---
 name: dotnet-integration-testing
-description: Write xUnit unit and InMemory EF Core tests in API/tests/RadiBoilerplate.Tests/ following ArchitectureGuardrailTests.
+description: Write xUnit unit and InMemory EF Core tests in API/tests/Jadded.Tests/ following ArchitectureGuardrailTests.
 ---
 
 # .NET Testing Guide (`API/tests/`)
@@ -15,4 +15,4 @@ description: Write xUnit unit and InMemory EF Core tests in API/tests/RadiBoiler
    - Controllers namespace has no DTOs or enums.
    - Constructors in Application/Persistence/Infrastructure have no `= null` optional interface parameters.
 3. **Execution Rule**:
-   - Always run `dotnet build API/RadiBoilerplate.slnx` first, then `dotnet test API/RadiBoilerplate.slnx --no-build` sequentially.
+   - Always run `dotnet build API/Jadded.slnx` first, then `dotnet test API/Jadded.slnx --no-build` sequentially.

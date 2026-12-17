@@ -36,13 +36,13 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restore API dependencies
-        run: dotnet restore API/RadiBoilerplate.slnx
+        run: dotnet restore API/Jadded.slnx
 
       - name: Build API solution
-        run: dotnet build API/RadiBoilerplate.slnx --no-restore -c Release
+        run: dotnet build API/Jadded.slnx --no-restore -c Release
 
       - name: Run API tests
-        run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+        run: dotnet test API/Jadded.slnx --no-build -c Release
 
   web:
     name: Web (Typecheck, Lint, Test, Build)
@@ -82,7 +82,7 @@ jobs:
       - name: Build Next.js app
         working-directory: Web
         env:
-          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_APP_ENV: ${{ (github.ref_name == 'QA' || github.base_ref == 'QA') && 'qa' || (github.ref_name == 'Staging' || github.base_ref == 'Staging') && 'staging' || 'production' }}
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
         run: pnpm build

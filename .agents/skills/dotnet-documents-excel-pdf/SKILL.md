@@ -1,6 +1,6 @@
 ---
 name: dotnet-documents-excel-pdf
-description: Export/Import Excel workbooks (ClosedXML), render Arabic RTL PDFs (QuestPDF), and store files in Cloudflare R2 (primary) or AWS S3/Local in RadiBoilerplate API/.
+description: Export/Import Excel workbooks (ClosedXML), render Arabic RTL PDFs (QuestPDF), and store files in Cloudflare R2 (primary) or AWS S3/Local in Jadded API/.
 ---
 
 # Documents (Excel & Arabic PDF) + Cloud Storage (`API/`)

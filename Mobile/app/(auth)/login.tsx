@@ -23,7 +23,7 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const emailError = email.length > 0 && !isValidEmail(email) ? 'Invalid email' : null
+  const emailError = email.length > 0 && !isValidEmail(email) ? t('auth.emailInvalid') : null
   const canSubmit = isValidEmail(email) && password.length >= 8 && !busy
 
   const handleLogin = async () => {
@@ -48,6 +48,11 @@ export default function LoginScreen() {
             <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={s.brandHeader}>
+            <Text style={[s.brandTitle, rtlText(isRTL)]}>{t('brand.name')}</Text>
+            <Text style={[s.brandTagline, rtlText(isRTL)]}>{t('brand.tagline')}</Text>
           </View>
 
           <Card style={{ gap: spacing.sm }}>
@@ -83,6 +88,16 @@ const s = StyleSheet.create({
   scroll: { padding: spacing.lg, gap: spacing.lg },
   topBar: { flexDirection: 'row', justifyContent: 'flex-end' },
   langBtn: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14 },
+  brandHeader: {
+    backgroundColor: '#CCFBF1',
+    borderRadius: 14,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    gap: 4,
+  },
+  brandTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.primary },
+  brandTagline: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.xs },
   error: { color: colors.danger, fontSize: 13 },
   linkWrap: { paddingTop: spacing.xs, alignItems: 'center' },

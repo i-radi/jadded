@@ -5,10 +5,10 @@ Use this prompt when starting a **new project** from `starter-template/`. Copy e
 ---
 
 ```markdown
-You are building a new full-stack application based on the `AppBoilerplate/starter-template` template.
+You are building a new full-stack application based on the `Jadded/starter-template` template.
 
 ## Project Configuration
-- **Project / Solution Name:** `<MyApp>` (replace `RadiBoilerplate` across namespaces, `.slnx`, `.csproj`, `docker-compose.yml`, CI workflows, and test fixtures).
+- **Project / Solution Name:** `<MyApp>` (replace `Jadded` across namespaces, `.slnx`, `.csproj`, `docker-compose.yml`, CI workflows, and test fixtures).
 - **Primary Domain:** `<Describe your product domain, user roles, and core entities>`.
 - **Database:** PostgreSQL 17 (via `db/baseline/baseline.sql` + numbered `db/migrations/NNNN_*.sql`).
 - **Backend:** `.NET 10` Vertical Slice Architecture + MediatR + FluentValidation + EF Core + Hangfire + Refit (`api/`).
@@ -23,7 +23,7 @@ You are building a new full-stack application based on the `AppBoilerplate/start
 
 ## First-Time Bootstrap Checklist
 1. Copy `starter-template/` into your new repository folder.
-2. Rename `RadiBoilerplate` -> `<MyApp>` in `api/` (`RadiBoilerplate.slnx`, project folders, `.csproj` files, `namespace` declarations, and `RADIBOILERPLATE_TEST_DB`).
+2. Rename `Jadded` -> `<MyApp>` in `api/` (`Jadded.slnx`, project folders, `.csproj` files, `namespace` declarations, and `JADDED_TEST_DB`).
 3. Update `mobile/app.config.js` and `mobile/package.json` with your app name, slug, bundle ID, and scheme.
 4. Copy `.env.example` to `.env` (and `mobile/.env.example` to `mobile/.env`), setting `ConnectionStrings__DefaultConnection`, `Auth__SigningKey`, `Secrets__EncryptionKey`, and `EXPO_PUBLIC_API_URL`.
 5. Start PostgreSQL 17 (`docker compose up -d postgres`) and verify:
@@ -34,14 +34,14 @@ You are building a new full-stack application based on the `AppBoilerplate/start
 
 ---
 
-## Quick Directory Map of `AppBoilerplate/`
+## Quick Directory Map of `Jadded/`
 
 | Path | Purpose |
 |---|---|
 | `docs-playbook/` | Standalone Markdown reference for any AI agent or developer |
 | `starter-template/AGENTS.md` | Root agent instructions enforced in the repository |
 | `starter-template/.agents/` | Agent personas, rules, skills, and Jira/PR automation scripts |
-| `starter-template/api/` | `.NET 10` solution (`RadiBoilerplate.slnx`) with full pipeline, persistence, jobs, Refit, and architecture tests |
+| `starter-template/api/` | `.NET 10` solution (`Jadded.slnx`) with full pipeline, persistence, jobs, Refit, and architecture tests |
 | `starter-template/mobile/` | `Expo v54` + `TypeScript` app with `http.ts`, `EN/AR` RTL, `DataQueue`, `DataTable`, `useKeysetPagination`, and Jest tests |
 | `starter-template/db/` | PostgreSQL 17 `baseline/baseline.sql`, `baseline/seed.sql`, and `migrations/` |
 | `starter-template/docker/` | Container database initialization script |

@@ -1,6 +1,6 @@
 ---
 name: dotnet-sql-migrations
-description: Author PostgreSQL / Neon Postgres baseline and incremental SQL migrations in db/ for RadiBoilerplate DatabaseMigrator.
+description: Author PostgreSQL / Neon Postgres baseline and incremental SQL migrations in db/ for Jadded DatabaseMigrator.
 ---
 
 # SQL Migrations & Neon Postgres (`db/`)

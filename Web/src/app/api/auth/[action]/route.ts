@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth/session";
 import type { AuthTokenResponse, AuthUser } from "@/types/common";
 
-type AuthAction = "login" | "register" | "logout" | "refresh" | "me";
+type AuthAction = "login" | "register" | "logout" | "refresh" | "me" | "delete-account";
 
 async function forwardToBackend(
   path: string,
@@ -41,6 +41,50 @@ function unwrapEnvelope<T>(payload: unknown): T {
   return payload as T;
 }
 
+async function tryRefreshForMe(): Promise<AuthUser | null> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return null;
+
+  try {
+    const refreshRes = await forwardToBackend(env.AUTH_REFRESH_PATH, {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!refreshRes.ok) {
+      await clearAuthCookies();
+      return null;
+    }
+
+    const payload = await refreshRes.json().catch(() => ({}));
+    const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
+    if (!tokens.accessToken) {
+      await clearAuthCookies();
+      return null;
+    }
+
+    await setAuthCookies({
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      user: tokens.user,
+      accessTokenMaxAge: tokens.expiresIn,
+    });
+
+    if (tokens.user) {
+      return tokens.user;
+    }
+
+    const meRes = await forwardToBackend(env.AUTH_ME_PATH, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    });
+    if (!meRes.ok) return null;
+    const raw = await meRes.json();
+    return unwrapEnvelope<AuthUser>(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ action: string }> }
@@ -51,13 +95,18 @@ export async function GET(
   }
 
   const token = await getAccessToken();
-  if (!token) {
-    return NextResponse.json({ user: null }, { status: 200 });
-  }
 
   if (env.NEXT_PUBLIC_DEMO_MODE) {
+    if (!token) {
+      return NextResponse.json({ user: null }, { status: 200 });
+    }
     const user = await getSessionUser();
     return NextResponse.json({ user }, { status: 200 });
+  }
+
+  if (!token) {
+    const refreshedUser = await tryRefreshForMe();
+    return NextResponse.json({ user: refreshedUser }, { status: 200 });
   }
 
   try {
@@ -65,6 +114,10 @@ export async function GET(
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (upstream.status === 401) {
+      const refreshedUser = await tryRefreshForMe();
+      return NextResponse.json({ user: refreshedUser }, { status: 200 });
+    }
     if (!upstream.ok) {
       return NextResponse.json({ user: null }, { status: 200 });
     }
@@ -81,6 +134,38 @@ export async function POST(
   context: { params: Promise<{ action: string }> }
 ) {
   const { action } = (await context.params) as { action: AuthAction };
+
+  if (action === "delete-account") {
+    const accessToken = await getAccessToken();
+
+    if (!env.NEXT_PUBLIC_DEMO_MODE) {
+      if (!accessToken) {
+        return NextResponse.json(
+          { title: "Unauthorized", status: 401 },
+          { status: 401 }
+        );
+      }
+
+      try {
+        const upstream = await forwardToBackend(env.AUTH_ME_PATH, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (!upstream.ok) {
+          const payload = await upstream.json().catch(() => ({}));
+          return NextResponse.json(payload, { status: upstream.status });
+        }
+      } catch {
+        return NextResponse.json(
+          { title: "Backend unreachable", status: 503 },
+          { status: 503 }
+        );
+      }
+    }
+
+    await clearAuthCookies();
+    return NextResponse.json({ success: true }, { status: 200 });
+  }
 
   if (action === "logout") {
     const accessToken = await getAccessToken();
@@ -162,11 +247,25 @@ export async function POST(
         );
       }
 
+      const isDemoAdmin =
+        action === "login" && email === "admin@jadded.eg";
+      const demoRole = isDemoAdmin ? "Admin" : "User";
+      const isDemoMerchant =
+        action === "register" && body.accountType === "Merchant";
       const demoUser: AuthUser = {
         id: crypto.randomUUID(),
-        fullName,
+        fullName: isDemoAdmin ? "Jadded Admin" : fullName,
         email,
-        roles: ["User"],
+        role: demoRole,
+        roles: [demoRole],
+        phoneNumber: typeof body.phoneNumber === "string" ? body.phoneNumber : null,
+        isPhoneVerified: false,
+        accountType: isDemoMerchant ? "Merchant" : "Individual",
+        showroomName:
+          isDemoMerchant && typeof body.showroomName === "string"
+            ? body.showroomName
+            : null,
+        isVerifiedMerchant: false,
       };
 
       await setAuthCookies({

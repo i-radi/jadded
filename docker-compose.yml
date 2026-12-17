@@ -2,15 +2,15 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-radiboilerplate}
-      POSTGRES_USER: ${POSTGRES_USER:-radiboilerplate}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-radiboilerplate}
+      POSTGRES_DB: ${POSTGRES_DB:-jadded}
+      POSTGRES_USER: ${POSTGRES_USER:-jadded}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jadded}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-radiboilerplate} -d ${POSTGRES_DB:-radiboilerplate}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jadded} -d ${POSTGRES_DB:-jadded}"]
       interval: 5s
       timeout: 5s
       retries: 10

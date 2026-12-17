@@ -38,7 +38,7 @@ export const env = createEnv({
    * Public environment variables exposed to the browser (must start with NEXT_PUBLIC_).
    */
   client: {
-    NEXT_PUBLIC_APP_NAME: z.string().min(1).default("RadiBoilerplate"),
+    NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Jadded"),
     NEXT_PUBLIC_APP_ENV: z
       .enum(["development", "qa", "sit", "staging", "uat", "production"])
       .default("development"),

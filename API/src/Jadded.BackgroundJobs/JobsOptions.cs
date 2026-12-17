@@ -1,0 +1,12 @@
+namespace Jadded.BackgroundJobs;
+
+public sealed class JobsOptions
+{
+    public const string SectionName = "Jobs";
+
+    public bool Enabled { get; set; } = true;
+    public string OperationLockCleanupCron { get; set; } = "*/5 * * * *";
+    public string IdempotencyCleanupCron { get; set; } = "0 * * * *";
+    public string HousekeepingPurgeCron { get; set; } = "30 2 * * *";
+    public int ErrorLogRetentionDays { get; set; } = 30;
+}

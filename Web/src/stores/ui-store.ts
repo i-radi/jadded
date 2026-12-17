@@ -23,7 +23,7 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
-      dir: "ltr",
+      dir: "rtl",
       theme: "light",
       sidebarOpen: true,
       setDir: (dir) => set({ dir }),
@@ -37,7 +37,7 @@ export const useUiStore = create<UiState>()(
         set((state) => ({ sidebarOpen: !state.sidebarOpen })),
     }),
     {
-      name: "app-ui-preferences",
+      name: "jadded-ui-preferences",
       partialize: (state) => ({ dir: state.dir, theme: state.theme }),
     }
   )

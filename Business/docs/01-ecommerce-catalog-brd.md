@@ -2,7 +2,7 @@
 
 - **Document ID:** `BRD-001`
 - **Status:** Approved
-- **Owner:** RadiBoilerplate Core Team
+- **Owner:** Jadded Core Team
 - **Platforms:** `.NET 10 API` (`API/`), `Next.js 16 Web` (`Web/`), `Expo Mobile` (`Mobile/`)
 
 ## 1. Executive Summary

@@ -5,7 +5,7 @@ Consolidated operational skills for building, logging, testing, and delivering f
 ---
 
 ## Skill 1: `request-pipeline`
-Apply to every MediatR request handler in `RadiBoilerplate.Application/Features/`.
+Apply to every MediatR request handler in `Jadded.Application/Features/`.
 
 ### Pipeline Order
 `ValidationBehavior` → `DistributedLockBehavior` → `IdempotencyBehavior` → `TransactionalBehavior` → `Handler`
@@ -28,15 +28,15 @@ Apply to every MediatR request handler in `RadiBoilerplate.Application/Features/
 
 ## Skill 2: `serilog-logging`
 1. Use `[LoggerMessage]` source-generated structured log methods with named properties (never string interpolation).
-2. **Outbound External HTTP:** Chain `.AddExternalHttpDefaults()` on every Refit client in `RadiBoilerplate.Infrastructure/DependencyInjection.cs` (`ExternalHttpLoggingHandler` + Polly resilience). Pass `logBodies: false` for OTPs, tokens, or documents; pass `enableRetries: false` for non-idempotent billed calls (`POST` charges).
+2. **Outbound External HTTP:** Chain `.AddExternalHttpDefaults()` on every Refit client in `Jadded.Infrastructure/DependencyInjection.cs` (`ExternalHttpLoggingHandler` + Polly resilience). Pass `logBodies: false` for OTPs, tokens, or documents; pass `enableRetries: false` for non-idempotent billed calls (`POST` charges).
 3. **Inbound Webhooks:** Ensure callback routes match `InboundWebhookLoggingMiddleware.IsThirdPartyInboundPath` so payloads are logged with `HttpPayloadRedactor`.
 4. **Never Log Unredacted:** Passwords, passcodes, JWT/refresh tokens, API keys, webhook signatures, card PAN/CVV, or raw bank credentials.
 
 ---
 
 ## Skill 3: `integration-testing`
-- Tests live in `api/tests/RadiBoilerplate.Tests/Integration/`.
-- `PostgresApiFactory` (`WebApplicationFactory<Program>`) + `PostgresApiTestBase` runs the real HTTP pipeline against cloned PostgreSQL 17 scratch databases (`RADIBOILERPLATE_TEST_DB` / `RADIBOILERPLATE_TEST_TEMPLATE_DB`).
+- Tests live in `api/tests/Jadded.Tests/Integration/`.
+- `PostgresApiFactory` (`WebApplicationFactory<Program>`) + `PostgresApiTestBase` runs the real HTTP pipeline against cloned PostgreSQL 17 scratch databases (`JADDED_TEST_DB` / `JADDED_TEST_TEMPLATE_DB`).
 - Mark DB-dependent tests `[PostgresFact]` or `[PostgresApiFact]`.
 - Replace external HTTP providers with fake Refit implementations or test doubles — never call live third-party services in tests.
 - Cover: success, validation (`400`), auth (`401`/`403`), not-found (`404`), conflict/idempotency (`409`), and DB persistence.

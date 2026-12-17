@@ -1,15 +1,15 @@
-# RadiBoilerplate Monorepo Rules (`AGENTS.md`)
+# Jadded Monorepo Rules (`AGENTS.md`)
 
-This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable full-stack enterprise monorepo boilerplate.
+This repository is **Jadded (`جَدِّد`)** (`i-radi/jadded`), an Egyptian peer-to-peer and verified-merchant home goods marketplace monorepo.
 
 ## Workspace Layout
-- `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`RadiBoilerplate.slnx`)
+- `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`Jadded.slnx`)
 - `db/` — PostgreSQL / Neon Postgres baseline & SQL migrations
 - `Web/` — Next.js 16 (App Router) + React 19 + Tailwind CSS v4 + shadcn/ui + RTL + DataTable
 - `Mobile/` — Expo v54 React Native + Expo Router + EN/AR RTL
 - `Business/` — BRDs, Epics, Stories, Acceptance Criteria, and Jira CSV templates
-- `.agents/` — 7 agent roles (`.agents/agents/`) and 19 skills (`.agents/skills/`)
-- `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/radiboilerplate-api-v1.json`)
+- `.agents/` — 7 agent roles (`.agents/agents/`) and 20 skills (`.agents/skills/`)
+- `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/jadded-api-v1.json`)
 
 ## Git & Deployment Policy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
@@ -22,7 +22,16 @@ This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable f
 - **Production CI/CD (`production-cd.yml`):** Pushes to `Production` run **5 stages** — 3 parallel test jobs (API, Web, Mobile) → **Deploy Backend (API)** to Cloud Run → **Deploy Frontend (Web)** to Cloud Run (both deploy jobs require manual approval in the GitHub `production` environment).
 - **Mobile EAS Builds (`deploy-mobile-eas.yml`):** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~15 Android + 15 iOS builds/month).
 
+## Multi-Agent Story Delivery Workflow (`.agents/skills/story-delivery-workflow/SKILL.md`)
+Every Story MUST follow this 6-stage pipeline:
+1. **`product-owner` (Business Gap Gate):** Checks Story vs `Business/docs/`. Lists numbered gaps + recommendations and waits for `@i-radi` confirmation; if no gaps, proceeds immediately.
+2. **`technical-lead` (Contract Freeze, Read-Only):** Publishes API/Domain contract spec before parallel coding.
+3. **Parallel Implementation (`backend-engineer` || `frontend-engineer` || `mobile-engineer`):** Strict folder ownership (`API/`+`db/`, `Web/`, `Mobile/`); no git commits by subagents.
+4. **`technical-lead` (Read-Only Review Loop, Max 3 Rounds):** Comments only (never edits code) until `APPROVED`.
+5. **`qa-engineer` (Simple QA Tests & Bug Loop, Max 3 Rounds):** Writes simplest focused tests (test files only), runs quality gates, and files `BUG-XXX` reports until all tests pass.
+6. **Commit & PR (Orchestrator Only):** 1 clean commit per completed Story (`feat(STORY-XXX): ...`), and **1 single PR per Sprint** via `gh pr create --base Production`.
+
 ## Quality Gates (Run Before Every PR)
-- **API:** `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` (sequentially, never in parallel).
+- **API:** `dotnet build API/Jadded.slnx` (0 warnings, 0 errors), then `dotnet test API/Jadded.slnx --no-build` (sequentially, never in parallel).
 - **Web:** `cd Web && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 - **Mobile:** `cd Mobile && npm run typecheck && npm test`

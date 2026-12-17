@@ -1,12 +1,12 @@
 ---
 name: dotnet-ai-openrouter
-description: Integrate OpenRouter AI (text & vision/PDF), Google/Apple OAuth JWKS verification, and Frankfurter FX rates in RadiBoilerplate API/.
+description: Integrate OpenRouter AI (text & vision/PDF), Google/Apple OAuth JWKS verification, and Frankfurter FX rates in Jadded API/.
 ---
 
 # AI Gateway, OAuth JWKS & FX Rates (`API/`)
 
 ## 1. OpenRouter AI (`IAiClient`)
-- Implemented by `OpenRouterClient` via `IOpenRouterRefitApi` (header `X-Title: RadiBoilerplate`).
+- Implemented by `OpenRouterClient` via `IOpenRouterRefitApi` (header `X-Title: Jadded`).
 - Supports `ChatAsync` (with optional web-search plugin) and `ChatWithFilesAsync` (images & PDFs).
 - Protect endpoints exposing AI calls with `[EnableRateLimiting(RateLimitingSetup.AiPolicy)]`.
 

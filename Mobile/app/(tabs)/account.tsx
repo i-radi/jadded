@@ -1,0 +1,121 @@
+import React, { useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Button } from '@/components/ui/Button'
+import { Badge, Card } from '@/components/ui/Primitives'
+import { useAuth } from '@/contexts/AuthContext'
+import { useI18n } from '@/contexts/I18nContext'
+import { rtlText } from '@/lib/i18n/rtl-style'
+import { deleteMyAccount, getMe, type AuthUserProfile } from '@/lib/services/auth.service'
+import { colors, fonts, spacing } from '@/lib/theme'
+
+export default function AccountScreen() {
+  const router = useRouter()
+  const { signOut } = useAuth()
+  const { t, isRTL } = useI18n()
+
+  const [profile, setProfile] = useState<AuthUserProfile | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    void getMe().then(setProfile).catch(() => {})
+  }, [])
+
+  const handleDelete = async () => {
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      await deleteMyAccount()
+      await signOut()
+      router.replace('/(auth)/login')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleSignOut = async () => {
+    await signOut()
+    router.replace('/(auth)/login')
+  }
+
+  return (
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={s.scroll}>
+        <Text style={[s.title, rtlText(isRTL)]}>{t('account.title')}</Text>
+
+        {profile ? (
+          <Card style={{ gap: spacing.xs }}>
+            <Text style={[s.name, rtlText(isRTL)]}>{profile.fullName}</Text>
+            <Text style={[s.muted, rtlText(isRTL)]}>{profile.email}</Text>
+            {profile.phoneNumber ? (
+              <Text style={[s.muted, rtlText(isRTL)]}>{profile.phoneNumber}</Text>
+            ) : null}
+            <View style={s.badgeRow}>
+              <Badge
+                label={profile.accountType === 'Merchant' ? t('auth.merchant') : t('auth.individual')}
+                tone="neutral"
+              />
+              {profile.isVerifiedMerchant ? (
+                <Badge label={t('auth.verifiedMerchant')} tone="success" />
+              ) : null}
+            </View>
+          </Card>
+        ) : null}
+
+        <Card style={{ gap: spacing.sm }}>
+          <TouchableOpacity onPress={() => router.push('/legal')}>
+            <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
+          </TouchableOpacity>
+          <Button label={t('auth.signOut')} tone="plain" onPress={handleSignOut} />
+        </Card>
+
+        <Card style={{ gap: spacing.sm, borderColor: colors.danger }}>
+          <Text style={[s.dangerTitle, rtlText(isRTL)]}>{t('account.deleteTitle')}</Text>
+          <Text style={[s.muted, rtlText(isRTL)]}>{t('account.deleteDesc')}</Text>
+          {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+
+          {!confirmDelete ? (
+            <Button
+              label={t('account.deleteTitle')}
+              tone="danger"
+              onPress={() => setConfirmDelete(true)}
+            />
+          ) : (
+            <View style={{ gap: spacing.xs }}>
+              <Button
+                label={t('account.deleteConfirm')}
+                tone="danger"
+                onPress={handleDelete}
+                loading={busy}
+                disabled={busy}
+              />
+              <Button
+                label={t('common.cancel')}
+                tone="plain"
+                onPress={() => setConfirmDelete(false)}
+                disabled={busy}
+              />
+            </View>
+          )}
+        </Card>
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+  name: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  muted: { fontSize: 13, color: colors.textMuted },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
+  dangerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.danger },
+  error: { color: colors.danger, fontSize: 13 },
+})

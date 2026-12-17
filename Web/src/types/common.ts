@@ -18,12 +18,19 @@ export type ApiEnvelope<T> =
   | { success: true; data: T }
   | { success: false; error: ApiErrorDetail };
 
+export type UserAccountType = "Individual" | "Merchant";
+
 export interface AuthUser {
   id: string;
   fullName: string;
   email: string;
   role?: string;
   roles: string[];
+  phoneNumber?: string | null;
+  isPhoneVerified?: boolean;
+  accountType?: UserAccountType;
+  showroomName?: string | null;
+  isVerifiedMerchant?: boolean;
 }
 
 export interface AuthTokenResponse {

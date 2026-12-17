@@ -1,4 +1,4 @@
-# GEMINI.md — RadiBoilerplate Antigravity Entrypoint
+# GEMINI.md — Jadded Antigravity Entrypoint
 
 Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `Web/AGENTS.md`, `Mobile/AGENTS.md`, `Business/AGENTS.md`) before making changes.
 
@@ -14,6 +14,7 @@ Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `We
 - `integrations-engineer` — Cloud Run, Neon Postgres, Expo EAS, CI/CD
 
 ## Custom Skills (`.agents/skills/`)
+- **Mandatory Delivery Pipeline:** `story-delivery-workflow` (6-stage pipeline for every Story/Sprint)
 - Backend: `dotnet-vertical-slice`, `dotnet-datatable-query`, `dotnet-sql-migrations`, `dotnet-integration-testing`, `dotnet-security-hardening`, `dotnet-notifications-comms`, `dotnet-documents-excel-pdf`, `dotnet-payments-integration`, `dotnet-ai-openrouter`
 - Web: `add-new-feature`, `data-table`, `dotnet-api-integration`, `shared-component-design`, `auth-and-error-handling`
 - Mobile: `mobile-expo-feature`

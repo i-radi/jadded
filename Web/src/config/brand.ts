@@ -7,19 +7,23 @@ import { env } from "@/config/env";
  */
 export const brandConfig = {
   name: env.NEXT_PUBLIC_APP_NAME,
-  tagline: "RadiBoilerplate — Enterprise Full-Stack Monorepo",
+  arabicName: "جَدِّد",
+  tagline: "جدّد بيتك.. من بيت لبيت",
+  taglineEn: "Upgrade your home, home to home",
   description:
-    "RadiBoilerplate Next.js web application with Bulletproof React architecture, Tailwind CSS v4, shadcn/ui, RTL support, generic DataTable, and .NET 10 BFF integration.",
-  defaultCurrency: "USD",
-  defaultLocale: "en-US",
+    "جَدِّد (Jadded) — سوق مصري للأجهزة الكهربائية ومستلزمات البيت من بيت لبيت بوضوح وشفافية.",
+  defaultCurrency: "EGP",
+  defaultLocale: "ar-EG",
   logo: {
     /** Set to a path in /public (e.g. "/logo.svg") to replace the default icon badge */
-    imageUrl: null as string | null,
+    imageUrl: "/logo.svg" as string | null,
     alt: env.NEXT_PUBLIC_APP_NAME,
   },
   footerLinks: [
-    { label: "Catalog", href: "/" },
-    { label: "Sign In", href: "/login" },
-    { label: "Register", href: "/register" },
+    { label: "الرئيسية", href: "/" },
+    { label: "نصائح الأمان", href: "/safety" },
+    { label: "الشروط والأحكام", href: "/terms" },
+    { label: "سياسة الخصوصية", href: "/privacy" },
+    { label: "حذف الحساب", href: "/delete-account" },
   ],
 } as const;

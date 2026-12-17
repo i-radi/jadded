@@ -1,4 +1,4 @@
--- PostgreSQL 17 / Neon Baseline Schema for RadiBoilerplate
+-- PostgreSQL 17 / Neon Baseline Schema for Jadded
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 

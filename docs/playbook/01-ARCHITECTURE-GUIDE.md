@@ -6,25 +6,25 @@ This document describes the complete full-stack architecture of the `starter-tem
 
 ## 1. Backend Architecture (`.NET 10`, Vertical Slice + MediatR)
 
-Located in `api/` (`RadiBoilerplate.slnx`), backed by PostgreSQL 17 via Entity Framework Core (`IApplicationDBContext`).
+Located in `api/` (`Jadded.slnx`), backed by PostgreSQL 17 via Entity Framework Core (`IApplicationDBContext`).
 
 ```text
-RadiBoilerplate.Api  ──►  RadiBoilerplate.Application  ──►  RadiBoilerplate.Domain
+Jadded.Api  ──►  Jadded.Application  ──►  Jadded.Domain
        │                      ▲
-       ├──►  RadiBoilerplate.Persistence ───────┘
-       ├──►  RadiBoilerplate.Infrastructure ────┤
-       └──►  RadiBoilerplate.BackgroundJobs ────┘
+       ├──►  Jadded.Persistence ───────┘
+       ├──►  Jadded.Infrastructure ────┤
+       └──►  Jadded.BackgroundJobs ────┘
 ```
 
 | Project | Responsibility | Key Contents |
 |---|---|---|
-| `RadiBoilerplate.Domain` | Pure business entities, enums, value objects, domain rules. **Zero I/O, zero external dependencies, zero `DateTime.UtcNow`** (clock values are passed in). | `Commons/` (`BaseEntity`, `BaseAuditableEntity`, `BaseSoftDeleteAuditableEntity`, `IAppendOnlyEntity`, `IEphemeralEntity`, `ApiErrorCodes`), `Pipeline/`, `Logging/`, `Workflows/`, feature domain folders |
-| `RadiBoilerplate.Application` | Vertical slices (`Features/<Feature>/`), MediatR request handlers, FluentValidation validators, pipeline behaviors, shared abstractions. | `Features/<Feature>/*Handler.cs`, `Common/Bases/` (`ResponseHandler`, `Response<T>`), `Common/Behaviors/`, `Common/Interfaces/` |
-| `RadiBoilerplate.Persistence` | EF Core PostgreSQL access (`ApplicationDBContext`), configurations, interceptors, distributed locks, idempotency store, DB error logging, `DatabaseMigrator`. | `Context/`, `Configurations/`, `Interceptors/`, `Logging/`, `Resources/`, `DatabaseMigrator.cs` |
-| `RadiBoilerplate.Infrastructure` | Third-party external integrations (Refit HTTP clients + Polly resilience + redacted logging), AES-GCM secret protection, local/S3 file storage. | `Http/` (`I*RefitApi`, `ExternalHttpLoggingHandler`, `ExternalHttpResilienceExtensions`), `Security/`, `Files/` |
-| `RadiBoilerplate.BackgroundJobs` | Hangfire scheduling, PostgreSQL job storage, after-response `BackgroundWorkQueue`, `DistributedJobRunner`, `JobsHealthCheck`, recurring maintenance jobs. | `HangfireJobScheduler.cs`, `DistributedJobRunner.cs`, `*Job.cs` |
-| `RadiBoilerplate.Api` | Thin HTTP presentation layer: controllers (`AppControllerBase`), JWT authentication, Swagger/OpenAPI, middleware, exception handler, health checks. | `Controllers/`, `Program.cs`, `Http/`, `Authentication/` |
-| `RadiBoilerplate.Tests` | Unit & Architecture Guardrail tests (`Unit/`) + real PostgreSQL API/DB tests (`Integration/`). | `Unit/Architecture/`, `Unit/Pipeline/`, `Unit/Database/`, `Integration/` |
+| `Jadded.Domain` | Pure business entities, enums, value objects, domain rules. **Zero I/O, zero external dependencies, zero `DateTime.UtcNow`** (clock values are passed in). | `Commons/` (`BaseEntity`, `BaseAuditableEntity`, `BaseSoftDeleteAuditableEntity`, `IAppendOnlyEntity`, `IEphemeralEntity`, `ApiErrorCodes`), `Pipeline/`, `Logging/`, `Workflows/`, feature domain folders |
+| `Jadded.Application` | Vertical slices (`Features/<Feature>/`), MediatR request handlers, FluentValidation validators, pipeline behaviors, shared abstractions. | `Features/<Feature>/*Handler.cs`, `Common/Bases/` (`ResponseHandler`, `Response<T>`), `Common/Behaviors/`, `Common/Interfaces/` |
+| `Jadded.Persistence` | EF Core PostgreSQL access (`ApplicationDBContext`), configurations, interceptors, distributed locks, idempotency store, DB error logging, `DatabaseMigrator`. | `Context/`, `Configurations/`, `Interceptors/`, `Logging/`, `Resources/`, `DatabaseMigrator.cs` |
+| `Jadded.Infrastructure` | Third-party external integrations (Refit HTTP clients + Polly resilience + redacted logging), AES-GCM secret protection, local/S3 file storage. | `Http/` (`I*RefitApi`, `ExternalHttpLoggingHandler`, `ExternalHttpResilienceExtensions`), `Security/`, `Files/` |
+| `Jadded.BackgroundJobs` | Hangfire scheduling, PostgreSQL job storage, after-response `BackgroundWorkQueue`, `DistributedJobRunner`, `JobsHealthCheck`, recurring maintenance jobs. | `HangfireJobScheduler.cs`, `DistributedJobRunner.cs`, `*Job.cs` |
+| `Jadded.Api` | Thin HTTP presentation layer: controllers (`AppControllerBase`), JWT authentication, Swagger/OpenAPI, middleware, exception handler, health checks. | `Controllers/`, `Program.cs`, `Http/`, `Authentication/` |
+| `Jadded.Tests` | Unit & Architecture Guardrail tests (`Unit/`) + real PostgreSQL API/DB tests (`Integration/`). | `Unit/Architecture/`, `Unit/Pipeline/`, `Unit/Database/`, `Integration/` |
 
 ---
 
@@ -99,18 +99,18 @@ HTTP Request
 ## 5. Recipe: Adding a Full-Stack Vertical Slice
 
 1. **Database:** Add `db/migrations/NNNN_<feature>.sql` (with `WHERE is_deleted = false` on any unique index for soft-deletable rows).
-2. **Domain:** Add/update entity in `RadiBoilerplate.Domain/<Area>/`.
-3. **Persistence:** Add `DbSet` to `IApplicationDBContext` & `ApplicationDBContext`, and add `IEntityTypeConfiguration<T>` in `RadiBoilerplate.Persistence/Configurations/`.
-4. **Application Slice:** Create `RadiBoilerplate.Application/Features/<Feature>/<Verb><Entity>Handler.cs` containing:
+2. **Domain:** Add/update entity in `Jadded.Domain/<Area>/`.
+3. **Persistence:** Add `DbSet` to `IApplicationDBContext` & `ApplicationDBContext`, and add `IEntityTypeConfiguration<T>` in `Jadded.Persistence/Configurations/`.
+4. **Application Slice:** Create `Jadded.Application/Features/<Feature>/<Verb><Entity>Handler.cs` containing:
    - `<Verb><Entity>Request` (with `IDistributedLockRequest` / `IIdempotentRequest` / `ITransactionalRequest` as needed)
    - `<Verb><Entity>Response` (if needed)
    - `<Verb><Entity>RequestValidator` (`AbstractValidator<TRequest>`)
    - `<Verb><Entity>Handler` (`ResponseHandler, IRequestHandler<...>`)
-5. **Controller:** Add thin action in `RadiBoilerplate.Api/Controllers/<Feature>Controller.cs`:
+5. **Controller:** Add thin action in `Jadded.Api/Controllers/<Feature>Controller.cs`:
    ```csharp
    [HttpPost]
    public async Task<IActionResult> Create(CreateThingRequest request, CancellationToken ct) =>
        NewResult(await Mediator.Send(request, ct));
    ```
-6. **Backend Tests:** Add unit tests in `RadiBoilerplate.Tests/Unit/<Feature>/` and integration tests in `RadiBoilerplate.Tests/Integration/`. Run `dotnet build` (0 warnings/errors) and `dotnet test`.
+6. **Backend Tests:** Add unit tests in `Jadded.Tests/Unit/<Feature>/` and integration tests in `Jadded.Tests/Integration/`. Run `dotnet build` (0 warnings/errors) and `dotnet test`.
 7. **Mobile Service & UI:** Add service call in `mobile/lib/services/`, EN/AR keys in `mobile/lib/i18n/`, screen/component in `mobile/app/` (and `(admin)/` + `dashboard.tsx` if admin), and Jest test in `mobile/__tests__/`. Run `npx tsc --noEmit` and `npx jest`.

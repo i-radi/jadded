@@ -21,15 +21,15 @@ jest.mock('expo-crypto', () => ({
 
 jest.mock('expo-constants', () => ({
   expoConfig: {
-    name: 'RadiBoilerplate',
-    slug: 'radiboilerplate',
+    name: 'Jadded',
+    slug: 'jadded',
     version: '1.0.0',
     extra: {},
   },
 }))
 
 jest.mock('expo-linking', () => ({
-  createURL: jest.fn((path = '') => `radiboilerplate://${path}`),
+  createURL: jest.fn((path = '') => `jadded://${path}`),
   parse: jest.fn(() => ({ path: '', queryParams: {} })),
   addEventListener: jest.fn(() => ({ remove: jest.fn() })),
   getInitialURL: jest.fn().mockResolvedValue(null),

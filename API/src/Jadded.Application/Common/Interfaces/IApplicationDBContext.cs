@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using Jadded.Domain.Items;
+using Jadded.Domain.Logging;
+using Jadded.Domain.Pipeline;
+using Jadded.Domain.Products;
+using Jadded.Domain.Settings;
+using Jadded.Domain.Users;
+using Jadded.Domain.Workflows;
+
+namespace Jadded.Application.Common.Interfaces;
+
+public interface IApplicationDBContext
+{
+    DbSet<OperationLockRecord> OperationLocks { get; }
+    DbSet<OperationLockHistoryRecord> OperationLockHistory { get; }
+    DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+    DbSet<AuditLogRecord> AuditLogs { get; }
+    DbSet<ErrorLogRecord> ErrorLogs { get; }
+    DbSet<JobHealthRecord> JobHealthLogs { get; }
+    DbSet<WorkflowResourceRecord> WorkflowResources { get; }
+    DbSet<AppSettingRecord> AppSettings { get; }
+    DbSet<SampleItem> SampleItems { get; }
+    DbSet<User> Users { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<Product> Products { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

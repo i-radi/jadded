@@ -1,6 +1,6 @@
 ---
 name: deploy-cloudrun-neon-expo
-description: Configure and troubleshoot RadiBoilerplate deployments to Google Cloud Run (API & Web), Neon Postgres, and Expo EAS (Mobile).
+description: Configure and troubleshoot Jadded deployments to Google Cloud Run (API & Web), Neon Postgres, and Expo EAS (Mobile).
 ---
 
 # Cloud Run, Neon Postgres & Expo EAS Deployment

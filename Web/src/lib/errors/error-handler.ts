@@ -1,5 +1,14 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { isAppError } from "@/lib/errors/app-error";
+import { createTranslator, type WebLang } from "@/lib/i18n";
+
+function resolveLang(explicitLang?: WebLang): WebLang {
+  if (explicitLang) return explicitLang;
+  if (typeof document !== "undefined") {
+    return document.documentElement.dir === "ltr" ? "en" : "ar";
+  }
+  return "ar";
+}
 
 /**
  * Maps ASP.NET Core FluentValidation / ModelState field errors onto
@@ -30,13 +39,34 @@ export function applyServerValidationErrors<TFieldValues extends FieldValues>(
 
 export function getUserFriendlyErrorMessage(
   error: unknown,
-  fallback = "Something went wrong. Please try again."
+  lang?: WebLang
 ): string {
+  const activeLang = resolveLang(lang);
+  const t = createTranslator(activeLang);
+
   if (isAppError(error)) {
+    const lower = error.message.toLowerCase();
+    if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {
+      return t("err.invalidCredentials");
+    }
+    if (lower.includes("already exists")) {
+      return t("err.emailExists");
+    }
+    if (lower.includes("banned") || lower.includes("inactive")) {
+      return t("err.userBanned");
+    }
+    if (error.code === "UNAUTHORIZED") return t("err.unauthorized");
+    if (error.code === "FORBIDDEN") return t("err.forbidden");
+    if (error.code === "CONFLICT") return t("err.emailExists");
+    if (error.code === "NETWORK_ERROR") return t("err.network");
+    if (error.code === "SERVER_ERROR" || error.code === "TIMEOUT") return t("err.unavailable");
+
+    return activeLang === "en" ? error.message : t("err.generic");
+  }
+
+  if (error instanceof Error && error.message && activeLang === "en") {
     return error.message;
   }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallback;
+
+  return t("err.generic");
 }

@@ -8,6 +8,7 @@ import type {
   LoginFormValues,
   RegisterFormValues,
 } from "@/features/auth/schemas/auth-schemas";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function useCurrentUser() {
   return useQuery({
@@ -24,13 +25,14 @@ export function useCurrentUser() {
 export function useLogin(redirectTo = "/") {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   return useMutation({
     mutationFn: (values: LoginFormValues) => authApi.login(values),
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
-      toast.success("Welcome back!");
+      toast.success(t("toast.welcomeBack"));
       router.push(redirectTo);
       router.refresh();
     },
@@ -40,6 +42,7 @@ export function useLogin(redirectTo = "/") {
 export function useRegister() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   return useMutation({
     mutationFn: (values: RegisterFormValues) =>
@@ -47,11 +50,15 @@ export function useRegister() {
         fullName: values.fullName,
         email: values.email,
         password: values.password,
+        phoneNumber: values.phoneNumber,
+        accountType: values.accountType,
+        showroomName:
+          values.accountType === "Merchant" ? values.showroomName : undefined,
       }),
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
-      toast.success("Account created successfully!");
+      toast.success(t("toast.accountCreated"));
       router.push("/");
       router.refresh();
     },
@@ -61,13 +68,31 @@ export function useRegister() {
 export function useLogout() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   return useMutation({
     mutationFn: () => authApi.logout(),
     onSuccess: () => {
       queryClient.setQueryData(authKeys.me(), null);
       queryClient.clear();
-      toast.success("You have been signed out.");
+      toast.success(t("toast.signedOut"));
+      router.push("/login");
+      router.refresh();
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: () => authApi.deleteAccount(),
+    onSuccess: () => {
+      queryClient.setQueryData(authKeys.me(), null);
+      queryClient.clear();
+      toast.success(t("toast.accountDeleted"));
       router.push("/login");
       router.refresh();
     },

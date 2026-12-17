@@ -18,7 +18,7 @@ export interface ProblemDetails {
   message?: string;
 }
 
-interface RadiApiErrorEnvelope {
+interface JaddedApiErrorEnvelope {
   success?: boolean;
   error?: {
     code?: string;
@@ -60,7 +60,7 @@ export function normalizeFieldErrors(
 }
 
 /**
- * Parses an HTTP error payload (RadiBoilerplate `{ success: false, error }` envelope
+ * Parses an HTTP error payload (Jadded `{ success: false, error }` envelope
  * or RFC 7807 ProblemDetails fallback) into a typed AppError.
  */
 export function parseProblemDetails(
@@ -69,7 +69,7 @@ export function parseProblemDetails(
   fallbackMessage = "An unexpected error occurred. Please try again."
 ): AppError {
   if (payload && typeof payload === "object") {
-    const envelope = payload as RadiApiErrorEnvelope;
+    const envelope = payload as JaddedApiErrorEnvelope;
     if (envelope.success === false && envelope.error) {
       const fieldErrors = normalizeFieldErrors(envelope.error.details);
       const hasFieldErrors =

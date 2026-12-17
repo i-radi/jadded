@@ -1,11 +1,11 @@
 ---
 name: dotnet-security-hardening
-description: Enforce Admin/User roles, Rate Limiting, BREACH protection, AllowedHosts health exemption, token revocation checks, DatabaseLoggerProvider, and ValidateOnStart in RadiBoilerplate API/.
+description: Enforce Admin/User roles, Rate Limiting, BREACH protection, AllowedHosts health exemption, token revocation checks, DatabaseLoggerProvider, and ValidateOnStart in Jadded API/.
 ---
 
 # API Security & Production Hardening (`API/`)
 
-1. **Roles (`UserRoles`):** Strictly `Admin` and `User` (`users.role IN ('Admin', 'User')`). Never introduce Host/Guest role checks into the generic boilerplate.
+1. **Roles (`UserRoles`):** Strictly `Admin` and `User` (`users.role IN ('Admin', 'User')`). Never introduce Host/Guest role checks into Jadded.
 2. **Rate Limiting (`RateLimitingSetup`):**
    - Partitions by `user:{sub}` when authenticated, else `ip:{RemoteIpAddress}`.
    - Policies: global (`PermitsPerMinute: 300`), `[EnableRateLimiting("auth")]` (`30/min`), `[EnableRateLimiting("ai")]` (`20/min`). Health endpoints are exempt.

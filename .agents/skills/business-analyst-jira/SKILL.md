@@ -1,6 +1,6 @@
 ---
 name: business-analyst-jira
-description: Draft Business Requirements Documents (BRDs), Epics, Stories, and Acceptance Criteria in Business/ for RadiBoilerplate.
+description: Draft Business Requirements Documents (BRDs), Epics, Stories, and Acceptance Criteria in Business/ for Jadded.
 ---
 
 # Business Analyst & Jira Runbook (`Business/`)

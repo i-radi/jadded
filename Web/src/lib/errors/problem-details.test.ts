@@ -47,7 +47,7 @@ describe("RFC 7807 ProblemDetails parser", () => {
     expect(serverErr.isRetryable).toBe(true);
   });
 
-  it("parses RadiBoilerplate { success: false, error } envelope", () => {
+  it("parses Jadded { success: false, error } envelope", () => {
     const error = parseProblemDetails(400, {
       success: false,
       error: {
