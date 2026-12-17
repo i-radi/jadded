@@ -9,34 +9,39 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddBackgroundJobs(
         this IServiceCollection services,
-        Func<IServiceProvider, string?> connectionString)
+        Func<IServiceProvider, string?> connectionString,
+        bool jobsEnabled = true)
     {
-        services.AddHangfire((provider, config) =>
+        if (jobsEnabled)
         {
-            config.SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-                .UseSimpleAssemblyNameTypeSerializer()
-                .UseRecommendedSerializerSettings();
-
-            var conn = connectionString(provider);
-            if (!string.IsNullOrWhiteSpace(conn))
+            services.AddHangfire((provider, config) =>
             {
-                config.UsePostgreSqlStorage(opts => opts.UseNpgsqlConnection(conn), new PostgreSqlStorageOptions
+                config.SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                    .UseSimpleAssemblyNameTypeSerializer()
+                    .UseRecommendedSerializerSettings();
+
+                var conn = connectionString(provider);
+                if (!string.IsNullOrWhiteSpace(conn))
                 {
-                    SchemaName = "hangfire",
-                    PrepareSchemaIfNecessary = true,
-                });
-            }
-            else
-            {
-                config.UseMemoryStorage();
-            }
-        });
+                    config.UsePostgreSqlStorage(opts => opts.UseNpgsqlConnection(conn), new PostgreSqlStorageOptions
+                    {
+                        SchemaName = "hangfire",
+                        PrepareSchemaIfNecessary = true,
+                    });
+                }
+                else
+                {
+                    config.UseMemoryStorage();
+                }
+            });
 
-        services.AddHangfireServer();
+            services.AddHangfireServer();
+            services.AddHostedService<HangfireJobScheduler>();
+        }
+
         services.AddSingleton<BackgroundWorkQueue>();
         services.AddSingleton<Application.Common.Interfaces.IBackgroundWorkDispatcher>(sp => sp.GetRequiredService<BackgroundWorkQueue>());
         services.AddHostedService(sp => sp.GetRequiredService<BackgroundWorkQueue>());
-        services.AddHostedService<HangfireJobScheduler>();
 
         return services;
     }

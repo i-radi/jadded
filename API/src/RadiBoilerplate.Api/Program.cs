@@ -31,7 +31,10 @@ builder.Services.AddApplication();
 var writesSwaggerFile = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 builder.Services.AddPersistence(provider => DatabaseConnection.From(provider.GetRequiredService<IConfiguration>()));
 builder.Services.AddInfrastructure();
-builder.Services.AddBackgroundJobs(provider => DatabaseConnection.From(provider.GetRequiredService<IConfiguration>()));
+var jobsEnabled = builder.Configuration.GetValue("Jobs:Enabled", true);
+builder.Services.AddBackgroundJobs(
+    provider => DatabaseConnection.DirectFrom(provider.GetRequiredService<IConfiguration>()),
+    jobsEnabled: jobsEnabled);
 if (writesSwaggerFile)
 {
     builder.Services.RemoveAll<IHostedService>();
