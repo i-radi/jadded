@@ -2,7 +2,10 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using RadiBoilerplate.Api.Http;
 using RadiBoilerplate.Application.Common;
+using RadiBoilerplate.Application.Common.Interfaces;
+using RadiBoilerplate.Domain.Commons;
 
 namespace RadiBoilerplate.Api.Authentication;
 
@@ -19,6 +22,7 @@ internal static class AuthenticationSetup
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
+                options.MapInboundClaims = false;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
@@ -29,6 +33,41 @@ internal static class AuthenticationSetup
                     IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
+                    NameClaimType = "sub",
+                    RoleClaimType = "role",
+                };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal;
+                        if (!Guid.TryParse(principal?.FindFirst("sub")?.Value, out var userId))
+                        {
+                            context.Fail("The token has no valid subject.");
+                            return;
+                        }
+
+                        Guid? sessionId = Guid.TryParse(principal!.FindFirst("sid")?.Value, out var sid) ? sid : null;
+                        var check = context.HttpContext.RequestServices.GetRequiredService<IAccessTokenStateCheck>();
+                        if (!await check.IsActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                        {
+                            context.Fail("The session has ended.");
+                        }
+                    },
+                    OnChallenge = async context =>
+                    {
+                        context.HandleResponse();
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsJsonAsync(
+                            ApiErrorResponse.Create(ApiErrorCodes.Unauthorized, "Authentication required"));
+                    },
+                    OnForbidden = async context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        await context.Response.WriteAsJsonAsync(
+                            ApiErrorResponse.Create(ApiErrorCodes.Forbidden, "You do not have permission to perform this action"));
+                    },
                 };
             });
 
@@ -45,16 +84,33 @@ internal sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : IC
     {
         get
         {
-            var raw = Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
-                      ?? Principal?.FindFirstValue("sub");
+            var raw = Principal?.FindFirstValue("sub")
+                      ?? Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
             return Guid.TryParse(raw, out var id) ? id : Guid.Empty;
         }
     }
 
-    public string Email => Principal?.FindFirstValue(ClaimTypes.Email) ?? Principal?.FindFirstValue("email") ?? string.Empty;
+    public string Email => Principal?.FindFirstValue("email") ?? Principal?.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+
+    public string Role => Principal?.FindFirstValue("role") ?? Principal?.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
     public Guid? SessionId =>
         Guid.TryParse(Principal?.FindFirstValue("sid"), out var sid) ? sid : null;
 
     public string? IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    public string? DeviceId => Header("X-Device-Id");
+
+    public string? DeviceInfo => Header("X-Device-Info");
+
+    private string? Header(string name)
+    {
+        var value = httpContextAccessor.HttpContext?.Request.Headers[name].FirstOrDefault()?.Trim();
+        if (string.IsNullOrEmpty(value))
+        {
+            return null;
+        }
+
+        return value.Length > 200 ? value[..200] : value;
+    }
 }

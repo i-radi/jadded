@@ -44,7 +44,7 @@ public sealed class DisableProductionAttribute : Attribute, IAsyncResourceFilter
     public Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var deployment = context.HttpContext.RequestServices.GetService<IOptions<DeploymentOptions>>()?.Value;
-        if (deployment is { IsProductionDeployment: true })
+        if (deployment is { IsProduction: true })
         {
             context.Result = new NotFoundObjectResult(ApiErrorResponse.Create(ApiErrorCodes.NotFound, "Not found"));
             return Task.CompletedTask;

@@ -15,7 +15,7 @@ public sealed partial class ErrorLogService(
 {
     internal const string HttpContextDeduplicationKey = "__RadiBoilerplate_ErrorLogged__";
 
-    public async Task LogErrorAsync(
+    public Task LogErrorAsync(
         Exception exception,
         string? path = null,
         string? method = null,
@@ -27,8 +27,37 @@ public sealed partial class ErrorLogService(
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        return LogAsync(
+            message: exception.Message,
+            stackTrace: exception.ToString(),
+            exceptionType: exception.GetType().FullName ?? exception.GetType().Name,
+            source: exception.Source,
+            path: path,
+            method: method,
+            queryString: queryString,
+            statusCode: statusCode,
+            userId: userId,
+            traceId: traceId,
+            bypassDeduplication: false,
+            cancellationToken: cancellationToken);
+    }
+
+    public async Task LogAsync(
+        string message,
+        string? stackTrace = null,
+        string? exceptionType = null,
+        string? source = null,
+        string? path = null,
+        string? method = null,
+        string? queryString = null,
+        int? statusCode = null,
+        Guid? userId = null,
+        string? traceId = null,
+        bool bypassDeduplication = false,
+        CancellationToken cancellationToken = default)
+    {
         var httpContext = httpContextAccessor.HttpContext;
-        if (httpContext != null)
+        if (!bypassDeduplication && httpContext != null)
         {
             if (httpContext.Items.ContainsKey(HttpContextDeduplicationKey))
             {
@@ -41,10 +70,10 @@ public sealed partial class ErrorLogService(
         var record = new ErrorLogRecord
         {
             Id = Guid.NewGuid(),
-            Message = exception.Message,
-            StackTrace = exception.ToString(),
-            ExceptionType = exception.GetType().FullName ?? exception.GetType().Name,
-            Source = exception.Source,
+            Message = message,
+            StackTrace = stackTrace,
+            ExceptionType = exceptionType,
+            Source = source,
             Path = path ?? httpContext?.Request.Path.Value,
             Method = method ?? httpContext?.Request.Method,
             QueryString = queryString ?? httpContext?.Request.QueryString.Value,

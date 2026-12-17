@@ -166,7 +166,7 @@ export async function POST(
         id: crypto.randomUUID(),
         fullName,
         email,
-        roles: ["Customer"],
+        roles: ["User"],
       };
 
       await setAuthCookies({
