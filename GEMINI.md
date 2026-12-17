@@ -11,7 +11,7 @@ Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `We
 - `frontend-engineer` — `Next.js 16` Web & BFF (`Web/`)
 - `mobile-engineer` — `Expo` React Native (`Mobile/`)
 - `qa-engineer` — xUnit, Vitest, Jest verification
-- `integrations-engineer` — Cloud Run, Neon Postgres, Expo EAS, CI/CD
+- `integrations-engineer` — Sprint Integrations Briefing (Stage 7), keys & accounts how-to, Cloud Run, Neon Postgres, Expo EAS, CI/CD
 
 ## Custom Skills (`.agents/skills/`)
 - **Mandatory Delivery Pipeline:** `story-delivery-workflow` (6-stage pipeline for every Story/Sprint)

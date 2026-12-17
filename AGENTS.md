@@ -23,13 +23,14 @@ This repository is **Jadded (`جَدِّد`)** (`i-radi/jadded`), an Egyptian pe
 - **Mobile EAS Builds (`deploy-mobile-eas.yml`):** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~15 Android + 15 iOS builds/month).
 
 ## Multi-Agent Story Delivery Workflow (`.agents/skills/story-delivery-workflow/SKILL.md`)
-Every Story MUST follow this 6-stage pipeline:
+Every Story MUST follow this 6-stage pipeline (plus the per-Sprint Stage 7):
 1. **`product-owner` (Business Gap Gate):** Checks Story vs `Business/docs/`. Lists numbered gaps + recommendations and waits for `@i-radi` confirmation; if no gaps, proceeds immediately.
 2. **`technical-lead` (Contract Freeze, Read-Only):** Publishes API/Domain contract spec before parallel coding.
 3. **Parallel Implementation (`backend-engineer` || `frontend-engineer` || `mobile-engineer`):** Strict folder ownership (`API/`+`db/`, `Web/`, `Mobile/`); no git commits by subagents.
 4. **`technical-lead` (Read-Only Review Loop, Max 3 Rounds):** Comments only (never edits code) until `APPROVED`.
 5. **`qa-engineer` (Simple QA Tests & Bug Loop, Max 3 Rounds):** Writes simplest focused tests (test files only), runs quality gates, and files `BUG-XXX` reports until all tests pass.
 6. **Commit & PR (Orchestrator Only):** 1 clean commit per completed Story (`feat(STORY-XXX): ...`), and **1 single PR per Sprint** via `gh pr create --base Production`.
+7. **`integrations-engineer` (Sprint Integrations Briefing, once per Sprint):** Writes `Business/docs/integrations/sprint-<N>-integrations.md` telling `@i-radi` which external accounts/keys the Sprint needs, how to obtain each one (researched from official docs), exact variable names, and where they go. No real secrets in git.
 
 ## Quality Gates (Run Before Every PR)
 - **API:** `dotnet build API/Jadded.slnx` (0 warnings, 0 errors), then `dotnet test API/Jadded.slnx --no-build` (sequentially, never in parallel).

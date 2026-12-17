@@ -1,11 +1,11 @@
 ---
 name: story-delivery-workflow
-description: Mandatory 6-stage multi-agent Story Delivery Pipeline for Jadded (Business Gap Gate -> Contract Freeze -> Parallel Dev -> Read-Only Tech Lead Review Loop -> Simple QA Test & Bug Loop -> Per-Story Commit & End-of-Sprint PR).
+description: Mandatory multi-agent Story Delivery Pipeline for Jadded (Business Gap Gate -> Contract Freeze -> Parallel Dev -> Read-Only Tech Lead Review Loop -> Simple QA Test & Bug Loop -> Per-Story Commit & End-of-Sprint PR -> Sprint Integrations Briefing).
 ---
 
 # Story Delivery Workflow (`Jadded`)
 
-Every User Story (`STORY-XXX`) MUST follow this exact 6-stage pipeline. No shortcuts, no skipping review or QA, and no premature commits.
+Every User Story (`STORY-XXX`) MUST follow this exact 6-stage pipeline, and every Sprint ends with the Stage 7 Integrations Briefing. No shortcuts, no skipping review or QA, and no premature commits.
 
 ## Stage 1 — Business Gap Analysis (`product-owner`)
 1. Analyze the target Story against `Business/docs/02-jadded-marketplace-brd.md` and `Business/docs/02-jadded-epics-and-stories.md`.
@@ -55,3 +55,8 @@ Every User Story (`STORY-XXX`) MUST follow this exact 6-stage pipeline. No short
    `feat(STORY-XXX): <concise summary>`
 2. **At the end of the Sprint** (all Sprint stories committed and all 3 quality gates green), the Orchestrator pushes the Sprint branch and opens **1 single Pull Request** targeting `Production` via `gh pr create --base Production`.
 3. **STOP IMMEDIATELY** after `gh pr create` — `@i-radi` manually reviews, approves, and merges in the GitHub UI.
+
+## Stage 7 — Sprint Integrations Briefing (`integrations-engineer`, once per Sprint)
+1. Runs at the end of every Sprint (after all Sprint stories pass Stage 4 and 5, included in the Sprint PR or opened right after it). It never runs inside the per-story loop.
+2. `integrations-engineer` audits every external integration touched by the Sprint (OAuth providers, Email, WhatsApp, R2, payments, push, CI/CD, EAS) and writes `Business/docs/integrations/sprint-<N>-integrations.md` following the briefing template in `.agents/agents/integrations-engineer.md`: accounts to create, step-by-step instructions to obtain each key (researched with `search_web` from current official docs), exact variable names and where they go (GitHub Secret/Variable, Cloud Run Secret Manager, `EXPO_PUBLIC_*`), smoke tests, cost/risk, and a `Needed now | next Sprint | Optional` status table.
+3. The briefing contains NO real secrets. The orchestrator summarizes it to `@i-radi` in chat so accounts and keys can be prepared before the next Sprint.
