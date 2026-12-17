@@ -59,12 +59,12 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 ### 3.1 In Scope (MVP v1.0)
 1. **Full Codebase Rename & Jadded Design System** across API, Web, Mobile, and CI/CD.
 2. **Authentication, Profiles & Account Types:**
-   - Email + Password registration/login and **Social Sign-In (Google on Web & Mobile; Sign in with Apple on iOS Mobile)** leveraging existing boilerplate JWKS verification (`IExternalIdentityVerifier`), JWT + refresh token rotation, and HttpOnly Web BFF cookies.
-     - **Verified-Email Account Linking:** External logins are persisted in `user_external_logins`; auto-linking to an existing email account occurs **only** when the provider token reports `email_verified = true` (Apple Private Relay addresses and first-time `fullName` are supported). New social accounts strictly receive `role = 'User'`.
+   - **Primary / Default Authentication (Google & Apple):** **Google Sign-In** (Web + Mobile) and **Sign in with Apple** (iOS Mobile, mandatory under App Store Guideline 4.8) are the primary/default sign-in and registration options, leveraging existing boilerplate JWKS verification (`IExternalIdentityVerifier`), JWT + refresh token rotation, and HttpOnly Web BFF cookies.
+     - **Verified-Email Account Linking:** External logins are persisted in `user_external_logins`; auto-linking to an existing email account occurs **only** when the provider token reports `email_verified = true` (Apple Private Relay addresses and first-time `fullName` are supported). Verified social logins automatically mark `IsEmailVerified = true` (skipping Email OTP) and strictly receive `role = 'User'`.
      - **Phone Onboarding Gate:** Social sign-in users without a saved `PhoneNumber` receive `requiresProfileCompletion = true` and can browse/favorite immediately, while creating a listing requires completing their Egyptian mobile/WhatsApp number + `AccountType` (`403 PROFILE_PHONE_REQUIRED` until completed).
-     - **App Store Guideline 4.8 Compliance:** Because Mobile offers Google Sign-In, native **Sign in with Apple** is mandatory on iOS.
-   - Mandatory Seller Contact Phone / WhatsApp number on profile.
-   - **DB Feature Flagged Phone OTP:** Toggleable via `FeatureFlags` (`Auth.RequirePhoneOtpOnFirstListing`, `Auth.RequirePhoneOtpOnRegister`) using existing Twilio Verify SMS / WhatsApp infrastructure.
+   - **Secondary Email + Password Registration (Always-On Email OTP — No Feature Flag):** Users registering via Email + Password must confirm a 6-digit **Email OTP** sent via the existing Dual Email service (`Resend` / `SMTP`, stored SHA-256 hashed in `otp_codes`, 10-min TTL, max 5 attempts, 60s resend cooldown) before login/token issuance. Email OTP is always required for email/password signups and has no disable flag.
+   - **Mandatory Seller Contact Phone / WhatsApp number** on profile.
+   - **DB Feature-Flagged Meta WhatsApp OTP (Zero SMS OTP):** Jadded **never uses SMS OTP**. Any phone or business OTP verification (e.g., before first listing via `Auth.RequireWhatsAppOtpOnFirstListing = false` in `feature_flags`, or future business flows) is sent exclusively via **Meta WhatsApp (`IWhatsappGateway`)** and toggled via DB Feature Flags without redeploying.
    - **Account Types:** `Individual` ("فرد — من بيت لبيت") vs `Merchant` ("تاجر / معرض مستعمل"). Merchants submit showroom details for an Admin-approved **Verified Merchant** badge (`تاجر موثّق`). Admins can forcefully reclassify disguised commercial accounts from `Individual` to `Merchant`.
    - **Account Governance:** Admin can warn, suspend, or permanently ban users with reason; banning immediately hides all active listings and revokes active refresh/access tokens.
 3. **Egypt Geo Catalog & Controlled Rollout:**
@@ -122,6 +122,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - On-site technician inspection booking service.
 - AI photo-to-description and fair-price estimation (OpenRouter).
 - Post-transaction buyer/seller ratings and reviews.
+- SMS OTP verification (Jadded uses always-on Email OTP for email/password registration and DB feature-flagged Meta WhatsApp OTP for phone/business verification).
 
 ---
 
@@ -144,7 +145,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `FR-01` | Rename solution, C# namespaces, Web/Mobile brand tokens, logos, and CI/CD workflows to `Jadded` (`جَدِّد`) | Must | API, Web, Mobile, DevOps |
 | `FR-02` | Set Arabic (`ar`, RTL) as default language with full EN (`ltr`) toggle and Jest i18n key parity | Must | Web, Mobile |
 | `FR-03` | Extend user profile with `PhoneNumber`, `AccountType` (`Individual`/`Merchant`), `ShowroomName`, `IsVerifiedMerchant`, `IsBanned`, `BanReason` | Must | DB, API, Web, Mobile |
-| `FR-04` | Support DB-driven Feature Flag to require Twilio Verify SMS/WhatsApp OTP on registration or before first listing | Should | DB, API, Web, Mobile |
+| `FR-04` | Support DB-driven Feature Flag (`Auth.RequireWhatsAppOtpOnFirstListing`) to require Meta WhatsApp OTP before first listing or sensitive business flows (no SMS OTP) | Should | DB, API, Web, Mobile |
 | `FR-05` | Allow Merchants to request verification badge and Admins to approve verification or force-convert Individual → Merchant | Must | API, Web, Mobile |
 | `FR-06` | Allow Admin to suspend/ban users with reason, immediately hiding active listings and revoking tokens | Must | API, Web |
 | `FR-07` | Seed Egypt Governorates and Districts with `Latitude`, `Longitude`, `IsActive` (Greater Cairo active initially) | Must | DB, API |
@@ -173,6 +174,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `FR-30` | Send in-app/email/push notifications per Notifications Matrix (moderation, payment, expiry, verification/ban) | Should | API |
 | `FR-31` | Allow authenticated users to favorite/unfavorite listings and share listings with OpenGraph preview | Should | DB, API, Web, Mobile |
 | `FR-32` | Provide self-service `Delete My Account` (Web, Mobile, public web URL), Safety Tip Banner, and AR/EN Terms & Privacy pages | Must | API, Web, Mobile |
+| `FR-33` | Primary/default Google (Web & Mobile) and Apple (iOS) Social Sign-In + always-on Email OTP verification for Email/Password registration | Must | DB, API, Web, Mobile |
 
 ### 5.1 Seed Category Tree & Moderation Thresholds (Configurable in Admin Portal)
 | Parent Category | Subcategories (24 total) | `MinAllowedPriceEgp` | `AutoApproveMaxPriceEgp` | Custom Attributes |
@@ -202,8 +204,9 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 ## 6. Data Model & API Contract Impact
 
 ### 6.1 Key PostgreSQL Entities (`db/migrations/` & `Jadded.Domain`)
-- **`users` (extended):** `PhoneNumber`, `IsPhoneVerified`, `AccountType` (`Individual`|`Merchant`), `ShowroomName`, `IsVerifiedMerchant`, `MerchantVerifiedAt`, `IsBanned`, `BanReason`, `BannedAt`.
+- **`users` (extended):** `PhoneNumber`, `IsEmailVerified`, `IsPhoneVerified`, `AccountType` (`Individual`|`Merchant`), `ShowroomName`, `IsVerifiedMerchant`, `MerchantVerifiedAt`, `IsBanned`, `BanReason`, `BannedAt`.
 - **`user_external_logins`:** `Id`, `UserId` (FK -> `users.id`), `Provider` (`google`|`apple`), `ProviderSubject`, `ProviderEmail`, `CreatedAt`, `UpdatedAt`, `IsDeleted`, `DeletedAt`, `DeletedBy` (partial unique index on `(Provider, ProviderSubject) WHERE is_deleted = false`).
+- **`otp_codes`:** `Id`, `UserId`, `Channel` (`email`|`whatsapp`), `Target`, `Purpose` (`register_email`|`verify_phone_whatsapp`), `CodeHash`, `ExpiresAt`, `AttemptCount`, `ConsumedAt`, `CreatedAt`, `UpdatedAt`, `IsDeleted`, `DeletedAt`, `DeletedBy`.
 - **`governorates`:** `Id`, `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, `IsActive`, `DisplayOrder`.
 - **`districts`:** `Id`, `GovernorateId`, `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, `IsActive`.
 - **`categories`:** `Id`, `ParentId`, `NameAr`, `NameEn`, `Slug`, `Icon`, `AttributeSchemaJson`, `MinAllowedPriceEgp`, `AutoApproveMaxPriceEgp`, `ForceAdminReview`, `IsActive`, `DisplayOrder`.
@@ -214,10 +217,10 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - **`subscription_plans`:** `Id`, `Code` (`starter`|`home_refresh`|`full_move`|`pro_unlimited`), `NameAr`, `NameEn`, `MaxActiveListings` (`null` = unlimited), `ListingDurationDays`, `MonthlyPriceEgp`, `PriorityWeight`, `FeaturedBoostsPerMonth`, `IsActive`.
 - **`user_subscriptions`:** `Id`, `UserId`, `PlanId`, `Status` (`PendingPayment`|`Active`|`Expired`|`Cancelled`), `StartsAt`, `EndsAt`, `PaymentMethod` (`Free`|`Paymob`|`Kashier`|`InstaPay`|`VodafoneCash`), `ExternalTransactionId`.
 - **`manual_payment_proofs`:** `Id`, `UserId`, `SubscriptionId`, `PlanId`, `Method` (`InstaPay`|`VodafoneCash`), `AmountEgp`, `ReferenceNumber` (unique per non-rejected proof), `ScreenshotUrl`, `Status` (`Pending`|`Approved`|`Rejected`), `AdminNote`, `ReviewedByAdminId`, `ReviewedAt`.
-- **`feature_flags`:** `Key`, `Value`, `Description`, `UpdatedAt` (stores `Auth.RequirePhoneOtpOnFirstListing`, `Moderation.AutoHideReportThreshold`, `Subscriptions.LaunchPromoEnabled`, `Subscriptions.LaunchPromoPlanCode`, `Subscriptions.SingleBoostPriceEgp`, `Payment.InstaPayAddress`, `Payment.InstaPayBeneficiary`, `Payment.VodafoneCashNumber`, `Payment.ManualReviewSlaTextAr/En`, etc.).
+- **`feature_flags`:** `Key`, `Value`, `Description`, `UpdatedAt` (stores `Auth.RequireWhatsAppOtpOnFirstListing`, `Moderation.AutoHideReportThreshold`, `Subscriptions.LaunchPromoEnabled`, `Subscriptions.LaunchPromoPlanCode`, `Subscriptions.SingleBoostPriceEgp`, `Payment.InstaPayAddress`, `Payment.InstaPayBeneficiary`, `Payment.VodafoneCashNumber`, `Payment.ManualReviewSlaTextAr/En`, etc.).
 
 ### 6.2 API Endpoints & Standardized Error Codes
-- **Auth & Compliance:** `POST /api/v1/auth/oauth/google` (Google ID token sign-in/linking), `POST /api/v1/auth/oauth/apple` (Apple ID token sign-in/linking), `DELETE /api/v1/auth/me` (self-service account deletion/anonymization).
+- **Auth & Compliance:** `POST /api/v1/auth/oauth/google` (Google ID token sign-in/linking), `POST /api/v1/auth/oauth/apple` (Apple ID token sign-in/linking), `POST /api/v1/auth/email-otp/verify`, `POST /api/v1/auth/email-otp/resend`, `POST /api/v1/auth/whatsapp-otp/send`, `POST /api/v1/auth/whatsapp-otp/verify`, `DELETE /api/v1/auth/me` (self-service account deletion/anonymization).
 - **Public / Buyer:** `GET /api/v1/geo/active`, `GET /api/v1/categories`, `GET /api/v1/listings` (proximity + filters), `GET /api/v1/listings/{id}`, `POST /api/v1/listings/{id}/contact-reveal` (auth required), `POST /api/v1/listings/{id}/reports` (auth required), `GET /api/v1/favorites`, `POST /api/v1/favorites/{listingId}`, `DELETE /api/v1/favorites/{listingId}`.
 - **Seller:** `POST /api/v1/listings/media` (R2 upload), `POST /api/v1/listings` (supports `Idempotency-Key`), `PUT /api/v1/listings/{id}`, `POST /api/v1/listings/{id}/resubmit`, `POST /api/v1/listings/{id}/mark-sold`, `POST /api/v1/listings/{id}/boost`, `DELETE /api/v1/listings/{id}`, `GET /api/v1/listings/mine`.
 - **Subscriptions & Payments:** `GET /api/v1/subscriptions/plans`, `GET /api/v1/subscriptions/me`, `POST /api/v1/subscriptions/checkout` (Paymob/Kashier), `POST /api/v1/subscriptions/manual-proof` (InstaPay/Vodafone Cash), `POST /api/v1/webhooks/payments/{provider}`.
@@ -230,7 +233,10 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `DEFECT_DESCRIPTION_REQUIRED` | `422` | `Condition == WorkingWithNotes` and `DefectDescription` is empty |
 | `LISTING_MIN_PHOTOS_REQUIRED` | `422` | Fewer than 3 or more than 8 photos attached |
 | `GEO_AREA_INACTIVE` | `422` | Selected district or its governorate has `IsActive == false` |
-| `PHONE_VERIFICATION_REQUIRED` | `403` | `Auth.RequirePhoneOtpOnFirstListing == true` and `User.IsPhoneVerified == false` |
+| `PHONE_VERIFICATION_REQUIRED` | `403` | `Auth.RequireWhatsAppOtpOnFirstListing == true` and `User.IsPhoneVerified == false` (WhatsApp OTP required) |
+| `EMAIL_VERIFICATION_REQUIRED` | `403` | Email/password user attempts to login before confirming Email OTP |
+| `OTP_INVALID_OR_EXPIRED` | `400` | Submitted Email or WhatsApp OTP code is wrong, expired, or exceeded max attempts |
+| `OTP_RATE_LIMITED` | `429` | OTP send/resend requested before cooldown expires or exceeds rate limit |
 | `USER_BANNED` | `403` | User is banned/suspended (login, refresh, or mutation) |
 | `CONTACT_AUTH_REQUIRED` | `401` | Unauthenticated user attempts to reveal seller phone/WhatsApp |
 | `PAYMENT_PROOF_REQUIRED` | `422` | Manual payment submitted without reference number or screenshot |
@@ -271,7 +277,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - **AC-14 (Manual Payment Verification):** **Given** a user uploads an InstaPay screenshot and reference number for `توضيب`, **When** an Admin approves the proof, **Then** the user's `توضيب` subscription activates immediately (`EndsAt = now + 30 days`) and quota increases from 1 to 5.
 - **AC-15 (Online Payment Webhook):** **Given** a user completes Paymob/Kashier checkout, **When** the signed webhook arrives, **Then** the subscription activates idempotently without duplicate records.
 - **AC-16 (Launch Promo Flag):** **Given** `Subscriptions.LaunchPromoEnabled = true` with `LaunchPromoPlanCode = home_refresh`, **When** a free user creates up to 5 listings, **Then** the quota check honors the promo limit.
-- **AC-17 (OTP Feature Flag):** **Given** `Auth.RequirePhoneOtpOnFirstListing = true` and `User.IsPhoneVerified = false`, **When** the user submits a listing, **Then** the API returns HTTP `403 PHONE_VERIFICATION_REQUIRED` until Twilio OTP succeeds.
+- **AC-17 (WhatsApp OTP Feature Flag):** **Given** `Auth.RequireWhatsAppOtpOnFirstListing = true` and `User.IsPhoneVerified = false`, **When** the user submits a listing, **Then** the API returns HTTP `403 PHONE_VERIFICATION_REQUIRED` until Meta WhatsApp OTP (`IWhatsappGateway`) succeeds (no SMS OTP).
 - **AC-18 (i18n & RTL Parity):** **Given** Web and Mobile apps are built with Jadded features, **When** `pnpm test` and `npm test` run, **Then** Arabic RTL layout and EN/AR translation key parity pass 100%.
 - **AC-19 (`NeedsMaintenance` Price Floor):** **Given** "Refrigerators" has `MinAllowedPriceEgp = 1500`, **When** a seller submits a refrigerator with `Condition = NeedsMaintenance` at `450 EGP` (≥ 30% = `450 EGP` and ≥ `250 EGP` floor), **Then** it passes price validation.
 - **AC-20 (7-Day Boost & Scoped Ranking):** **Given** a `عِزال` seller applies 1 Boost to a Maadi listing, **When** buyers in Maadi query within 35 km, **Then** the boosted listing has `IsFeatured = true` for 7 days and ranks alongside `سوبر بيت` listings by ascending km distance before non-boosted items.
@@ -279,4 +285,5 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - **AC-22 (Favorites & Share):** **Given** an authenticated buyer favorites a listing, **When** calling `GET /api/v1/favorites`, **Then** the listing appears in their saved list and remains accessible until removed or sold.
 - **AC-23 (Self-Service Account Deletion):** **Given** an authenticated user confirms `Delete My Account` (`DELETE /api/v1/auth/me`), **When** processed, **Then** user PII is anonymized, all active listings are hidden, and all tokens are revoked.
 - **AC-24 (Admin Access & Bootstrap/Role Governance):** **Given** `BootstrapAdmin__Email` and `BootstrapAdmin__Password` are configured at startup, **When** the API starts, **Then** the Admin account is seeded idempotently with `role = 'Admin'`; **When** a `User` token requests `/admin/*` in `Web/` or `/api/v1/admin/*` on the API, **Then** Web redirects and API returns HTTP `403`; **When** an Admin promotes/demotes another user (not self or last Admin), **Then** the role updates and writes an audit log.
-- **AC-25 (Google & Apple Social Sign-In & Account Linking):** **Given** a user signs in via Google (Web/Mobile) or Apple (iOS Mobile) with a valid ID token, **When** `POST /api/v1/auth/oauth/google` or `/apple` verifies the token via JWKS, **Then** the API links/creates a `User` (`role = 'User'`) in `user_external_logins`, returns JWT + refresh tokens (stored in HttpOnly cookies on Web BFF and `expo-secure-store` on Mobile), sets `requiresProfileCompletion = true` if `PhoneNumber` is missing, and blocks listing creation with HTTP `403 PROFILE_PHONE_REQUIRED` until phone onboarding is completed.
+- **AC-25 (Google & Apple Social Sign-In & Account Linking):** **Given** Google (Web/Mobile) and Apple (iOS Mobile) are offered as the primary/default auth options and a user signs in with a valid ID token, **When** `POST /api/v1/auth/oauth/google` or `/apple` verifies the token via JWKS, **Then** the API links/creates a `User` (`role = 'User'`, `IsEmailVerified = true`) in `user_external_logins`, returns JWT + refresh tokens (stored in HttpOnly cookies on Web BFF and `expo-secure-store` on Mobile), sets `requiresProfileCompletion = true` if `PhoneNumber` is missing, and blocks listing creation with HTTP `403 PROFILE_PHONE_REQUIRED` until phone onboarding is completed.
+- **AC-26 (Mandatory Email OTP on Email/Password Registration):** **Given** a user registers with Email + Password, **When** submitted, **Then** the API always sends a 6-digit Email OTP via Resend/SMTP (no feature flag) and returns `403 EMAIL_VERIFICATION_REQUIRED` on login until `POST /api/v1/auth/email-otp/verify` succeeds.
