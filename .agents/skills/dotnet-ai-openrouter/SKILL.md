@@ -1,9 +1,9 @@
 ---
 name: dotnet-ai-openrouter
-description: Integrate OpenRouter AI (text & vision/PDF), Google/Apple OAuth JWKS verification, Frankfurter FX rates, and blueprint notes for ETA/ZATCA tax e-invoicing in RadiBoilerplate API/.
+description: Integrate OpenRouter AI (text & vision/PDF), Google/Apple OAuth JWKS verification, and Frankfurter FX rates in RadiBoilerplate API/.
 ---
 
-# AI Gateway, OAuth JWKS, FX & E-Invoicing Blueprint (`API/`)
+# AI Gateway, OAuth JWKS & FX Rates (`API/`)
 
 ## 1. OpenRouter AI (`IAiClient`)
 - Implemented by `OpenRouterClient` via `IOpenRouterRefitApi` (header `X-Title: RadiBoilerplate`).
@@ -15,6 +15,3 @@ description: Integrate OpenRouter AI (text & vision/PDF), Google/Apple OAuth JWK
 
 ## 3. Exchange Rates (`IExchangeRateProvider`)
 - `FrankfurterExchangeRateProvider` queries Frankfurter v2 (`/v2/rates?base=USD&quotes=SAR,EGP`).
-
-## 4. Reference Blueprint — Egypt ETA & Saudi ZATCA E-Invoicing
-If a future project built on `RadiBoilerplate` requires Egyptian ETA or Saudi ZATCA Phase-2 e-invoicing, implement `ITaxInvoiceProvider` in `Application` and Refit adapters in `Infrastructure/Tax/` using `ISecretProtector` for cryptographic private keys and Hangfire recurring jobs via `DistributedJobRunner.RunRecurringAsync` for submission & status polling.
