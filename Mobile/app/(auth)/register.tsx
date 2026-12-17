@@ -9,9 +9,11 @@ import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
-import { register as registerAccount } from '@/lib/services/auth.service'
+import { register as registerAccount, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { isValidEmail } from '@/lib/utils/format'
+
+const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
 export default function RegisterScreen() {
   const router = useRouter()
@@ -20,12 +22,25 @@ export default function RegisterScreen() {
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [accountType, setAccountType] = useState<UserAccountType>('Individual')
+  const [showroomName, setShowroomName] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const emailError = email.length > 0 && !isValidEmail(email) ? 'Invalid email' : null
-  const canSubmit = fullName.trim().length >= 2 && isValidEmail(email) && password.length >= 8 && !busy
+  const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
+  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
+
+  const canSubmit =
+    fullName.trim().length >= 2 &&
+    isValidEmail(email) &&
+    phoneValid &&
+    showroomValid &&
+    password.length >= 8 &&
+    !busy
 
   const handleRegister = async () => {
     setBusy(true)
@@ -35,6 +50,9 @@ export default function RegisterScreen() {
         fullName: fullName.trim(),
         email: email.trim(),
         password,
+        phoneNumber: phoneNumber.trim(),
+        accountType,
+        showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
       })
       await signIn(session)
       router.replace('/(tabs)')
@@ -72,6 +90,42 @@ export default function RegisterScreen() {
               autoCapitalize="none"
             />
             <Input
+              label={t('auth.phone')}
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+              error={phoneError}
+              keyboardType="phone-pad"
+            />
+
+            <Text style={[s.label, rtlText(isRTL)]}>{t('auth.accountType')}</Text>
+            <View style={s.chipRow}>
+              <TouchableOpacity
+                style={[s.chip, accountType === 'Individual' && s.chipActive]}
+                onPress={() => setAccountType('Individual')}
+              >
+                <Text style={[s.chipTxt, accountType === 'Individual' && s.chipTxtActive]}>
+                  {t('auth.individual')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[s.chip, accountType === 'Merchant' && s.chipActive]}
+                onPress={() => setAccountType('Merchant')}
+              >
+                <Text style={[s.chipTxt, accountType === 'Merchant' && s.chipTxtActive]}>
+                  {t('auth.merchant')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {accountType === 'Merchant' ? (
+              <Input
+                label={t('auth.showroomName')}
+                value={showroomName}
+                onChangeText={setShowroomName}
+              />
+            ) : null}
+
+            <Input
               label={t('auth.password')}
               value={password}
               onChangeText={setPassword}
@@ -94,6 +148,21 @@ const s = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'flex-end' },
   langBtn: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14 },
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.xs },
+  label: { fontFamily: fonts.medium, fontSize: 13, color: colors.text, marginTop: spacing.xs },
+  chipRow: { flexDirection: 'row', gap: spacing.sm },
+  chip: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+  },
+  chipActive: { borderColor: colors.primary, backgroundColor: '#CCFBF1' },
+  chipTxt: { fontSize: 12, color: colors.text, textAlign: 'center' },
+  chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
   error: { color: colors.danger, fontSize: 13 },
   linkWrap: { paddingTop: spacing.xs, alignItems: 'center' },
   linkTxt: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 13 },

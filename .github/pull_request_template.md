@@ -2,7 +2,7 @@
 <!-- Describe what changed and why -->
 
 ## Verification
-- [ ] API: `dotnet build API/RadiBoilerplate.slnx` (0 warnings) & `dotnet test API/RadiBoilerplate.slnx --no-build`
+- [ ] API: `dotnet build API/Jadded.slnx` (0 warnings) & `dotnet test API/Jadded.slnx --no-build`
 - [ ] Web: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 - [ ] Mobile: `npm run typecheck && npm test`
 

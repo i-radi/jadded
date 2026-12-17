@@ -1,7 +1,7 @@
 # Frontend Architecture & Engineering Rules (`Web/`)
 
 Stack: **Next.js 16 (App Router)** · **React 19** · **TypeScript (strict)** · **Tailwind CSS v4** · **shadcn/ui** · **TanStack Query** · **Zustand** · **React Hook Form + Zod** · **Vitest**.
-Architecture: **Bulletproof React (Vertical Slice / Feature-Based)** — designed for large, complex enterprise apps backed by **RadiBoilerplate .NET 10 Web APIs**.
+Architecture: **Bulletproof React (Vertical Slice / Feature-Based)** — designed for large, complex enterprise apps backed by **Jadded .NET 10 Web APIs**.
 
 ---
 

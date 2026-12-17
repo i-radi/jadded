@@ -1,4 +1,4 @@
-# GEMINI.md — RadiBoilerplate Antigravity Entrypoint
+# GEMINI.md — Jadded Antigravity Entrypoint
 
 Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `Web/AGENTS.md`, `Mobile/AGENTS.md`, `Business/AGENTS.md`) before making changes.
 

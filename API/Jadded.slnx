@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jadded.Api/Jadded.Api.csproj" />
+    <Project Path="src/Jadded.Application/Jadded.Application.csproj" />
+    <Project Path="src/Jadded.BackgroundJobs/Jadded.BackgroundJobs.csproj" />
+    <Project Path="src/Jadded.Domain/Jadded.Domain.csproj" />
+    <Project Path="src/Jadded.Infrastructure/Jadded.Infrastructure.csproj" />
+    <Project Path="src/Jadded.Persistence/Jadded.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jadded.Tests/Jadded.Tests.csproj" />
+  </Folder>
+</Solution>

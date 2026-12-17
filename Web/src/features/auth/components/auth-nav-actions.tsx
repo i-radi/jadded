@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, User } from "lucide-react";
+import { BadgeCheck, LogOut, ShieldCheck, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
 
@@ -16,12 +17,34 @@ export function AuthNavActions() {
   }
 
   if (user) {
+    const isAdmin =
+      user.role === "Admin" ||
+      (Array.isArray(user.roles) && user.roles.includes("Admin"));
+
     return (
       <div className="flex items-center gap-2">
-        <span className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:inline-flex">
+        {isAdmin ? (
+          <Link
+            href="/admin"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <ShieldCheck className="size-4 text-primary" />
+            <span>لوحة الإدارة</span>
+          </Link>
+        ) : null}
+        <Link
+          href="/account"
+          className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex"
+        >
           <User className="size-3.5" />
-          {user.fullName}
-        </span>
+          <span>{user.fullName}</span>
+          {user.isVerifiedMerchant ? (
+            <Badge variant="default" className="ms-1 gap-1 px-1.5 py-0 text-[10px]">
+              <BadgeCheck className="size-3" />
+              تاجر موثّق
+            </Badge>
+          ) : null}
+        </Link>
         <Button
           variant="ghost"
           size="sm"

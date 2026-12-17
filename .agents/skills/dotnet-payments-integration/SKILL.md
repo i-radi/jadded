@@ -1,12 +1,12 @@
 ---
 name: dotnet-payments-integration
-description: Use IPaymentProvider, IPayoutProvider, Paymob (EG/KSA), Kashier, Moyasar, and Stub adapters safely in RadiBoilerplate API/.
+description: Use IPaymentProvider, IPayoutProvider, Paymob (EG/KSA), Kashier, Moyasar, and Stub adapters safely in Jadded API/.
 ---
 
 # Payment & Payout Integrations (`API/`)
 
 ## Architecture
-- **Contracts (`API/src/RadiBoilerplate.Application/Payments/PaymentContracts.cs`):**
+- **Contracts (`API/src/Jadded.Application/Payments/PaymentContracts.cs`):**
   - `IPaymentProvider`: `CreateCheckoutAsync`, `RefundAsync`, `VerifyWebhook`
   - `IPayoutProvider`: `SendPayoutAsync`
   - `IPaymentProviderResolver` / `IPayoutProviderResolver`: resolves by explicit provider code (`paymob_eg`, `kashier_eg`, `paymob_ksa`, `moyasar_ksa`, `stub`) or country (`eg`, `sa`).

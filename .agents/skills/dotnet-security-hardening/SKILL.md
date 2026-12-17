@@ -1,6 +1,6 @@
 ---
 name: dotnet-security-hardening
-description: Enforce Admin/User roles, Rate Limiting, BREACH protection, AllowedHosts health exemption, token revocation checks, DatabaseLoggerProvider, and ValidateOnStart in RadiBoilerplate API/.
+description: Enforce Admin/User roles, Rate Limiting, BREACH protection, AllowedHosts health exemption, token revocation checks, DatabaseLoggerProvider, and ValidateOnStart in Jadded API/.
 ---
 
 # API Security & Production Hardening (`API/`)

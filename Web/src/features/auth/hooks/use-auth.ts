@@ -47,6 +47,10 @@ export function useRegister() {
         fullName: values.fullName,
         email: values.email,
         password: values.password,
+        phoneNumber: values.phoneNumber,
+        accountType: values.accountType,
+        showroomName:
+          values.accountType === "Merchant" ? values.showroomName : undefined,
       }),
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
@@ -68,6 +72,22 @@ export function useLogout() {
       queryClient.setQueryData(authKeys.me(), null);
       queryClient.clear();
       toast.success("You have been signed out.");
+      router.push("/login");
+      router.refresh();
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => authApi.deleteAccount(),
+    onSuccess: () => {
+      queryClient.setQueryData(authKeys.me(), null);
+      queryClient.clear();
+      toast.success("تم حذف حسابك بنجاح.");
       router.push("/login");
       router.refresh();
     },

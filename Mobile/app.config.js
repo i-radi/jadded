@@ -1,18 +1,18 @@
 module.exports = {
   expo: {
-    name: 'RadiBoilerplate',
-    slug: 'radiboilerplate',
+    name: 'Jadded',
+    slug: 'jadded',
     version: '1.0.0',
     orientation: 'portrait',
-    scheme: 'radiboilerplate',
+    scheme: 'jadded',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
     ios: {
       supportsTablet: true,
-      bundleIdentifier: 'com.radi.boilerplate',
+      bundleIdentifier: 'com.jadded.app',
     },
     android: {
-      package: 'com.radi.boilerplate',
+      package: 'com.jadded.app',
     },
     web: {
       bundler: 'metro',

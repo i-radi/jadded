@@ -1,6 +1,8 @@
 import { callApi } from '@/lib/api/http'
 import type { AuthSession } from '@/lib/api/session'
 
+export type UserAccountType = 'Individual' | 'Merchant'
+
 export interface LoginPayload {
   email: string
   password: string
@@ -10,6 +12,9 @@ export interface RegisterPayload {
   fullName: string
   email: string
   password: string
+  phoneNumber: string
+  accountType: UserAccountType
+  showroomName?: string
 }
 
 export interface AuthUserProfile {
@@ -18,6 +23,11 @@ export interface AuthUserProfile {
   email: string
   role: string
   roles: string[]
+  phoneNumber?: string | null
+  isPhoneVerified?: boolean
+  accountType?: UserAccountType
+  showroomName?: string | null
+  isVerifiedMerchant?: boolean
 }
 
 export async function login(payload: LoginPayload): Promise<AuthSession> {
@@ -45,4 +55,10 @@ export async function logout(refreshToken?: string): Promise<void> {
 
 export async function getMe(): Promise<AuthUserProfile> {
   return callApi<AuthUserProfile>('/api/auth/me')
+}
+
+export async function deleteMyAccount(): Promise<void> {
+  await callApi('/api/auth/me', {
+    method: 'DELETE',
+  })
 }

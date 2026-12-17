@@ -1,6 +1,6 @@
 # Business & Product Owner Workspace (`Business/`)
 
-This folder is the single source of truth for Business Requirements Documents (BRDs), Epics, User Stories, Acceptance Criteria, and Jira-ready CSV exports for **RadiBoilerplate**.
+This folder is the single source of truth for Business Requirements Documents (BRDs), Epics, User Stories, Acceptance Criteria, and Jira-ready CSV exports for **Jadded**.
 
 ## How Agents Work Here
 1. **Product Owner / BA Agent** (`.agents/agents/product-owner.md`):

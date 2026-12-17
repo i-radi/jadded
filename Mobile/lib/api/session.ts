@@ -13,7 +13,7 @@ export interface AuthSession {
   }
 }
 
-const SESSION_KEY = 'radiboilerplate.session'
+const SESSION_KEY = 'jadded.session'
 let cachedSession: AuthSession | null | undefined
 
 export function getSession(): AuthSession | null {

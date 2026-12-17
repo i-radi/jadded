@@ -23,9 +23,9 @@ export default function ItemsFeedScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <Text style={[s.title, rtlText(isRTL)]}>{t('items.title')}</Text>
-        <TouchableOpacity onPress={() => router.push('/(admin)/dashboard')}>
-          <Text style={s.link}>{t('admin.dashboard')}</Text>
+        <Text style={[s.title, rtlText(isRTL)]}>{t('brand.name')}</Text>
+        <TouchableOpacity onPress={() => router.push('/(tabs)/account')}>
+          <Text style={s.link}>{t('account.title')}</Text>
         </TouchableOpacity>
       </View>
 

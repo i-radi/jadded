@@ -33,13 +33,13 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restore API dependencies
-        run: dotnet restore API/RadiBoilerplate.slnx
+        run: dotnet restore API/Jadded.slnx
 
       - name: Build API solution
-        run: dotnet build API/RadiBoilerplate.slnx --no-restore -c Release
+        run: dotnet build API/Jadded.slnx --no-restore -c Release
 
       - name: Run API tests
-        run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+        run: dotnet test API/Jadded.slnx --no-build -c Release
 
   web:
     name: Web (Typecheck, Lint, Test, Build)
@@ -79,7 +79,7 @@ jobs:
       - name: Build Next.js app
         working-directory: Web
         env:
-          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_APP_ENV: production
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
         run: pnpm build
@@ -153,7 +153,7 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
-          SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'radiboilerplate-api' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'jadded-api' }}
           API_SECRETS: ${{ vars.CLOUDRUN_API_SECRETS || 'DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,Auth__SigningKey=AUTH_SIGNING_KEY:latest,Secrets__EncryptionKey=SECRETS_ENCRYPTION_KEY:latest' }}
         run: |
           trap 'rm -f Dockerfile' EXIT
@@ -229,7 +229,7 @@ jobs:
         if: steps.gcp_config.outputs.configured == 'true'
         working-directory: Web
         env:
-          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_APP_ENV: production
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
         run: pnpm build
@@ -258,8 +258,8 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
-          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'storefront-frontend' }}
-          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'jadded-web' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}

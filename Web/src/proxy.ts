@@ -1,13 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const ACCESS_TOKEN_COOKIE = "app_access_token";
-const PROTECTED_PREFIXES = ["/account", "/dashboard"];
+const SESSION_USER_COOKIE = "app_session_user";
+const PROTECTED_PREFIXES = ["/account", "/dashboard", "/admin"];
 const AUTH_PAGES = ["/login", "/register"];
+
+function isAdminCookie(rawUser?: string): boolean {
+  if (!rawUser) return false;
+  try {
+    const parsed = JSON.parse(rawUser) as { role?: string; roles?: string[] };
+    return parsed.role === "Admin" || (Array.isArray(parsed.roles) && parsed.roles.includes("Admin"));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Next.js 16 Route Guard (equivalent to ASP.NET Core auth middleware).
- * Redirects unauthenticated users away from protected routes and redirects
- * already-signed-in users away from /login and /register.
+ * Redirects unauthenticated users away from protected routes, enforces Admin
+ * role on /admin/*, and redirects signed-in users away from /login and /register.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -20,6 +31,11 @@ export function proxy(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (isAdminRoute && !isAdminCookie(request.cookies.get(SESSION_USER_COOKIE)?.value)) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   const isAuthPage = AUTH_PAGES.includes(pathname);

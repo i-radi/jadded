@@ -1,6 +1,6 @@
 ---
 name: dotnet-datatable-query
-description: Implement server-side DataTable filtering, sorting, and offset pagination in RadiBoilerplate API/ using DataTableFieldMap<T> and PagedResult<T>.
+description: Implement server-side DataTable filtering, sorting, and offset pagination in Jadded API/ using DataTableFieldMap<T> and PagedResult<T>.
 ---
 
 # .NET DataTable Query Pattern (`API/`)

@@ -1,12 +1,12 @@
-# `RadiBoilerplate` (`i-radi/radi-boilerplate`)
+# `Jadded` (`i-radi/jadded`)
 
 A production-ready, full-stack enterprise monorepo boilerplate featuring a **.NET 10 Clean Architecture API**, **PostgreSQL / Neon Postgres**, **Next.js 16 (App Router) Web App**, **Expo v54 React Native Mobile App**, and a **Business / Jira Workspace** — powered by curated AI agent roles and skills.
 
 ## Monorepo Structure
 
 ```text
-radi-boilerplate/
-├── API/            # .NET 10 Web API (RadiBoilerplate.slnx — 7 projects)
+jadded/
+├── API/            # .NET 10 Web API (Jadded.slnx — 7 projects)
 ├── db/             # PostgreSQL / Neon Postgres baseline, seed, and migrations
 ├── docker/         # Local Postgres init script
 ├── Web/            # Next.js 16 + React 19 + Tailwind v4 + shadcn/ui + DataTable + BFF
@@ -22,9 +22,9 @@ radi-boilerplate/
 ### 1. Database + API (`API/`)
 ```bash
 docker compose up -d db
-dotnet build API/RadiBoilerplate.slnx
-dotnet test API/RadiBoilerplate.slnx --no-build
-dotnet run --project API/src/RadiBoilerplate.Api
+dotnet build API/Jadded.slnx
+dotnet test API/Jadded.slnx --no-build
+dotnet run --project API/src/Jadded.Api
 ```
 
 ### 2. Web (`Web/`)

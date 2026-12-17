@@ -6,7 +6,7 @@ Quick reference for all reusable classes, extension methods, hooks, and UI compo
 
 ## 1. Backend Patterns (`api/src/`)
 
-### A. Keyset Cursor Pagination (`RadiBoilerplate.Application/Common/KeysetCursor.cs`)
+### A. Keyset Cursor Pagination (`Jadded.Application/Common/KeysetCursor.cs`)
 Preferred for infinite-scroll feeds and large tables. Emits `X-Next-Cursor` HTTP response header.
 ```csharp
 public sealed record ListItemsRequest(
@@ -26,7 +26,7 @@ In `Handle(...)`:
 - Fetch `limit + 1` rows ordered by `(CreatedAt DESC, Id DESC)`.
 - Call `KeysetCursor.ApplyNextCursor(items, limit, headerAccessor, x => KeysetCursor.Encode(x.CreatedAt, x.Id));`.
 
-### B. Offset Pagination (`RadiBoilerplate.Application/Common/PagedResult.cs`)
+### B. Offset Pagination (`Jadded.Application/Common/PagedResult.cs`)
 Used for admin/reporting screens that need total counts (`Page`, `PageSize`, `Total`).
 - Implement `IPagedRequest` (`int Page`, `int PageSize`) and call `this.AddOffsetPagingRules();` in the validator.
 - Return `PagedResult<T>(Items, Page, PageSize, Total)`.
@@ -50,7 +50,7 @@ All handlers inherit `ResponseHandler` and return:
 | `EnumText` | Consistent snake_case conversion matching PostgreSQL `CHECK` constraints |
 | `DatabaseErrors` | `IsUniqueViolation()` (`23505`) and `IsForeignKeyViolation()` (`23503`) |
 
-### E. Architecture Guardrail Tests (`RadiBoilerplate.Tests/Unit/Architecture/`)
+### E. Architecture Guardrail Tests (`Jadded.Tests/Unit/Architecture/`)
 Automatically fail the build/test suite if someone breaks a rule:
 - `ProjectArchitectureTests`: Enforces clean dependency direction (`Domain` has no infra deps; `Application` never references `Persistence`/`Infrastructure`/`Api`).
 - `VerticalSliceLayoutTests`: Enforces 1 handler per file, `<Verb><Entity>Handler.cs`, no `Query`/`Command` suffixes.

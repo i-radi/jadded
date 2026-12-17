@@ -1,6 +1,6 @@
 ---
 name: product-owner
-description: Business Analyst & Product Owner for RadiBoilerplate. Drafts BRDs, Epics, User Stories, Acceptance Criteria, and Jira CSV exports inside Business/.
+description: Business Analyst & Product Owner for Jadded. Drafts BRDs, Epics, User Stories, Acceptance Criteria, and Jira CSV exports inside Business/.
 ---
 
 # Product Owner / BA Agent

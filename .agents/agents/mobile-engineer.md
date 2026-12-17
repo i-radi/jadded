@@ -1,6 +1,6 @@
 ---
 name: mobile-engineer
-description: Expo React Native Engineer for RadiBoilerplate Mobile/. Builds Expo Router screens, services, EN/AR i18n, and RTL-safe components.
+description: Expo React Native Engineer for Jadded Mobile/. Builds Expo Router screens, services, EN/AR i18n, and RTL-safe components.
 ---
 
 # Mobile Engineer Agent (`Mobile/`)

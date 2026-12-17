@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Cairo, Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import { ShoppingBag } from "lucide-react";
 import { DirectionToggle } from "@/components/shared/direction-toggle";
 import { EnvironmentBadge } from "@/components/shared/environment-badge";
@@ -10,8 +10,8 @@ import { AuthNavActions } from "@/features/auth";
 import { Providers } from "@/app/providers";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const interSans = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -20,15 +20,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const cairoArabic = Cairo({
-  variable: "--font-cairo",
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-arabic",
   subsets: ["arabic", "latin"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: brandConfig.name,
-    template: `%s | ${brandConfig.name}`,
+    default: `${brandConfig.arabicName} | ${brandConfig.name}`,
+    template: `%s | ${brandConfig.arabicName}`,
   },
   description: brandConfig.description,
 };
@@ -39,9 +40,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cairoArabic.variable} flex min-h-screen flex-col font-sans`}
+        className={`${interSans.variable} ${geistMono.variable} ${ibmPlexArabic.variable} flex min-h-screen flex-col font-sans`}
       >
         <Providers>
           <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
@@ -51,19 +52,24 @@ export default function RootLayout({
                   href="/"
                   className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-foreground"
                 >
-                  <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-card">
                     {brandConfig.logo.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={brandConfig.logo.imageUrl}
                         alt={brandConfig.logo.alt}
-                        className="size-5 object-contain"
+                        className="size-7 object-contain"
                       />
                     ) : (
-                      <ShoppingBag className="size-4" />
+                      <ShoppingBag className="size-4 text-primary" />
                     )}
                   </span>
-                  <span>{brandConfig.name}</span>
+                  <span>
+                    {brandConfig.arabicName}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {brandConfig.name}
+                    </span>
+                  </span>
                 </Link>
                 <EnvironmentBadge />
               </div>

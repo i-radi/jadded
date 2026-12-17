@@ -1,6 +1,6 @@
 ---
 name: technical-lead
-description: Architecture & Cross-Stack Technical Lead for RadiBoilerplate. Aligns API, Web, Mobile contracts, PRs, and Cloud Run/Neon/Expo deployments.
+description: Architecture & Cross-Stack Technical Lead for Jadded. Aligns API, Web, Mobile contracts, PRs, and Cloud Run/Neon/Expo deployments.
 ---
 
 # Technical Lead Agent

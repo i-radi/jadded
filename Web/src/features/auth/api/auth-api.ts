@@ -21,4 +21,6 @@ export const authApi = {
   register: (payload: Omit<RegisterFormValues, "confirmPassword">) =>
     authHttpClient.post<AuthResponse>("/register", payload),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
+  deleteAccount: () =>
+    authHttpClient.post<{ success: boolean }>("/delete-account"),
 };

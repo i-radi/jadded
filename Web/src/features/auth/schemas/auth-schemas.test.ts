@@ -7,7 +7,7 @@ import {
 describe("auth schemas", () => {
   it("validates valid login credentials", () => {
     const result = loginSchema.safeParse({
-      email: "dev@example.com",
+      email: "dev@jadded.eg",
       password: "Password1",
     });
     expect(result.success).toBe(true);
@@ -16,7 +16,9 @@ describe("auth schemas", () => {
   it("rejects mismatched password confirmation on registration", () => {
     const result = registerSchema.safeParse({
       fullName: "Jane Doe",
-      email: "jane@example.com",
+      email: "jane@jadded.eg",
+      phoneNumber: "01012345678",
+      accountType: "Individual",
       password: "Password1",
       confirmPassword: "Password2",
     });
@@ -24,5 +26,27 @@ describe("auth schemas", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["confirmPassword"]);
     }
+  });
+
+  it("rejects invalid Egyptian phone and Merchant without showroomName", () => {
+    const badPhone = registerSchema.safeParse({
+      fullName: "Ali Seller",
+      email: "ali@jadded.eg",
+      phoneNumber: "12345",
+      accountType: "Individual",
+      password: "Password1",
+      confirmPassword: "Password1",
+    });
+    expect(badPhone.success).toBe(false);
+
+    const missingShowroom = registerSchema.safeParse({
+      fullName: "Ali Store",
+      email: "store@jadded.eg",
+      phoneNumber: "01012345678",
+      accountType: "Merchant",
+      password: "Password1",
+      confirmPassword: "Password1",
+    });
+    expect(missingShowroom.success).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ interface Row {
   name: string
 }
 
-const wrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider>{children}</I18nProvider>
+const wrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>
 
 function KeysetHarness({ fetchPage }: { fetchPage: (cursor: string | null, limit: number) => Promise<KeysetPage<Row>> }) {
   const { items, hasMore, refresh, loadMore } = useKeysetPagination<Row>({ fetchPage, limit: 1, autoLoad: false })

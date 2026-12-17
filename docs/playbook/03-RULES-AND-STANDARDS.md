@@ -1,6 +1,6 @@
 # Rules & Engineering Standards
 
-These rules are non-negotiable across the entire codebase and are enforced by code review and automated Architecture Guardrail tests in `RadiBoilerplate.Tests`.
+These rules are non-negotiable across the entire codebase and are enforced by code review and automated Architecture Guardrail tests in `Jadded.Tests`.
 
 ---
 
@@ -8,13 +8,13 @@ These rules are non-negotiable across the entire codebase and are enforced by co
 1. **Zero Assumptions Without Confirmation:** When requirements and documentation are silent or ambiguous on business rules, edge cases, limits, or permissions, stop and confirm with the user before implementing.
 2. **Handlers + `IApplicationDBContext` Only:** Never introduce a Repository pattern or generic `IRepository<T>` layer. Inject `IApplicationDBContext` directly into handlers.
 3. **Hangfire Only for Jobs:** Never create new `IHostedService`, `BackgroundService`, or `PeriodicTimer` loops. Register recurring jobs in `HangfireJobScheduler` and wrap execution in `DistributedJobRunner.RunRecurringAsync`.
-4. **Refit Only for External HTTP:** Never use raw `HttpClient`, `IHttpClientFactory`, or `AddHttpClient` directly for third-party APIs. Define `I<Name>RefitApi` in `RadiBoilerplate.Infrastructure/Http/` and chain `.AddExternalHttpDefaults()`.
+4. **Refit Only for External HTTP:** Never use raw `HttpClient`, `IHttpClientFactory`, or `AddHttpClient` directly for third-party APIs. Define `I<Name>RefitApi` in `Jadded.Infrastructure/Http/` and chain `.AddExternalHttpDefaults()`.
 5. **FluentValidation Only for Input Checks:** All null/empty, length, range, format, and date-order checks belong strictly in `AbstractValidator<TRequest>`. Never throw `ValidationException` or return `BadRequest` inside `Handle(...)` for input validation.
 
 ---
 
 ## 2. Backend Conventions (`.NET 10`, `api/`)
-- **One Slice Per File:** `RadiBoilerplate.Application/Features/<Feature>/<Verb><Entity>Handler.cs` holds:
+- **One Slice Per File:** `Jadded.Application/Features/<Feature>/<Verb><Entity>Handler.cs` holds:
   1. `<Verb><Entity>Request`
   2. `<Name>Response` (optional DTO)
   3. `<Verb><Entity>RequestValidator`
@@ -23,9 +23,9 @@ These rules are non-negotiable across the entire codebase and are enforced by co
   - **No `Query` or `Command` suffixes.** Use `<Verb><Entity>Request` / `<Verb><Entity>Handler`.
   - Allowed verbs: `Get`, `List`, `Create`, `Update`, `Delete`, `Approve`, `Reject`, `Suspend`, `Reactivate`, `Confirm`, `Send`, `Verify`, `Validate`, `Refresh`, `Login`, `SignIn`, `Logout`, `Change`.
   - No `Dto` suffix on feature responses (shared pagination DTOs exempt), no `Dtos/` folders.
-- **Thin Controllers (`RadiBoilerplate.Api/Controllers/`):**
+- **Thin Controllers (`Jadded.Api/Controllers/`):**
   - Inherit `AppControllerBase`. Actions only do: `return NewResult(await Mediator.Send(request, ct));`.
-  - Zero EF queries, zero business logic, and **zero Request/Response/Enum types declared inside `RadiBoilerplate.Api`**.
+  - Zero EF queries, zero business logic, and **zero Request/Response/Enum types declared inside `Jadded.Api`**.
   - Dev/debug-only endpoints must have `[DisableProduction]`.
 - **Service Extraction Rule:**
   - Used by >1 handler -> keep as a service in `Application`.

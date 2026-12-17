@@ -1,4 +1,4 @@
--- Initial reference seed data for RadiBoilerplate
+-- Initial reference seed data for Jadded
 
 INSERT INTO public.app_settings (key, value_json)
 VALUES

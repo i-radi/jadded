@@ -1,0 +1,45 @@
+using Jadded.Domain.Commons;
+
+namespace Jadded.Domain.Users;
+
+public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
+{
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
+    public string Role { get; set; } = UserRoles.User;
+    public bool IsActive { get; set; } = true;
+    public string? PhoneNumber { get; set; }
+    public bool IsPhoneVerified { get; set; }
+    public string AccountType { get; set; } = UserAccountTypes.Individual;
+    public string? ShowroomName { get; set; }
+    public bool IsVerifiedMerchant { get; set; }
+    public DateTime? MerchantVerifiedAt { get; set; }
+    public bool IsBanned { get; set; }
+    public string? BanReason { get; set; }
+    public DateTime? BannedAt { get; set; }
+}
+
+public static class UserRoles
+{
+    public const string Admin = "Admin";
+    public const string User = "User";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Admin,
+        User,
+    };
+}
+
+public static class UserAccountTypes
+{
+    public const string Individual = "Individual";
+    public const string Merchant = "Merchant";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Individual,
+        Merchant,
+    };
+}

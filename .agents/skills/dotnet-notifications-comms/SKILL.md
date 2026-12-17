@@ -1,6 +1,6 @@
 ---
 name: dotnet-notifications-comms
-description: Use Dual Email (SMTP + Resend + Dev Log), Twilio Verify SMS, Expo Push Notifications, and Meta WhatsApp in RadiBoilerplate API/.
+description: Use Dual Email (SMTP + Resend + Dev Log), Twilio Verify SMS, Expo Push Notifications, and Meta WhatsApp in Jadded API/.
 ---
 
 # Notifications & Communications (`API/`)

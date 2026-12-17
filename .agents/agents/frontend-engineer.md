@@ -1,6 +1,6 @@
 ---
 name: frontend-engineer
-description: Next.js 16 / React 19 Frontend Engineer for RadiBoilerplate Web/. Builds Bulletproof React vertical slices, DataTable UI, and BFF integrations.
+description: Next.js 16 / React 19 Frontend Engineer for Jadded Web/. Builds Bulletproof React vertical slices, DataTable UI, and BFF integrations.
 ---
 
 # Frontend Engineer Agent (`Web/`)

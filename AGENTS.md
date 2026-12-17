@@ -1,15 +1,15 @@
-# RadiBoilerplate Monorepo Rules (`AGENTS.md`)
+# Jadded Monorepo Rules (`AGENTS.md`)
 
-This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable full-stack enterprise monorepo boilerplate.
+This repository is **Jadded** (`i-radi/jadded`), a reusable full-stack enterprise monorepo boilerplate.
 
 ## Workspace Layout
-- `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`RadiBoilerplate.slnx`)
+- `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`Jadded.slnx`)
 - `db/` — PostgreSQL / Neon Postgres baseline & SQL migrations
 - `Web/` — Next.js 16 (App Router) + React 19 + Tailwind CSS v4 + shadcn/ui + RTL + DataTable
 - `Mobile/` — Expo v54 React Native + Expo Router + EN/AR RTL
 - `Business/` — BRDs, Epics, Stories, Acceptance Criteria, and Jira CSV templates
 - `.agents/` — 7 agent roles (`.agents/agents/`) and 19 skills (`.agents/skills/`)
-- `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/radiboilerplate-api-v1.json`)
+- `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/jadded-api-v1.json`)
 
 ## Git & Deployment Policy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
@@ -23,6 +23,6 @@ This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable f
 - **Mobile EAS Builds (`deploy-mobile-eas.yml`):** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~15 Android + 15 iOS builds/month).
 
 ## Quality Gates (Run Before Every PR)
-- **API:** `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` (sequentially, never in parallel).
+- **API:** `dotnet build API/Jadded.slnx` (0 warnings, 0 errors), then `dotnet test API/Jadded.slnx --no-build` (sequentially, never in parallel).
 - **Web:** `cd Web && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 - **Mobile:** `cd Mobile && npm run typecheck && npm test`

@@ -12,13 +12,13 @@ interface I18nContextValue {
 }
 
 const I18nContext = createContext<I18nContextValue>({
-  lang: 'en',
-  isRTL: false,
+  lang: 'ar',
+  isRTL: true,
   setLang: () => {},
-  t: (key) => en[key],
+  t: (key) => ar[key] ?? en[key],
 })
 
-export function I18nProvider({ children, initialLang = 'en' }: { children: React.ReactNode; initialLang?: Language }) {
+export function I18nProvider({ children, initialLang = 'ar' }: { children: React.ReactNode; initialLang?: Language }) {
   const [lang, setLang] = useState<Language>(initialLang)
   const isRTL = lang === 'ar'
 

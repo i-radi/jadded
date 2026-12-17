@@ -1,6 +1,6 @@
 # Business Workspace (`Business/`)
 
-Welcome to the **RadiBoilerplate** Business & Jira workspace. Use this folder to collaborate with AI agents on requirements before writing code.
+Welcome to the **Jadded** Business & Jira workspace. Use this folder to collaborate with AI agents on requirements before writing code.
 
 ## Folder Structure
 - `docs/` — Approved and draft Business Requirements Documents (BRDs).

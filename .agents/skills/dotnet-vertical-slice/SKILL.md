@@ -1,25 +1,25 @@
 ---
 name: dotnet-vertical-slice
-description: Create a new .NET 10 vertical slice handler, FluentValidation validator, EF Core config, and thin Controller endpoint in RadiBoilerplate API/.
+description: Create a new .NET 10 vertical slice handler, FluentValidation validator, EF Core config, and thin Controller endpoint in Jadded API/.
 ---
 
 # .NET 10 Vertical Slice Runbook (`API/`)
 
-1. **Domain Entity (`API/src/RadiBoilerplate.Domain/<Entity>/<Entity>.cs`)**:
+1. **Domain Entity (`API/src/Jadded.Domain/<Entity>/<Entity>.cs`)**:
    - Inherit `BaseSoftDeleteAuditableEntity<Guid>`.
    - Add any machine-readable error codes to `ApiErrorCodes.cs`.
 2. **Persistence**:
    - Add `DbSet<Entity>` to `IApplicationDBContext.cs` and `ApplicationDBContext.cs`.
    - Add `IEntityTypeConfiguration<Entity>` in `CoreConfigurations.cs` (`builder.ToTable("<table_name>", "public")`, snake_case columns).
    - Add table DDL to `db/baseline/baseline.sql` (or a new `db/migrations/XXXX_*.sql`).
-3. **Application Slice (`API/src/RadiBoilerplate.Application/Features/<Entity>/<Verb><Entity>Handler.cs`)**:
+3. **Application Slice (`API/src/Jadded.Application/Features/<Entity>/<Verb><Entity>Handler.cs`)**:
    - **Never** use `QueryHandler` or `CommandHandler` suffixes.
    - Define `<Verb><Entity>Request` record implementing `IRequest<Response<T>>` (plus `IIdempotentRequest` / `ITransactionalRequest` when mutating).
    - Define `<Verb><Entity>RequestValidator : AbstractValidator<...>`.
    - Define `<Verb><Entity>Handler : ResponseHandler, IRequestHandler<...>`.
    - **Never** add `= null` optional interface parameters on constructors.
-4. **Controller (`API/src/RadiBoilerplate.Api/Controllers/<Entity>Controller.cs`)**:
+4. **Controller (`API/src/Jadded.Api/Controllers/<Entity>Controller.cs`)**:
    - Inherit `AppControllerBase`, return `NewResult(await Mediator.Send(...))`.
-   - **Never** declare DTOs or enums inside `RadiBoilerplate.Api.Controllers`.
+   - **Never** declare DTOs or enums inside `Jadded.Api.Controllers`.
 5. **Verify**:
-   - Run `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` sequentially.
+   - Run `dotnet build API/Jadded.slnx` (0 warnings, 0 errors), then `dotnet test API/Jadded.slnx --no-build` sequentially.
