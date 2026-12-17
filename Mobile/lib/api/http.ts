@@ -1,0 +1,122 @@
+import type { ApiResponse } from '@/lib/types/api.types'
+import { clearSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+
+export const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '')
+
+const DEFAULT_TIMEOUT_MS = 8_000
+const RENEW_MARGIN_MS = 30_000
+
+export interface ApiFetchOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  body?: unknown
+  query?: Record<string, string | number | boolean | null | undefined>
+  auth?: boolean
+  timeoutMs?: number
+  signal?: AbortSignal
+  headers?: Record<string, string>
+  onHeaders?: (headers: Headers) => void
+}
+
+export class ApiRequestError extends Error {
+  constructor(public readonly code: string, message: string, public readonly details?: unknown) {
+    super(message)
+    this.name = 'ApiRequestError'
+  }
+}
+
+function buildUrl(path: string, query?: ApiFetchOptions['query']): string {
+  const url = `${API_BASE}${path}`
+  if (!query) return url
+  const pairs = Object.entries(query)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+  return pairs.length > 0 ? `${url}?${pairs.join('&')}` : url
+}
+
+const failure = <T>(code: string, message: string): ApiResponse<T> => ({
+  success: false,
+  error: { code, message },
+})
+
+async function send<T>(path: string, options: ApiFetchOptions, token: string | null): Promise<{ response: ApiResponse<T>; status: number }> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+  options.signal?.addEventListener('abort', () => controller.abort())
+  try {
+    const res = await fetch(buildUrl(path, options.query), {
+      method: options.method ?? 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(options.headers ?? {}),
+        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
+    })
+    options.onHeaders?.(res.headers)
+    const text = await res.text()
+    const isGatewayOutage = res.status === 502 || res.status === 503 || res.status === 504
+    if (!text) {
+      if (isGatewayOutage) {
+        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+      }
+      return { status: res.status, response: res.ok ? { success: true, data: null as T } : failure(`HTTP_${res.status}`, `Request failed (${res.status})`) }
+    }
+    try {
+      const body = JSON.parse(text) as ApiResponse<T>
+      return { status: res.status, response: body }
+    } catch {
+      if (isGatewayOutage) {
+        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+      }
+      return { status: res.status, response: failure('INTERNAL_ERROR', `Unreadable answer (${res.status})`) }
+    }
+  } catch {
+    return { status: 0, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+let renewing: Promise<boolean> | null = null
+
+function renewSession(): Promise<boolean> {
+  renewing ??= (async () => {
+    const session = getSession()
+    if (!session) return false
+    const { response, status } = await send<AuthSession>('/api/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } }, null)
+    if (response.success) {
+      await saveSession(response.data)
+      return true
+    }
+    if (status === 401) {
+      await clearSession()
+    }
+    return false
+  })().finally(() => { renewing = null })
+  return renewing
+}
+
+export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<ApiResponse<T>> {
+  if (options.auth === false) return (await send<T>(path, options, null)).response
+
+  await loadSession()
+  let session = getSession()
+  if (session && session.expiresAt - Date.now() < RENEW_MARGIN_MS) {
+    await renewSession()
+    session = getSession()
+  }
+
+  const first = await send<T>(path, options, session?.accessToken ?? null)
+  if (first.status !== 401 || !session) return first.response
+
+  if (!(await renewSession())) return first.response
+  return (await send<T>(path, options, getSession()?.accessToken ?? null)).response
+}
+
+export async function callApi<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const response = await apiFetch<T>(path, options)
+  if (response.success) return response.data
+  throw new ApiRequestError(response.error.code, response.error.message, response.error.details)
+}

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RadiBoilerplate.Api/RadiBoilerplate.Api.csproj" />
+    <Project Path="src/RadiBoilerplate.Application/RadiBoilerplate.Application.csproj" />
+    <Project Path="src/RadiBoilerplate.BackgroundJobs/RadiBoilerplate.BackgroundJobs.csproj" />
+    <Project Path="src/RadiBoilerplate.Domain/RadiBoilerplate.Domain.csproj" />
+    <Project Path="src/RadiBoilerplate.Infrastructure/RadiBoilerplate.Infrastructure.csproj" />
+    <Project Path="src/RadiBoilerplate.Persistence/RadiBoilerplate.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RadiBoilerplate.Tests/RadiBoilerplate.Tests.csproj" />
+  </Folder>
+</Solution>

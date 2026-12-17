@@ -1,0 +1,48 @@
+import { callApi } from '@/lib/api/http'
+import type { AuthSession } from '@/lib/api/session'
+
+export interface LoginPayload {
+  email: string
+  password: string
+}
+
+export interface RegisterPayload {
+  fullName: string
+  email: string
+  password: string
+}
+
+export interface AuthUserProfile {
+  id: string
+  fullName: string
+  email: string
+  role: string
+  roles: string[]
+}
+
+export async function login(payload: LoginPayload): Promise<AuthSession> {
+  return callApi<AuthSession>('/api/auth/login', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+export async function register(payload: RegisterPayload): Promise<AuthSession> {
+  return callApi<AuthSession>('/api/auth/register', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+export async function logout(refreshToken?: string): Promise<void> {
+  await callApi('/api/auth/logout', {
+    method: 'POST',
+    body: { refreshToken: refreshToken ?? null },
+  })
+}
+
+export async function getMe(): Promise<AuthUserProfile> {
+  return callApi<AuthUserProfile>('/api/auth/me')
+}

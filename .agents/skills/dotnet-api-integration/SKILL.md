@@ -13,11 +13,11 @@ description: >-
 Keep frontend DTOs in sync with your `.NET` Web API Swagger spec:
 
 ```bash
-# Inside frontend/
+# Inside Web/
 OPENAPI_SPEC_URL=http://localhost:5000/swagger/v1/swagger.json pnpm api:generate
 ```
 
-This generates `frontend/src/types/api.generated.ts` via `openapi-typescript`. Re-run whenever backend controllers or DTOs change.
+This generates `Web/src/types/api.generated.ts` via `openapi-typescript`. Re-run whenever backend controllers or DTOs change.
 
 ## 2. Server-Side vs. Client-Side Calls
 

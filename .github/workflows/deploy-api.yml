@@ -1,0 +1,91 @@
+# Production-only .NET 10 API CI/CD Pipeline (Google Cloud Run + Neon Postgres)
+
+name: Deploy API (Cloud Run)
+
+on:
+  push:
+    branches:
+      - Production
+    paths:
+      - "API/**"
+      - "db/**"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    name: Build, Test & Deploy API
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore API dependencies
+        run: dotnet restore API/RadiBoilerplate.slnx
+
+      - name: Build API solution
+        run: dotnet build API/RadiBoilerplate.slnx --no-restore -c Release
+
+      - name: Run API tests
+        run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+
+      - name: Check Google Cloud CD configuration
+        id: gcp_config
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "${GCP_PROJECT_ID}" ] && [ -n "${GCP_WORKLOAD_IDENTITY_PROVIDER}" ] && [ -n "${GCP_SERVICE_ACCOUNT}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::API CI passed (restore, build, test). Automated Cloud Run CD activates once GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, and GCP_SERVICE_ACCOUNT are configured."
+          fi
+
+      - name: Authenticate to Google Cloud
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy API to Cloud Run
+        if: steps.gcp_config.outputs.configured == 'true'
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'radiboilerplate-api' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+          AUTH_SIGNING_KEY: ${{ secrets.AUTH_SIGNING_KEY }}
+          SECRETS_ENCRYPTION_KEY: ${{ secrets.SECRETS_ENCRYPTION_KEY }}
+        run: |
+          cp API/Dockerfile Dockerfile
+          gcloud run deploy "${SERVICE_NAME}" \
+            --project="${GCP_PROJECT_ID}" \
+            --source . \
+            --region="${GCP_REGION}" \
+            --allow-unauthenticated \
+            --set-env-vars="ASPNETCORE_ENVIRONMENT=Production,Deployment__Environment=production,Jobs__Enabled=false,DATABASE_URL=${DATABASE_URL},DIRECT_DATABASE_URL=${DIRECT_DATABASE_URL},Auth__SigningKey=${AUTH_SIGNING_KEY},Secrets__EncryptionKey=${SECRETS_ENCRYPTION_KEY}" \
+            --labels=managed-by=antigravity \
+            --quiet
+          rm -f Dockerfile
