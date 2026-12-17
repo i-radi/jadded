@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,12 +29,12 @@ public static class DependencyInjection
             }
 
             var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
-            var httpContextAccessor = serviceProvider.GetRequiredService<IHttpContextAccessor>();
+            var actorContext = serviceProvider.GetRequiredService<IActorContext>();
 
             IInterceptor[] statefulInterceptors =
             [
-                new AuditableEntityInterceptor(timeProvider, httpContextAccessor),
-                new SoftDeleteInterceptor(timeProvider, serviceProvider.GetRequiredService<IActorContext>()),
+                new SoftDeleteInterceptor(timeProvider, actorContext),
+                new AuditableEntityInterceptor(timeProvider, actorContext),
             ];
             options.AddInterceptors([.. statefulInterceptors]);
         });

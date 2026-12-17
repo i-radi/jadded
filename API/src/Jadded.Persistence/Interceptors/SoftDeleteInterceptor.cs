@@ -88,17 +88,20 @@ public sealed class SoftDeleteInterceptor(TimeProvider dateTime, IActorContext a
 
         foreach (var entry in context.ChangeTracker.Entries<ISoftDeleteEntity>())
         {
-            if (entry.State != EntityState.Modified || !entry.Entity.IsDeleted || entry.Entity.DeletedBy is not null)
+            if (!entry.Entity.IsDeleted || entry.Entity.DeletedBy is not null)
             {
                 continue;
             }
 
-            if (entry.Metadata.FindProperty(nameof(ISoftDeleteEntity.DeletedBy)) is null || !WasJustDeleted(entry))
+            if (entry.Metadata.FindProperty(nameof(ISoftDeleteEntity.DeletedBy)) is null)
             {
                 continue;
             }
 
-            entry.Entity.DeletedBy = userId;
+            if (entry.State == EntityState.Added || (entry.State == EntityState.Modified && WasJustDeleted(entry)))
+            {
+                entry.Entity.DeletedBy = userId;
+            }
         }
     }
 

@@ -1,13 +1,11 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using Jadded.Application.Common;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Persistence.Interceptors;
 
-public sealed class AuditableEntityInterceptor(TimeProvider dateTime, IHttpContextAccessor httpContextAccessor) : SaveChangesInterceptor
+public sealed class AuditableEntityInterceptor(TimeProvider dateTime, IActorContext actorContext) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -37,14 +35,7 @@ public sealed class AuditableEntityInterceptor(TimeProvider dateTime, IHttpConte
             throw new InvalidOperationException("Append-only records cannot be updated or deleted.");
         }
 
-        Guid? userId = null;
-        var httpContext = httpContextAccessor.HttpContext;
-        if (httpContext != null)
-        {
-            var currentUser = httpContext.RequestServices.GetService<ICurrentUser>();
-            userId = currentUser?.UserId;
-        }
-
+        var userId = actorContext.ActorId();
         var now = dateTime.GetUtcNow().UtcDateTime;
         var entries = context.ChangeTracker
             .Entries<IBaseAuditableEntity>()
@@ -60,13 +51,35 @@ public sealed class AuditableEntityInterceptor(TimeProvider dateTime, IHttpConte
                     entry.Entity.CreatedAt = now;
                 }
             }
+            else
+            {
+                if (entry.Metadata.FindProperty(nameof(IBaseAuditableEntity.CreatedAt)) is not null)
+                {
+                    entry.Property(nameof(IBaseAuditableEntity.CreatedAt)).IsModified = false;
+                }
+
+                if (entry.Metadata.FindProperty(nameof(IBaseAuditableEntity.CreatedBy)) is not null)
+                {
+                    entry.Property(nameof(IBaseAuditableEntity.CreatedBy)).IsModified = false;
+                }
+            }
 
             if (userId.HasValue || entry.Entity.UpdatedBy is null)
             {
                 entry.Entity.UpdatedBy = userId;
+                if (entry.State == EntityState.Modified
+                    && entry.Metadata.FindProperty(nameof(IBaseAuditableEntity.UpdatedBy)) is not null)
+                {
+                    entry.Property(nameof(IBaseAuditableEntity.UpdatedBy)).IsModified = true;
+                }
             }
 
             entry.Entity.UpdatedAt = now;
+            if (entry.State == EntityState.Modified
+                && entry.Metadata.FindProperty(nameof(IBaseAuditableEntity.UpdatedAt)) is not null)
+            {
+                entry.Property(nameof(IBaseAuditableEntity.UpdatedAt)).IsModified = true;
+            }
         }
     }
 }

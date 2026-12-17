@@ -1,4 +1,7 @@
+using System.Linq.Expressions;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Commons;
@@ -32,16 +35,64 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDBContext).Assembly);
+        ApplyAuditAndSnakeCaseConventions(modelBuilder);
+    }
+
+    public static void ApplyAuditAndSnakeCaseConventions(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property is IConventionProperty conventionProperty
+                    && conventionProperty.GetColumnNameConfigurationSource() == ConfigurationSource.Explicit)
+                {
+                    continue;
+                }
+
+                property.SetColumnName(ToSnakeCase(property.Name));
+            }
+
             if (typeof(ISoftDeleteEntity).IsAssignableFrom(entityType.ClrType))
             {
-                var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "e");
-                var prop = System.Linq.Expressions.Expression.Property(parameter, nameof(ISoftDeleteEntity.IsDeleted));
-                var filter = System.Linq.Expressions.Expression.Lambda(System.Linq.Expressions.Expression.Equal(prop, System.Linq.Expressions.Expression.Constant(false)), parameter);
+                var parameter = Expression.Parameter(entityType.ClrType, "e");
+                var prop = Expression.Property(parameter, nameof(ISoftDeleteEntity.IsDeleted));
+                var filter = Expression.Lambda(Expression.Equal(prop, Expression.Constant(false)), parameter);
                 entityType.SetQueryFilter(filter);
             }
         }
+    }
+
+    private static string ToSnakeCase(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return name;
+        }
+
+        var builder = new StringBuilder(name.Length + 4);
+        for (var i = 0; i < name.Length; i++)
+        {
+            var current = name[i];
+            if (char.IsUpper(current))
+            {
+                if (i > 0 && (char.IsLower(name[i - 1])
+                              || char.IsDigit(name[i - 1])
+                              || (i + 1 < name.Length && char.IsLower(name[i + 1]))))
+                {
+                    builder.Append('_');
+                }
+
+                builder.Append(char.ToLowerInvariant(current));
+            }
+            else
+            {
+                builder.Append(current);
+            }
+        }
+
+        return builder.ToString();
     }
 }

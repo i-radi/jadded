@@ -16,13 +16,6 @@ internal sealed class OperationLockRecordConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.OperationKey).HasColumnName("operation_key").HasMaxLength(256);
         builder.Property(x => x.OwnerInstance).HasColumnName("owner_instance").HasMaxLength(256);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
     }
 }
 
@@ -39,13 +32,6 @@ internal sealed class OperationLockHistoryRecordConfiguration : IEntityTypeConfi
         builder.Property(x => x.ReleasedAt).HasColumnName("released_at");
         builder.Property(x => x.DurationSeconds).HasColumnName("duration_seconds").HasPrecision(18, 4);
         builder.Property(x => x.HasExpired).HasColumnName("has_expired");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
     }
 }
 
@@ -64,13 +50,6 @@ internal sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.StatusCode).HasColumnName("status_code");
         builder.Property(x => x.ResponseJson).HasColumnName("response_json").HasColumnType("jsonb");
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
         builder.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("is_deleted = false");
     }
 }
@@ -89,13 +68,6 @@ internal sealed class AuditLogRecordConfiguration : IEntityTypeConfiguration<Aud
         builder.Property(x => x.OldValue).HasColumnName("old_value");
         builder.Property(x => x.NewValue).HasColumnName("new_value");
         builder.Property(x => x.Reason).HasColumnName("reason");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
     }
 }
 
@@ -116,13 +88,6 @@ internal sealed class ErrorLogRecordConfiguration : IEntityTypeConfiguration<Err
         builder.Property(x => x.StatusCode).HasColumnName("status_code");
         builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.TraceId).HasColumnName("trace_id").HasMaxLength(128);
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
     }
 }
 
@@ -137,13 +102,6 @@ internal sealed class WorkflowResourceRecordConfiguration : IEntityTypeConfigura
         builder.Property(x => x.OwnerId).HasColumnName("owner_id");
         builder.Property(x => x.ScopeId).HasColumnName("scope_id");
         builder.Property(x => x.PayloadJson).HasColumnName("payload_json").HasColumnType("jsonb");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
     }
 }
 
@@ -159,13 +117,6 @@ internal sealed class SampleItemConfiguration : IEntityTypeConfiguration<SampleI
         builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
         builder.Property(x => x.OwnerId).HasColumnName("owner_id");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
         builder.HasIndex(x => x.Code).IsUnique().HasFilter("is_deleted = false");
         builder.HasXminConcurrencyToken();
     }
@@ -192,13 +143,6 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.IsBanned).HasColumnName("is_banned");
         builder.Property(x => x.BanReason).HasColumnName("ban_reason").HasMaxLength(500);
         builder.Property(x => x.BannedAt).HasColumnName("banned_at");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
     }
 }
@@ -215,13 +159,6 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Jadde
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         builder.Property(x => x.RevokedAt).HasColumnName("revoked_at");
         builder.Property(x => x.ReplacedByTokenHash).HasColumnName("replaced_by_token_hash").HasMaxLength(128);
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
         builder.HasIndex(x => x.TokenHash).IsUnique().HasFilter("is_deleted = false");
     }
 }
@@ -243,13 +180,6 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Jadded.Dom
         builder.Property(x => x.ReviewCount).HasColumnName("review_count");
         builder.Property(x => x.InStock).HasColumnName("in_stock");
         builder.Property(x => x.Badge).HasColumnName("badge").HasMaxLength(40);
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.CreatedBy).HasColumnName("created_by");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
-        builder.Property(x => x.IsDeleted).HasColumnName("is_deleted");
-        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
-        builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");
         builder.HasIndex(x => x.Sku).IsUnique().HasFilter("is_deleted = false");
     }
 }
