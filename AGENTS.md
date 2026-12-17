@@ -1,13 +1,23 @@
-# Monorepo Workspace Rules (`app-boilerplate`)
+# RadiBoilerplate Monorepo Rules (`AGENTS.md`)
 
-This repository is a reusable full-stack application boilerplate designed to house:
-- `frontend/` — Next.js (App Router) + React + TypeScript + Tailwind CSS v4 + shadcn/ui (active)
-- `backend/` — ASP.NET Core (.NET Web API) *(planned — add in future)*
-- `mobile/` — Mobile application *(planned — add in future)*
+This repository is **RadiBoilerplate** (`i-radi/app-boilerplate`), a reusable full-stack enterprise monorepo boilerplate.
 
-## Global Engineering Principles
-1. **Plan Before Coding Complex Changes**: For multi-file features, outline the vertical slice (types/schemas, API contract, state/hooks, UI, error/loading states, tests) before editing.
-2. **Never Commit Secrets**: All environment variables belong in `.env.local` (gitignored) and must be documented in `.env.example`.
-3. **Contract-First Integration**: Frontend and backend communicate through versioned OpenAPI/Swagger contracts and RFC 7807 `ProblemDetails` error responses.
-4. **Use Workspace Skills**: Before implementing new features, shared components, API integrations, or auth/error changes, check and activate the relevant skill in `.agents/skills/`.
-5. **Keep Scopes Isolated**: Frontend rules live in `frontend/AGENTS.md`. Do not mix frontend build configs into the repository root when `backend/` and `mobile/` are added.
+## Workspace Layout
+- `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`RadiBoilerplate.slnx`)
+- `db/` — PostgreSQL / Neon Postgres baseline & SQL migrations
+- `Web/` — Next.js 16 (App Router) + React 19 + Tailwind CSS v4 + shadcn/ui + RTL + DataTable
+- `Mobile/` — Expo v54 React Native + Expo Router + EN/AR RTL
+- `Business/` — BRDs, Epics, Stories, Acceptance Criteria, and Jira CSV templates
+- `.agents/` — 7 agent roles (`.agents/agents/`) and 19 skills (`.agents/skills/`)
+- `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/radiboilerplate-api-v1.json`)
+
+## Git & Deployment Policy
+- **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
+- **PR-only:** Direct commits to `QA`, `Staging`, and `Production` are prohibited. Always work on a feature branch and merge via Pull Request.
+- **Production-only Deployments:** GitHub Actions deploy workflows run **only** on `Production` (Cloud Run for API & Web; Neon Postgres for DB).
+- **Mobile EAS Builds:** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~20 builds/month).
+
+## Quality Gates (Run Before Every PR)
+- **API:** `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` (sequentially, never in parallel).
+- **Web:** `cd Web && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- **Mobile:** `cd Mobile && npm run typecheck && npm test`

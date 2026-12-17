@@ -1,12 +1,18 @@
-# Antigravity Workspace Instructions
+# GEMINI.md — RadiBoilerplate Antigravity Entrypoint
 
-Follow the workspace rules in [AGENTS.md](./AGENTS.md) and, when working inside the frontend app, [frontend/AGENTS.md](./frontend/AGENTS.md).
+Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `Web/AGENTS.md`, `Mobile/AGENTS.md`, `Business/AGENTS.md`) before making changes.
 
-## Available Project Skills (`.agents/skills/`)
-Activate the appropriate skill before starting work:
-- **`add-new-feature`**: Step-by-step runbook for adding any new vertical-slice feature in `frontend/src/features/`.
-- **`data-table`**: Building generic server/client data tables with per-column filters, pagination, `nuqs` URL sync, and the ASP.NET Core query contract.
-- **`dotnet-api-integration`**: Integrating with ASP.NET Core Web APIs (OpenAPI typegen, RFC 7807 `ProblemDetails`, FluentValidation error mapping).
-- **`shared-component-design`**: Creating or promoting shared components (`shadcn/ui`, `brand.ts`, Tailwind CSS v4 `@theme` tokens, Dark Mode, RTL logical properties & Arabic font).
-- **`auth-and-error-handling`**: BFF `HttpOnly` cookie tokens, silent 401 refresh rotation, and 4-layer exception handling.
-- Plus installed ecosystem skills: `react-best-practices`, `composition-patterns`, `web-design-guidelines`, `bulletproof-react`, `nextjs-app-architecture`, and `shadcn`.
+## Agent Roster (`.agents/agents/`)
+- `product-owner` — BRDs, Epics, Stories, Jira CSVs (`Business/`)
+- `technical-lead` — Cross-stack architecture & PR coordination
+- `backend-engineer` — `.NET 10` API & PostgreSQL (`API/`, `db/`)
+- `frontend-engineer` — `Next.js 16` Web & BFF (`Web/`)
+- `mobile-engineer` — `Expo` React Native (`Mobile/`)
+- `qa-engineer` — xUnit, Vitest, Jest verification
+- `integrations-engineer` — Cloud Run, Neon Postgres, Expo EAS, CI/CD
+
+## Custom Skills (`.agents/skills/`)
+- Backend: `dotnet-vertical-slice`, `dotnet-datatable-query`, `dotnet-sql-migrations`, `dotnet-integration-testing`
+- Web: `add-new-feature`, `data-table`, `dotnet-api-integration`, `shared-component-design`, `auth-and-error-handling`
+- Mobile: `mobile-expo-feature`
+- Business & DevOps: `business-analyst-jira`, `jira-story-bug-pipeline`, `deploy-cloudrun-neon-expo`

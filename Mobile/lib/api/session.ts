@@ -1,0 +1,53 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as SecureStore from 'expo-secure-store'
+import { Platform } from 'react-native'
+
+export interface AuthSession {
+  accessToken: string
+  refreshToken: string
+  expiresAt: number
+  user?: {
+    id: string
+    email: string
+    role?: string
+  }
+}
+
+const SESSION_KEY = 'radiboilerplate.session'
+let cachedSession: AuthSession | null | undefined
+
+export function getSession(): AuthSession | null {
+  return cachedSession ?? null
+}
+
+export async function loadSession(): Promise<AuthSession | null> {
+  if (cachedSession !== undefined) return cachedSession
+  try {
+    const raw = Platform.OS === 'web'
+      ? await AsyncStorage.getItem(SESSION_KEY)
+      : await SecureStore.getItemAsync(SESSION_KEY)
+    cachedSession = raw ? (JSON.parse(raw) as AuthSession) : null
+  } catch {
+    cachedSession = null
+  }
+  return cachedSession
+}
+
+export async function saveSession(session: AuthSession): Promise<void> {
+  cachedSession = session
+  const raw = JSON.stringify(session)
+  if (Platform.OS === 'web') {
+    await AsyncStorage.setItem(SESSION_KEY, raw)
+  } else {
+    await SecureStore.setItemAsync(SESSION_KEY, raw)
+  }
+}
+
+export async function clearSession(): Promise<void> {
+  cachedSession = null
+  if (Platform.OS === 'web') {
+    await AsyncStorage.removeItem(SESSION_KEY)
+  } else {
+    await SecureStore.deleteItemAsync(SESSION_KEY)
+  }
+}

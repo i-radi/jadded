@@ -18,25 +18,35 @@ pnpm-debug.log*
 .env.development.local
 .env.test.local
 .env.production.local
-frontend/.env
-frontend/.env.local
-frontend/.env.*.local
+Web/.env
+Web/.env.local
+Web/.env.*.local
+Mobile/.env
+Mobile/.env.local
+Mobile/.env.*.local
+!.env.example
+!.env.*.example
 
-# Frontend build / deps
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/build/
-frontend/coverage/
-frontend/*.tsbuildinfo
-frontend/.cloudrun-bundle/
+# Web (Next.js) build / deps
+Web/node_modules/
+Web/.next/
+Web/out/
+Web/build/
+Web/coverage/
+Web/*.tsbuildinfo
+Web/.cloudrun-bundle/
 
-# Future Backend (.NET)
-backend/**/bin/
-backend/**/obj/
-backend/.vs/
+# API (.NET)
+API/**/bin/
+API/**/obj/
+API/.vs/
+*.user
+*.suo
 
-# Future Mobile
-mobile/node_modules/
-mobile/.expo/
-mobile/build/
+# Mobile (Expo / React Native)
+Mobile/node_modules/
+Mobile/.expo/
+Mobile/dist/
+Mobile/web-build/
+Mobile/build/
+Mobile/.eas/
