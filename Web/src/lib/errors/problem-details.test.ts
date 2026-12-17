@@ -47,9 +47,10 @@ describe("RFC 7807 ProblemDetails parser", () => {
     expect(serverErr.isRetryable).toBe(true);
   });
 
-  it("parses Jadded { success: false, error } envelope", () => {
+  it("parses Jadded { success: false, requestId, error } envelope", () => {
     const error = parseProblemDetails(400, {
       success: false,
+      requestId: "11111111-2222-3333-4444-555555555555",
       error: {
         code: "VALIDATION_ERROR",
         message: "One or more validation errors occurred.",
@@ -65,6 +66,7 @@ describe("RFC 7807 ProblemDetails parser", () => {
 
     expect(error.code).toBe("VALIDATION_ERROR");
     expect(error.status).toBe(400);
+    expect(error.traceId).toBe("11111111-2222-3333-4444-555555555555");
     expect(error.isValidationError).toBe(true);
     expect(error.fieldErrors).toEqual({
       sku: ["SKU is required."],

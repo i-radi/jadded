@@ -20,6 +20,7 @@ export interface ProblemDetails {
 
 interface JaddedApiErrorEnvelope {
   success?: boolean;
+  requestId?: string;
   error?: {
     code?: string;
     message?: string;
@@ -79,6 +80,7 @@ export function parseProblemDetails(
         message: envelope.error.message || fallbackMessage,
         code: mapStatusToErrorCode(status, hasFieldErrors),
         status,
+        traceId: envelope.requestId,
         fieldErrors,
       });
     }
