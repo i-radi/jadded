@@ -142,8 +142,8 @@ CREATE TABLE IF NOT EXISTS public.users (
     full_name      varchar(120) NOT NULL,
     email          varchar(256) NOT NULL,
     password_hash  varchar(512) NOT NULL,
-    role           varchar(32) NOT NULL DEFAULT 'Customer'
-                   CONSTRAINT users_role_check CHECK (role IN ('Admin', 'Customer')),
+    role           varchar(32) NOT NULL DEFAULT 'User'
+                   CONSTRAINT users_role_check CHECK (role IN ('Admin', 'User')),
     is_active      boolean NOT NULL DEFAULT true,
     created_at     timestamptz NOT NULL DEFAULT now(),
     created_by     uuid NULL,
@@ -153,6 +153,17 @@ CREATE TABLE IF NOT EXISTS public.users (
     deleted_at     timestamptz NULL,
     deleted_by     uuid NULL
 );
+
+CREATE TABLE IF NOT EXISTS public.job_health_logs (
+    id           uuid PRIMARY KEY,
+    source       varchar(120) NOT NULL,
+    is_healthy   boolean NOT NULL,
+    detail       varchar(512) NULL,
+    recorded_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_job_health_logs_recorded_at
+    ON public.job_health_logs (recorded_at DESC);
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_active
     ON public.users (lower(email))

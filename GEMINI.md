@@ -14,7 +14,7 @@ Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `We
 - `integrations-engineer` — Cloud Run, Neon Postgres, Expo EAS, CI/CD
 
 ## Custom Skills (`.agents/skills/`)
-- Backend: `dotnet-vertical-slice`, `dotnet-datatable-query`, `dotnet-sql-migrations`, `dotnet-integration-testing`
+- Backend: `dotnet-vertical-slice`, `dotnet-datatable-query`, `dotnet-sql-migrations`, `dotnet-integration-testing`, `dotnet-security-hardening`, `dotnet-notifications-comms`, `dotnet-documents-excel-pdf`, `dotnet-payments-integration`, `dotnet-ai-openrouter`
 - Web: `add-new-feature`, `data-table`, `dotnet-api-integration`, `shared-component-design`, `auth-and-error-handling`
 - Mobile: `mobile-expo-feature`
 - Business & DevOps: `business-analyst-jira`, `jira-story-bug-pipeline`, `deploy-cloudrun-neon-expo`

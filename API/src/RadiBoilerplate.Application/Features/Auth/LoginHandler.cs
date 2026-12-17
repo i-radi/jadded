@@ -41,7 +41,17 @@ public sealed class LoginHandler(
             .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
 #pragma warning restore CA1304, CA1311, CA1862
 
-        if (user is null || !passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+        if (user is null)
+        {
+            if (passwordHasher is RadiBoilerplate.Application.Common.IPasswordHasherExtended ext)
+            {
+                ext.SpendTime();
+            }
+
+            return Unauthorized<AuthResponse>("Invalid email or password.", ApiErrorCodes.InvalidCredentials);
+        }
+
+        if (!passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
         {
             return Unauthorized<AuthResponse>("Invalid email or password.", ApiErrorCodes.InvalidCredentials);
         }

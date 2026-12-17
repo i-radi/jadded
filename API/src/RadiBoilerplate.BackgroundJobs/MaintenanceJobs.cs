@@ -14,6 +14,7 @@ public sealed class OperationLockCleanupJob(
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:operation-lock-cleanup",
+            "operation-lock-cleanup",
             TimeSpan.FromMinutes(2),
             logger,
             async (services, ct) =>
@@ -33,6 +34,7 @@ public sealed class IdempotencyCleanupJob(
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:idempotency-cleanup",
+            "idempotency-cleanup",
             TimeSpan.FromMinutes(5),
             logger,
             async (services, ct) =>
@@ -52,6 +54,7 @@ public sealed class HousekeepingPurgeJob(
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:housekeeping-purge",
+            "housekeeping-purge",
             TimeSpan.FromMinutes(10),
             logger,
             async (services, ct) =>

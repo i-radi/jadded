@@ -7,15 +7,22 @@ using RadiBoilerplate.Api.Http;
 using RadiBoilerplate.Application;
 using RadiBoilerplate.Application.Common;
 using RadiBoilerplate.Application.Common.Interfaces;
+using RadiBoilerplate.Application.Files;
+using RadiBoilerplate.Application.Integrations;
+using RadiBoilerplate.Application.Notifications;
+using RadiBoilerplate.Application.Payments;
 using RadiBoilerplate.BackgroundJobs;
 using RadiBoilerplate.Infrastructure;
-using RadiBoilerplate.Infrastructure.Files;
+using RadiBoilerplate.Infrastructure.Email;
 using RadiBoilerplate.Infrastructure.Security;
 using RadiBoilerplate.Persistence;
+using RadiBoilerplate.Persistence.Logging;
 
 const int MaxRequestBodyBytes = 1_048_576; // 1 MB
 
 var builder = WebApplication.CreateBuilder(args);
+
+LoggingSetup.Configure(builder.Logging, builder.Environment);
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = MaxRequestBodyBytes);
 
@@ -31,9 +38,24 @@ if (writesSwaggerFile)
 }
 
 builder.Services.AddAppAuthentication(builder.Configuration);
+builder.Services.AddAllowedHostsFilter();
+builder.Services.AddAppRateLimiting(builder.Configuration);
+
 builder.Services.Configure<FileStorageOptions>(builder.Configuration.GetSection(FileStorageOptions.SectionName));
 builder.Services.Configure<JobsOptions>(builder.Configuration.GetSection(JobsOptions.SectionName));
 builder.Services.Configure<MigrationOptions>(builder.Configuration.GetSection(MigrationOptions.SectionName));
+builder.Services.Configure<TestToolsOptions>(builder.Configuration.GetSection(TestToolsOptions.SectionName));
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.PostConfigure<EmailOptions>(opts => EmailOptionsConfiguration.ApplyFallbacks(opts, builder.Configuration));
+builder.Services.Configure<PaymentProviderOptions>(builder.Configuration.GetSection(PaymentProviderOptions.SectionName));
+builder.Services.Configure<SmsOptions>(builder.Configuration.GetSection(SmsOptions.SectionName));
+builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.SectionName));
+builder.Services.Configure<WhatsappOptions>(builder.Configuration.GetSection(WhatsappOptions.SectionName));
+builder.Services.Configure<OAuthOptions>(builder.Configuration.GetSection(OAuthOptions.SectionName));
+builder.Services.Configure<AiOptionsSettings>(builder.Configuration.GetSection(AiOptionsSettings.SectionName));
+builder.Services.Configure<ExchangeRateOptions>(builder.Configuration.GetSection(ExchangeRateOptions.SectionName));
+
+builder.Services.AddStartupOptionsValidation(writesSwaggerFile);
 
 builder.Services.AddOptions<SecretsOptions>()
     .Bind(builder.Configuration.GetSection(SecretsOptions.SectionName))
@@ -80,6 +102,11 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRequestHeaderAccessor, HttpContextRequestHeaderAccessor>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
+if (!writesSwaggerFile)
+{
+    builder.Services.AddSingleton<ILoggerProvider, DatabaseLoggerProvider>();
+}
+
 builder.Services.ConfigureHttpJsonOptions(json => JsonSetup.Configure(json.SerializerOptions));
 builder.Services
     .AddControllers()
@@ -90,26 +117,30 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddResponseCompression(compression => compression.EnableForHttps = true);
 
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
+    .AddCheck<JobsHealthCheck>("jobs", tags: ["jobs"]);
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(openapi => openapi.AddDocumentTransformer<OpenApiDocumentSetup>());
 
 builder.Services.Configure<ForwardedHeadersOptions>(forwarded =>
 {
     forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    forwarded.ForwardLimit = 1;
     forwarded.KnownIPNetworks.Clear();
     forwarded.KnownProxies.Clear();
 });
 
 var app = builder.Build();
 
+app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseForwardedHeaders();
 app.UseMiddleware<RequestContextLoggingMiddleware>();
 app.UseExceptionHandler(_ => { });
 app.UseResponseCompression();
+app.Use(TokenResponseCompression.SkipForTokenRoutes);
 app.UseMiddleware<InboundWebhookLoggingMiddleware>();
 
-if (!app.Environment.IsProduction())
+if (ApiDescriptionExposure.IsServed(app.Environment, app.Configuration))
 {
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(ui => ui.SwaggerEndpoint("/openapi/v1.json", "RadiBoilerplate API v1"));
@@ -118,12 +149,15 @@ if (!app.Environment.IsProduction())
 app.UseCors();
 app.UseAuthentication();
 app.UseMiddleware<UserLoggingScopeMiddleware>();
+app.UseRateLimiter();
 app.UseAuthorization();
+app.UseMiddleware<ConfirmReferencedUploadsMiddleware>();
 
 app.MapControllers();
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).DisableRateLimiting().AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).DisableRateLimiting().AllowAnonymous();
+app.MapHealthChecks("/health/jobs", new HealthCheckOptions { Predicate = check => check.Tags.Contains("jobs") }).DisableRateLimiting().AllowAnonymous();
 
 app.Run();
 
