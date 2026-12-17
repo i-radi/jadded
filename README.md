@@ -12,10 +12,11 @@ A production-ready, monorepo-structured application boilerplate starting with an
 app-boilerplate/
 ├── AGENTS.md                       # Monorepo-wide AI agent rules
 ├── GEMINI.md                       # Antigravity entrypoint & skill index
-├── .agents/skills/                 # 10 auto-discovered AI agent skills
+├── .agents/skills/                 # 11 auto-discovered AI agent skills
 │   ├── add-new-feature/            # Vertical-slice feature creation runbook
+│   ├── data-table/                 # Generic DataTable + per-column filters + .NET DTO contract
 │   ├── dotnet-api-integration/     # ASP.NET Core OpenAPI & ProblemDetails guide
-│   ├── shared-component-design/    # Tailwind v4 + shadcn/ui + RTL + Rule of 3
+│   ├── shared-component-design/    # brand.ts + Tailwind v4 + shadcn/ui + Dark Mode + RTL
 │   ├── auth-and-error-handling/    # BFF HttpOnly cookies & 4-layer errors
 │   ├── react-best-practices/       # Vercel Engineering performance rules
 │   ├── composition-patterns/       # Vercel scalable component composition
@@ -27,14 +28,15 @@ app-boilerplate/
 │   ├── AGENTS.md                   # Frontend-specific always-on rules
 │   ├── components.json             # shadcn/ui configuration
 │   ├── eslint.config.mjs           # Enforces unidirectional architecture & env.ts
-│   ├── .env.example                # Documented server & public env vars
+│   ├── .env.example                # Default env template (plus .env.qa/staging/production.example)
 │   └── src/
 │       ├── app/                    # Thin routes, BFF (/api/auth, /api/proxy), error boundaries
-│       ├── config/env.ts           # Zod-validated environment config (@t3-oss/env-nextjs)
-│       ├── components/             # ui/ (shadcn primitives) & shared/ (composites)
+│       ├── config/                 # brand.ts (white-label identity) & env.ts (Zod env validation)
+│       ├── components/             # ui/ (shadcn primitives) & shared/ (DataTable, toggles, states)
 │       ├── features/               # Vertical slices (auth/, products/, + future features)
-│       ├── lib/                    # http-client, errors (ProblemDetails), auth session, query
-│       ├── stores/                 # Zustand global client-only UI state (LTR/RTL, sidebar)
+│       ├── hooks/                  # Shared client hooks (useDebouncedValue)
+│       ├── lib/                    # http-client, table-contract, errors (ProblemDetails), auth, query
+│       ├── stores/                 # Zustand global client-only UI state (LTR/RTL, dark/light theme)
 │       └── proxy.ts                # Next.js 16 route protection guard
 ├── backend/                        # (Future) ASP.NET Core (.NET Web API)
 └── mobile/                         # (Future) Mobile application
@@ -53,9 +55,21 @@ pnpm dev
 ```
 
 Open `http://localhost:3000`:
-- **`/`** — Simple e-commerce storefront homepage (view products, filter by category, search, toggle LTR/RTL).
+- **`/`** — Simple e-commerce storefront homepage with **Cards** & **Generic DataTable** view toggle (per-column filters, sorting, pagination, URL sync, LTR/RTL toggle with automatic Arabic font, Dark/Light mode).
 - **`/login`** — Login page wired to `/api/auth/login` (`HttpOnly` cookie session + `ProblemDetails` field error mapping).
 - **`/register`** — Registration page wired to `/api/auth/register`.
+
+---
+
+## White-Labeling & Multi-Environment Setup
+
+1. **Rebrand in 2 files**:
+   - Edit `frontend/src/config/brand.ts` (app name, tagline, logo path, currency/locale, footer links).
+   - Edit `frontend/src/app/globals.css` (`:root` / `.dark` semantic color tokens + `--radius`).
+2. **Environments (`Dev / QA / Staging / UAT / Production`)**:
+   - Use `.env.qa.example`, `.env.staging.example`, or `.env.production.example` as starting points.
+   - Because browser requests go through `/api/proxy/*`, `API_BASE_URL` is resolved at **server runtime** — build one artifact/container and deploy across environments by swapping environment variables.
+   - `EnvironmentBadge` automatically shows `DEV` / `QA` / `STAGING` / `UAT` in non-production environments and hides in `production`.
 
 ### Connecting Your ASP.NET Core (.NET) Backend
 

@@ -26,6 +26,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
       },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
+      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
     });
 
     if (!res.ok) {
@@ -81,6 +82,7 @@ async function handleProxy(
       headers: buildHeaders(accessToken),
       body,
       cache: "no-store",
+      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
     });
 
     // Transparent silent refresh on 401 Unauthorized
@@ -92,6 +94,7 @@ async function handleProxy(
           headers: buildHeaders(newAccessToken),
           body,
           cache: "no-store",
+          signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
         });
       }
     }

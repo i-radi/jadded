@@ -1,12 +1,18 @@
 import { env } from "@/config/env";
 import { apiClient } from "@/lib/api/http-client";
+import {
+  applyClientSideQuery,
+  serializeTableQueryParams,
+  type DataTableQueryParams,
+} from "@/lib/table/table-contract";
+import type { PaginatedResponse } from "@/types/common";
 import type { Product, ProductFilters } from "@/features/products/types";
 
 export const DEMO_PRODUCTS: Product[] = [
   {
     id: "prod-01",
     sku: "EL-4K-MON",
-    name: "UltraSharp 27\" 4K USB-C Display",
+    name: 'UltraSharp 27" 4K USB-C Display',
     description:
       "Color-accurate IPS panel with 90W power delivery and ultra-thin bezels for focused engineering.",
     category: "Electronics",
@@ -84,6 +90,112 @@ export const DEMO_PRODUCTS: Product[] = [
     inStock: false,
     badge: "Restocking",
   },
+  {
+    id: "prod-07",
+    sku: "EL-CAM-4K",
+    name: "HDR Studio Webcam 4K",
+    description:
+      "Large Sony STARVIS sensor webcam with dual-pixel autofocus and privacy shutter for remote teams.",
+    category: "Electronics",
+    price: 199,
+    currency: "USD",
+    rating: 4.7,
+    reviewCount: 95,
+    inStock: true,
+  },
+  {
+    id: "prod-08",
+    sku: "WS-ARM-PRO",
+    name: "Pneumatic Dual Monitor Arm",
+    description:
+      "Smooth gas-spring articulating arm supporting up to two 32-inch displays with integrated cable routing.",
+    category: "Workspace",
+    price: 149,
+    currency: "USD",
+    rating: 4.6,
+    reviewCount: 73,
+    inStock: true,
+  },
+  {
+    id: "prod-09",
+    sku: "AC-MSE-ERG",
+    name: "Precision Wireless Vertical Mouse",
+    description:
+      "Ergonomic 57-degree wrist angle with MagSpeed scroll wheel and 4000 DPI darkfield tracking.",
+    category: "Accessories",
+    price: 99,
+    currency: "USD",
+    rating: 4.5,
+    reviewCount: 158,
+    inStock: true,
+  },
+  {
+    id: "prod-10",
+    sku: "AU-SPK-DESK",
+    name: "Compact Reference Studio Monitors",
+    description:
+      "Balanced near-field desktop speakers with USB-C DAC input and acoustic room calibration switch.",
+    category: "Audio",
+    price: 349,
+    currency: "USD",
+    rating: 4.8,
+    reviewCount: 54,
+    inStock: true,
+    badge: "Top Rated",
+  },
+  {
+    id: "prod-11",
+    sku: "EL-LIGHT-BAR",
+    name: "Asymmetric Monitor Light Bar",
+    description:
+      "Zero-glare desk illumination with wireless rotary dimmer and adjustable color temperature.",
+    category: "Electronics",
+    price: 109,
+    currency: "USD",
+    rating: 4.9,
+    reviewCount: 287,
+    inStock: true,
+  },
+  {
+    id: "prod-12",
+    sku: "AC-GAN-140",
+    name: "140W GaN 4-Port Travel Charger",
+    description:
+      "Compact USB-C PD 3.1 desktop and travel charger capable of powering two laptops simultaneously.",
+    category: "Accessories",
+    price: 89,
+    currency: "USD",
+    rating: 4.7,
+    reviewCount: 176,
+    inStock: false,
+    badge: "Restocking",
+  },
+  {
+    id: "prod-13",
+    sku: "WS-STAND-AL",
+    name: "CNC Aluminum Laptop Riser",
+    description:
+      "Elevated airflow stand elevating laptops to eye level with non-slip silicone contact pads.",
+    category: "Workspace",
+    price: 59,
+    currency: "USD",
+    rating: 4.6,
+    reviewCount: 121,
+    inStock: true,
+  },
+  {
+    id: "prod-14",
+    sku: "EL-SSD-2TB",
+    name: "NVMe Rugged Portable SSD 2TB",
+    description:
+      "2000 MB/s USB 3.2 Gen 2x2 external solid-state drive with IP65 dust and water resistance.",
+    category: "Electronics",
+    price: 229,
+    currency: "USD",
+    rating: 4.8,
+    reviewCount: 203,
+    inStock: true,
+  },
 ];
 
 export async function fetchProducts(
@@ -113,5 +225,22 @@ export async function fetchProducts(
           : undefined,
       search: filters.search?.trim() || undefined,
     },
+  });
+}
+
+export async function fetchProductsPaged(
+  params: DataTableQueryParams
+): Promise<PaginatedResponse<Product>> {
+  if (env.NEXT_PUBLIC_DEMO_MODE) {
+    return applyClientSideQuery(DEMO_PRODUCTS, params, [
+      "name",
+      "sku",
+      "description",
+      "category",
+    ]);
+  }
+
+  return apiClient.get<PaginatedResponse<Product>>("/products/paged", {
+    query: serializeTableQueryParams(params),
   });
 }

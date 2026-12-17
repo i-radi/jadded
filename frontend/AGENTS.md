@@ -39,11 +39,11 @@ src/config/      (typed env.ts & app constants)
 ## 3. State Management Taxonomy (Strict Separation)
 
 Choose the right tool for each category of state — **never mirror server/API data in Zustand or `useState`**:
-1. **URL State (`searchParams`)**: Filters, search queries, pagination, sorting, active tabs (shareable & bookmarkable).
-2. **Server State (`TanStack Query`)**: All data fetched from or mutated on the `.NET` API. Define query keys in `src/features/<name>/api/query-keys.ts` and custom hooks in `src/features/<name>/hooks/`.
+1. **URL State (`nuqs` / `searchParams`)**: Filters, search queries, pagination, sorting, active tabs (shareable & bookmarkable). Use `useUrlDataTableState()` (inside `<Suspense>`) for DataTables.
+2. **Server State (`TanStack Query`)**: All data fetched from or mutated on the `.NET` API. Define query keys in `src/features/<name>/api/query-keys.ts` and custom hooks in `src/features/<name>/hooks/`. Use `placeholderData: keepPreviousData` on paginated queries.
 3. **Form State (`React Hook Form` + `Zod`)**: All user forms. Validate client-side with Zod and map server `ValidationProblemDetails` onto form fields via `applyServerValidationErrors()`.
 4. **Local UI State (`useState` / `useReducer`)**: Dialog open/close, local toggles, temporary input state.
-5. **Global Client UI State (`Zustand` in `src/stores/`)**: Strictly cross-cutting UI state (sidebar collapse, RTL/LTR direction, command palette). Always use atomic selectors (`useUiStore((s) => s.dir)`).
+5. **Global Client UI State (`Zustand` in `src/stores/`)**: Strictly cross-cutting UI state (sidebar collapse, RTL/LTR direction, Dark/Light theme). Always use atomic selectors (`useUiStore((s) => s.dir)`).
 6. **Avoid `useEffect` for derived state or data fetching**: Compute derived values during render; fetch data in Server Components or TanStack Query.
 
 ---
@@ -68,33 +68,44 @@ Handle errors across 4 predictable layers:
 
 ---
 
-## 6. Environment Variables & Configuration
+## 6. Environment Variables & Multi-Environment Configuration
 
 - **NEVER read `process.env` directly** in application code (enforced by ESLint).
 - Always import validated variables from `@/config/env` (`src/config/env.ts`, powered by `@t3-oss/env-nextjs` + `zod`).
-- Server-only secrets have no prefix (`API_BASE_URL`, `AUTH_COOKIE_SECRET`); browser-exposed values MUST start with `NEXT_PUBLIC_`.
+- **Build Once, Deploy Anywhere**: `API_BASE_URL` and `API_TIMEOUT_MS` are server-only and read at runtime inside BFF routes (`/api/proxy/*`, `/api/auth/*`), so a single build can be promoted across `development`, `qa`, `staging`, `uat`, and `production` (`NEXT_PUBLIC_APP_ENV`) without rebuilding.
+- Server-only secrets have no prefix (`API_BASE_URL`, `API_TIMEOUT_MS`); browser-exposed values MUST start with `NEXT_PUBLIC_`.
 
 ---
 
-## 7. Tailwind CSS v4, shadcn/ui & RTL-First Styling Rules
+## 7. Visual Identity, Tailwind CSS v4, shadcn/ui & RTL-First Styling
 
-- **Semantic Design Tokens Only**: Use CSS-first Tailwind v4 `@theme inline` tokens defined in `src/app/globals.css` (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`). Do **not** hardcode hex/RGB colors in components.
+- **Single-Place Rebranding**: Edit `src/config/brand.ts` (brand name, logo, currency/locale, footer links) and `src/app/globals.css` (`:root` / `.dark` semantic tokens & `--radius`) when starting a new app.
+- **Semantic Design Tokens Only**: Use CSS-first Tailwind v4 `@theme inline` tokens (`bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`, `text-success`, `text-warning`, `text-info`). Do **not** hardcode hex/RGB colors in components.
 - **Class Composition**: Always use `cn()` (`@/lib/utils/cn`) for conditional class merging and `cva` (`class-variance-authority`) for component variants.
-- **RTL-First Logical Properties (Mandatory)**:
+- **RTL-First Logical Properties & Arabic Typography (Mandatory)**:
   - Use `ms-*` / `me-*` instead of `ml-*` / `mr-*`.
   - Use `ps-*` / `pe-*` instead of `pl-*` / `pr-*`.
   - Use `start-*` / `end-*` instead of `left-*` / `right-*`.
   - Use `text-start` / `text-end` instead of `text-left` / `text-right`.
   - Use `border-s` / `border-e` and `rounded-s-*` / `rounded-e-*` instead of physical left/right equivalents.
   - Mirror directional icons (arrows, chevrons) with `rtl:rotate-180`.
+  - `Cairo` activates automatically in `globals.css` whenever `dir="rtl"`.
 - **Shared Component Promotion (Rule of 3)**:
   - Used in 1 feature → keep inside `src/features/<name>/components/`.
-  - Generic UI primitive (Button, Input, Card, Dialog) → `src/components/ui/` (via `shadcn/ui`).
-  - Domain-agnostic composite reused across 2–3+ features (PageHeader, DataTable, EmptyState, ErrorState) → `src/components/shared/`.
+  - Generic UI primitive (`Button`, `Input`, `Select`, `Checkbox`, `Table`, `Card`, `Badge`, `Alert`) → `src/components/ui/` (via `shadcn/ui`).
+  - Domain-agnostic composite reused across 2–3+ features (`DataTable`, `ErrorState`, `EmptyState`, `ThemeToggle`, `DirectionToggle`, `EnvironmentBadge`) → `src/components/shared/`.
 
 ---
 
-## 8. TypeScript & Quality Gates
+## 8. Generic Data Tables
+
+- **NEVER build ad-hoc `<table>` views for entity lists**. Always use `<DataTable<TData, TValue> />` from `@/components/shared/data-table`.
+- Configure per-column filters via `column.meta.filterVariant` (`"text" | "select" | "numberRange" | "dateRange" | "boolean"`).
+- Use `mode="server"` with `useUrlDataTableState()` + `serializeTableQueryParams()` from `@/lib/table/table-contract` for ASP.NET Core paginated APIs (see `.agents/skills/data-table/SKILL.md`).
+
+---
+
+## 9. TypeScript & Quality Gates
 
 - `strict: true` and `noUncheckedIndexedAccess: true` are mandatory. Never use `any` (use `unknown` + Zod narrowing).
 - Before considering any task done, run:

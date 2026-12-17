@@ -50,6 +50,9 @@ ASP.NET Core returns `application/problem+json` for errors, and `ValidationProbl
   applyServerValidationErrors(error, form.setError);
   ```
 
-## 4. Standard Pagination & Filtering Contract
+## 4. Standard Pagination, Sorting & Per-Column Filtering Contract
 
-Store table/catalog filters in the URL (`searchParams`) and map them cleanly to `.NET` query params (`page`, `pageSize`, `search`, `sortBy`, `sortDir`). Keep response wrappers typed with `PaginatedResponse<T>` from `@/types/common`.
+- Always use `DataTableQueryParams`, `serializeTableQueryParams()`, and `toTableRequestBody()` from `@/lib/table/table-contract`.
+- Response wrappers must match `PaginatedResponse<T>` (`items`, `page`, `pageSize`, `totalCount`, `totalPages`) from `@/types/common`.
+- See the **`data-table`** skill (`.agents/skills/data-table/SKILL.md`) for the matching C# `PagedQueryRequest`, `ColumnFilterRuleDto`, and `PagedResult<T>` contracts.
+

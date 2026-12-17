@@ -6,13 +6,23 @@ const booleanString = z
   .default("false")
   .transform((value) => value === "true");
 
+/**
+ * Validated runtime environment configuration.
+ * Equivalent to ASP.NET Core IOptions<T> with ValidateOnStart().
+ *
+ * Multi-Environment Strategy (Build Once, Deploy Anywhere):
+ * Because browser requests flow through Next.js BFF routes (/api/proxy/* and /api/auth/*),
+ * `API_BASE_URL` is resolved at server runtime rather than baked into the client bundle.
+ * The same build artifact/Docker image can be promoted across Dev -> QA -> Staging -> UAT -> Production
+ * simply by changing runtime environment variables.
+ */
 export const env = createEnv({
   /**
    * Server-only environment variables (never bundled into client code).
-   * Equivalent to ASP.NET Core IOptions<T> with ValidateOnStart().
    */
   server: {
     API_BASE_URL: z.string().url().default("http://localhost:5000/api"),
+    API_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
     AUTH_LOGIN_PATH: z.string().min(1).default("/auth/login"),
     AUTH_REGISTER_PATH: z.string().min(1).default("/auth/register"),
     AUTH_REFRESH_PATH: z.string().min(1).default("/auth/refresh"),
@@ -29,7 +39,7 @@ export const env = createEnv({
   client: {
     NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Storefront Boilerplate"),
     NEXT_PUBLIC_APP_ENV: z
-      .enum(["development", "staging", "production"])
+      .enum(["development", "qa", "staging", "uat", "production"])
       .default("development"),
     NEXT_PUBLIC_DEMO_MODE: booleanString,
   },
@@ -39,6 +49,7 @@ export const env = createEnv({
    */
   runtimeEnv: {
     API_BASE_URL: process.env.API_BASE_URL,
+    API_TIMEOUT_MS: process.env.API_TIMEOUT_MS,
     AUTH_LOGIN_PATH: process.env.AUTH_LOGIN_PATH,
     AUTH_REGISTER_PATH: process.env.AUTH_REGISTER_PATH,
     AUTH_REFRESH_PATH: process.env.AUTH_REFRESH_PATH,
