@@ -1,4 +1,5 @@
 # Production-only .NET 10 API CI/CD Pipeline (Google Cloud Run + Neon Postgres)
+# Deployment requires manual approval in the GitHub `production` environment.
 
 name: Deploy API (Cloud Run)
 
@@ -21,8 +22,8 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-deploy:
-    name: Build, Test & Deploy API
+  verify:
+    name: Build & Test API
     runs-on: ubuntu-latest
 
     steps:
@@ -42,6 +43,16 @@ jobs:
 
       - name: Run API tests
         run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+
+  deploy:
+    name: Deploy API to Cloud Run
+    needs: verify
+    environment: production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Check Google Cloud CD configuration
         id: gcp_config

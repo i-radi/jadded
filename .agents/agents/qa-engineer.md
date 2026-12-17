@@ -12,3 +12,4 @@ description: QA & Verification Engineer for RadiBoilerplate. Writes xUnit, Vites
    - `dotnet build API/RadiBoilerplate.slnx` + `dotnet test API/RadiBoilerplate.slnx --no-build`
    - `Web`: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
    - `Mobile`: `npm run typecheck && npm test`
+4. Report verification status only — **NEVER** approve (`gh pr review --approve`) or merge (`gh pr merge`) PRs targeting `Production`. Only `@i-radi` manually approves and merges on GitHub.

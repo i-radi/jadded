@@ -8,7 +8,10 @@ description: Configure and troubleshoot RadiBoilerplate deployments to Google Cl
 ## Branch & CI/CD Policy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main` (NO `dev` branch).
 - **PR-only:** Direct commits to `QA`, `Staging`, and `Production` are prohibited.
-- **Deployments:** Triggered **only** on `Production` (and manual `workflow_dispatch` / `mobile-v*` tags for Expo EAS to protect the ~20/month free-tier build quota).
+- **Manual-Only Production Approval:**
+  - AI agents MUST NEVER run `gh pr merge` or `gh pr review --approve` on `Production` PRs. Always open the PR and let `@i-radi` manually approve and merge in the GitHub UI.
+  - All deploy jobs (`deploy-api.yml`, `deploy-frontend.yml`, `deploy-mobile-eas.yml`) target the GitHub `production` Environment requiring manual approval from `@i-radi`.
+- **Deployments:** Triggered **only** on `Production` (and manual `workflow_dispatch` / `mobile-v*` tags for Expo EAS to protect the ~15 Android + 15 iOS/month free-tier build quota).
 
 ## Required GitHub Secrets / Variables
 - **Google Cloud Run (API & Web):** `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGION` (default `us-east1`).
