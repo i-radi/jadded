@@ -1,6 +1,6 @@
 ---
 name: dotnet-notifications-comms
-description: Use Dual Email (SMTP + Resend + Dev Log), Twilio Verify SMS, Expo Push Notifications, and Meta WhatsApp in Jadded API/.
+description: Use Dual Email (SMTP + Resend + Dev Log), Meta WhatsApp OTP, and Expo Push Notifications in Jadded API/. Jadded never uses SMS OTP.
 ---
 
 # Notifications & Communications (`API/`)
@@ -14,9 +14,10 @@ Switch seamlessly via `Email:Provider`:
 - `EmailTemplates` provides bilingual EN/AR verification, reset, and OTP bodies.
 - `ITeamNotifier` (`EmailTeamNotifier`) sends operational alerts to `Email:TeamInbox` over whichever provider is active.
 
-## 2. SMS OTP (`ISmsVerifier`)
-- Controlled by `SmsOptions` (`TwilioAccountSid`, `TwilioAuthToken`, `TwilioVerifyServiceSid`) plus live database flag `app_settings["sms_twilio_enabled"]` via `IAppSettingsStore`.
-- In dev/QA with `TestTools:Enabled = true`, `StaticSmsVerifier` (`Sms:StaticCode`, default `123456`) is accepted.
+## 2. OTP policy (no SMS)
+- **Email OTP** is always on for email/password registration (no feature flag) and is sent through `IEmailSender`.
+- **Phone/business OTP** is sent via Meta WhatsApp (`IWhatsappGateway`) only, behind a DB feature flag (`Auth.RequireWhatsAppOtpOnFirstListing`).
+- The legacy `ISmsVerifier` / Twilio adapter is deprecated and is removed when STORY-034 / STORY-006 are implemented. Do not add new SMS flows.
 
 ## 3. Expo Push (`IPushSender`) & Meta WhatsApp (`IWhatsappGateway`)
 - `ExpoPushSender` chunks batches of 100 and returns `DeviceNotRegistered` tokens to prune stale device rows.

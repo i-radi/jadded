@@ -43,7 +43,8 @@ Apply to every MediatR request handler in `Jadded.Application/Features/`.
 
 ---
 
-## Skill 4: `jira-story-pipeline` (3-Phase Delivery)
+## Skill 4: `jira-story-pipeline` (legacy 3-Phase Delivery — superseded by `story-delivery-workflow`)
+> Jadded now uses `.agents/skills/story-delivery-workflow/SKILL.md` (backend ∥ frontend ∥ mobile, read-only tech-lead review, QA bug loop, 1 commit per story, 1 PR per sprint, Sprint Integrations Briefing). The steps below are kept for reference only.
 1. **Intake:** Fetch story via `.agents/scripts/jira-client.ps1 get <KEY>`. Exclude QA subtasks.
 2. **Plan (`product-owner`, strong tier):** Audit `api/` and `mobile/` (Delete / Modify / Implement Fresh), declare frontend surface, list Real Business Gaps, and produce the Locked API Contract.
 3. **Business Gap Gate:** If real gaps exist, ask the user and wait for confirmation before writing code.

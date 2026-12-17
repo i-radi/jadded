@@ -16,7 +16,7 @@ You are building a new full-stack application based on the `Jadded/starter-templ
 
 ## Mandatory Reading Order (Read Before Writing Any Code)
 1. `docs-playbook/01-ARCHITECTURE-GUIDE.md` — System architecture, Vertical Slices, Request Pipeline, DB migrations, Mobile/Web layout.
-2. `docs-playbook/02-AGENTS-TEAM.md` — Agent roles (`product-owner`, `backend-engineer`, `mobile-engineer`, `technical-lead`, `qa-engineer`, `integrations-engineer`) & 3-phase Model Policy.
+2. `docs/playbook/02-AGENTS-TEAM.md` — Agent roles (`product-owner`, `technical-lead`, `backend-engineer`, `frontend-engineer`, `mobile-engineer`, `qa-engineer`, `integrations-engineer`) & the story delivery pipeline.
 3. `docs-playbook/03-RULES-AND-STANDARDS.md` — Non-negotiable coding, validation, persistence, security, RTL, and Git/PR rules.
 4. `docs-playbook/04-SKILLS-PLAYBOOK.md` — Request Pipeline marker matrix, Serilog logging, integration testing, and story/bug workflows.
 5. `docs-playbook/05-PATTERNS-AND-UTILITIES-CATALOG.md` — How to use `KeysetCursor`, `PagedResult`, `ResponseHandler`, `DataQueue`, `DataTable`, `http.ts`, and Architecture Guardrail tests.
