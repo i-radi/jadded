@@ -59,7 +59,10 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 ### 3.1 In Scope (MVP v1.0)
 1. **Full Codebase Rename & Jadded Design System** across API, Web, Mobile, and CI/CD.
 2. **Authentication, Profiles & Account Types:**
-   - Email + Password registration/login and Google/Apple OAuth (leveraging existing boilerplate JWT + refresh token rotation & HttpOnly Web BFF cookies).
+   - Email + Password registration/login and **Social Sign-In (Google on Web & Mobile; Sign in with Apple on iOS Mobile)** leveraging existing boilerplate JWKS verification (`IExternalIdentityVerifier`), JWT + refresh token rotation, and HttpOnly Web BFF cookies.
+     - **Verified-Email Account Linking:** External logins are persisted in `user_external_logins`; auto-linking to an existing email account occurs **only** when the provider token reports `email_verified = true` (Apple Private Relay addresses and first-time `fullName` are supported). New social accounts strictly receive `role = 'User'`.
+     - **Phone Onboarding Gate:** Social sign-in users without a saved `PhoneNumber` receive `requiresProfileCompletion = true` and can browse/favorite immediately, while creating a listing requires completing their Egyptian mobile/WhatsApp number + `AccountType` (`403 PROFILE_PHONE_REQUIRED` until completed).
+     - **App Store Guideline 4.8 Compliance:** Because Mobile offers Google Sign-In, native **Sign in with Apple** is mandatory on iOS.
    - Mandatory Seller Contact Phone / WhatsApp number on profile.
    - **DB Feature Flagged Phone OTP:** Toggleable via `FeatureFlags` (`Auth.RequirePhoneOtpOnFirstListing`, `Auth.RequirePhoneOtpOnRegister`) using existing Twilio Verify SMS / WhatsApp infrastructure.
    - **Account Types:** `Individual` ("فرد — من بيت لبيت") vs `Merchant` ("تاجر / معرض مستعمل"). Merchants submit showroom details for an Admin-approved **Verified Merchant** badge (`تاجر موثّق`). Admins can forcefully reclassify disguised commercial accounts from `Individual` to `Merchant`.
@@ -200,6 +203,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 
 ### 6.1 Key PostgreSQL Entities (`db/migrations/` & `Jadded.Domain`)
 - **`users` (extended):** `PhoneNumber`, `IsPhoneVerified`, `AccountType` (`Individual`|`Merchant`), `ShowroomName`, `IsVerifiedMerchant`, `MerchantVerifiedAt`, `IsBanned`, `BanReason`, `BannedAt`.
+- **`user_external_logins`:** `Id`, `UserId` (FK -> `users.id`), `Provider` (`google`|`apple`), `ProviderSubject`, `ProviderEmail`, `CreatedAt`, `UpdatedAt`, `IsDeleted`, `DeletedAt`, `DeletedBy` (partial unique index on `(Provider, ProviderSubject) WHERE is_deleted = false`).
 - **`governorates`:** `Id`, `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, `IsActive`, `DisplayOrder`.
 - **`districts`:** `Id`, `GovernorateId`, `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, `IsActive`.
 - **`categories`:** `Id`, `ParentId`, `NameAr`, `NameEn`, `Slug`, `Icon`, `AttributeSchemaJson`, `MinAllowedPriceEgp`, `AutoApproveMaxPriceEgp`, `ForceAdminReview`, `IsActive`, `DisplayOrder`.
@@ -213,7 +217,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - **`feature_flags`:** `Key`, `Value`, `Description`, `UpdatedAt` (stores `Auth.RequirePhoneOtpOnFirstListing`, `Moderation.AutoHideReportThreshold`, `Subscriptions.LaunchPromoEnabled`, `Subscriptions.LaunchPromoPlanCode`, `Subscriptions.SingleBoostPriceEgp`, `Payment.InstaPayAddress`, `Payment.InstaPayBeneficiary`, `Payment.VodafoneCashNumber`, `Payment.ManualReviewSlaTextAr/En`, etc.).
 
 ### 6.2 API Endpoints & Standardized Error Codes
-- **Auth & Compliance:** `DELETE /api/v1/auth/me` (self-service account deletion/anonymization).
+- **Auth & Compliance:** `POST /api/v1/auth/oauth/google` (Google ID token sign-in/linking), `POST /api/v1/auth/oauth/apple` (Apple ID token sign-in/linking), `DELETE /api/v1/auth/me` (self-service account deletion/anonymization).
 - **Public / Buyer:** `GET /api/v1/geo/active`, `GET /api/v1/categories`, `GET /api/v1/listings` (proximity + filters), `GET /api/v1/listings/{id}`, `POST /api/v1/listings/{id}/contact-reveal` (auth required), `POST /api/v1/listings/{id}/reports` (auth required), `GET /api/v1/favorites`, `POST /api/v1/favorites/{listingId}`, `DELETE /api/v1/favorites/{listingId}`.
 - **Seller:** `POST /api/v1/listings/media` (R2 upload), `POST /api/v1/listings` (supports `Idempotency-Key`), `PUT /api/v1/listings/{id}`, `POST /api/v1/listings/{id}/resubmit`, `POST /api/v1/listings/{id}/mark-sold`, `POST /api/v1/listings/{id}/boost`, `DELETE /api/v1/listings/{id}`, `GET /api/v1/listings/mine`.
 - **Subscriptions & Payments:** `GET /api/v1/subscriptions/plans`, `GET /api/v1/subscriptions/me`, `POST /api/v1/subscriptions/checkout` (Paymob/Kashier), `POST /api/v1/subscriptions/manual-proof` (InstaPay/Vodafone Cash), `POST /api/v1/webhooks/payments/{provider}`.
@@ -233,6 +237,9 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `LISTING_NOT_RESUBMITTABLE` | `409` | Seller tries to resubmit a listing not in `NeedsRevision` state |
 | `DUPLICATE_REPORT` | `409` | Same user reports the same listing more than once |
 | `DUPLICATE_PAYMENT_REFERENCE` | `409` | Manual payment `ReferenceNumber` already exists on a pending or approved proof |
+| `OAUTH_TOKEN_INVALID` | `401` | Google or Apple ID token failed JWKS signature, issuer, audience, or expiry validation |
+| `OAUTH_PROVIDER_UNCONFIGURED` | `503` | Requested OAuth provider has no configured Client IDs in runtime configuration |
+| `PROFILE_PHONE_REQUIRED` | `403` | Social-login user without a phone number attempts to create a listing before completing profile |
 
 ---
 
@@ -272,3 +279,4 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 - **AC-22 (Favorites & Share):** **Given** an authenticated buyer favorites a listing, **When** calling `GET /api/v1/favorites`, **Then** the listing appears in their saved list and remains accessible until removed or sold.
 - **AC-23 (Self-Service Account Deletion):** **Given** an authenticated user confirms `Delete My Account` (`DELETE /api/v1/auth/me`), **When** processed, **Then** user PII is anonymized, all active listings are hidden, and all tokens are revoked.
 - **AC-24 (Admin Access & Bootstrap/Role Governance):** **Given** `BootstrapAdmin__Email` and `BootstrapAdmin__Password` are configured at startup, **When** the API starts, **Then** the Admin account is seeded idempotently with `role = 'Admin'`; **When** a `User` token requests `/admin/*` in `Web/` or `/api/v1/admin/*` on the API, **Then** Web redirects and API returns HTTP `403`; **When** an Admin promotes/demotes another user (not self or last Admin), **Then** the role updates and writes an audit log.
+- **AC-25 (Google & Apple Social Sign-In & Account Linking):** **Given** a user signs in via Google (Web/Mobile) or Apple (iOS Mobile) with a valid ID token, **When** `POST /api/v1/auth/oauth/google` or `/apple` verifies the token via JWKS, **Then** the API links/creates a `User` (`role = 'User'`) in `user_external_logins`, returns JWT + refresh tokens (stored in HttpOnly cookies on Web BFF and `expo-secure-store` on Mobile), sets `requiresProfileCompletion = true` if `PhoneNumber` is missing, and blocks listing creation with HTTP `403 PROFILE_PHONE_REQUIRED` until phone onboarding is completed.
