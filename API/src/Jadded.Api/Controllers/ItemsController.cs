@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
@@ -9,6 +10,7 @@ namespace Jadded.Api.Controllers;
 public sealed class ItemsController : AppControllerBase
 {
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType<ApiResponse<List<ItemSummaryResponse>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(
         [FromQuery] string? search,
@@ -19,12 +21,14 @@ public sealed class ItemsController : AppControllerBase
         NewResult(await Mediator.Send(new ListItemsRequest(search, status, limit, cursor), ct));
 
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     [ProducesResponseType<ApiResponse<ItemDetailResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct) =>
         NewResult(await Mediator.Send(new GetItemByIdRequest(id), ct));
 
     [HttpPost]
+    [Authorize]
     [ProducesResponseType<ApiResponse<CreateItemResponse>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
@@ -32,12 +36,14 @@ public sealed class ItemsController : AppControllerBase
         NewResult(await Mediator.Send(request, ct));
 
     [HttpPut("{id:guid}")]
+    [Authorize]
     [ProducesResponseType<ApiResponse<ItemDetailResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(Guid id, UpdateItemRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request with { Id = id }, ct));
 
     [HttpDelete("{id:guid}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
