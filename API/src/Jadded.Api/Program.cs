@@ -91,13 +91,19 @@ builder.Services.AddCors(cors =>
             policy.WithOrigins(allowedOrigins)
                 .AllowAnyHeader()
                 .AllowAnyMethod()
-                .AllowCredentials();
+                .AllowCredentials()
+                .WithExposedHeaders(
+                    RequestContextLoggingMiddleware.RequestIdHeader,
+                    RequestContextLoggingMiddleware.CorrelationIdHeader);
         }
         else
         {
             policy.AllowAnyOrigin()
                 .AllowAnyHeader()
-                .AllowAnyMethod();
+                .AllowAnyMethod()
+                .WithExposedHeaders(
+                    RequestContextLoggingMiddleware.RequestIdHeader,
+                    RequestContextLoggingMiddleware.CorrelationIdHeader);
         }
     });
 });

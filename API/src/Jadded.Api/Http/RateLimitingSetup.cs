@@ -71,7 +71,10 @@ public static class RateLimitingSetup
                 }
 
                 await rejected.HttpContext.Response.WriteAsJsonAsync(
-                    ApiErrorResponse.Create(ApiErrorCodes.RateLimited, "Too many requests. Please try again shortly."),
+                    ApiErrorResponse.Create(
+                        ApiErrorCodes.RateLimited,
+                        "Too many requests. Please try again shortly.",
+                        requestId: rejected.HttpContext.TraceIdentifier),
                     ct);
             };
         });

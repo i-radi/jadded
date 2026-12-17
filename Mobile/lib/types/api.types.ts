@@ -1,6 +1,7 @@
 export type ApiSuccess<T> = {
   success: true
   data: T
+  requestId?: string
 }
 
 export type ApiError = {
@@ -13,6 +14,7 @@ export type ApiError = {
 export type ApiFailure = {
   success: false
   error: ApiError
+  requestId?: string
 }
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure
