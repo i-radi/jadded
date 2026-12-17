@@ -1,0 +1,14 @@
+.git/
+.github/
+.agents/
+Business/
+Web/
+Mobile/
+docs/
+docker/
+docker-compose.yml
+.env
+.env.*
+**/bin/
+**/obj/
+node_modules/

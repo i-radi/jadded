@@ -1,56 +1,114 @@
-# Pull Request CI Verification (API, Web, Mobile)
-# Runs on PRs targeting Production or via manual dispatch.
+# CI Verification Pipeline (QA, Staging & Pull Requests)
+# Runs all 3 test suites (Backend API, Frontend Web, Mobile) on any change — NO deployments.
 
-name: CI (API, Web, Mobile)
+name: CI (Test Backend, Frontend, Mobile)
 
 on:
+  push:
+    branches:
+      - QA
+      - Staging
   pull_request:
     branches:
+      - QA
+      - Staging
       - Production
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  api:
-    name: API (.NET 10 Build & Test)
+  test-api:
+    name: 1. Test Backend (API)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet restore API/RadiBoilerplate.slnx
-      - run: dotnet build API/RadiBoilerplate.slnx --no-restore
-      - run: dotnet test API/RadiBoilerplate.slnx --no-build
 
-  web:
-    name: Web (Typecheck, Lint, Test, Build)
+      - name: Restore API dependencies
+        run: dotnet restore API/RadiBoilerplate.slnx
+
+      - name: Build API solution
+        run: dotnet build API/RadiBoilerplate.slnx --no-restore -c Release
+
+      - name: Run API tests
+        run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+
+  test-web:
+    name: 2. Test Frontend (Web)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: "12.21.0"
-      - uses: actions/setup-node@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "pnpm"
           cache-dependency-path: "Web/pnpm-lock.yaml"
-      - working-directory: Web
-        run: pnpm install --frozen-lockfile
-      - working-directory: Web
-        run: pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
-  mobile:
-    name: Mobile (Typecheck & Jest)
+      - name: Install Web dependencies
+        working-directory: Web
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: Web
+        run: pnpm typecheck
+
+      - name: Lint
+        working-directory: Web
+        run: pnpm lint
+
+      - name: Run Web unit tests
+        working-directory: Web
+        run: pnpm test
+
+      - name: Build Next.js app
+        working-directory: Web
+        env:
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_ENV: ${{ (github.ref_name == 'QA' || github.base_ref == 'QA') && 'qa' || (github.ref_name == 'Staging' || github.base_ref == 'Staging') && 'staging' || 'production' }}
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+        run: pnpm build
+
+  test-mobile:
+    name: 3. Test Mobile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: "Mobile/package-lock.json"
-      - working-directory: Mobile
+
+      - name: Install Mobile dependencies
+        working-directory: Mobile
         run: npm ci
-      - working-directory: Mobile
-        run: npm run typecheck && npm test
+
+      - name: Typecheck
+        working-directory: Mobile
+        run: npm run typecheck
+
+      - name: Run Mobile Jest tests
+        working-directory: Mobile
+        run: npm test

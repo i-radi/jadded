@@ -14,8 +14,9 @@ This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable f
 ## Git & Deployment Policy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
 - **PR-only:** Direct commits to `QA`, `Staging`, and `Production` are prohibited. Always work on a feature branch and merge via Pull Request.
-- **Production-only Deployments:** GitHub Actions deploy workflows run **only** on `Production` (Cloud Run for API & Web; Neon Postgres for DB).
-- **Mobile EAS Builds:** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~20 builds/month).
+- **QA & Staging CI (`ci.yml`):** Pushes to `QA` or `Staging` (and all PRs targeting `QA`, `Staging`, or `Production`) run **3 test jobs** (Backend API, Frontend Web, Mobile) with **zero deployments**.
+- **Production CI/CD (`production-cd.yml`):** Pushes to `Production` run **5 stages** — 3 parallel test jobs (API, Web, Mobile) → **Deploy Backend (API)** to Cloud Run → **Deploy Frontend (Web)** to Cloud Run.
+- **Mobile EAS Builds (`deploy-mobile-eas.yml`):** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~20 builds/month).
 
 ## Quality Gates (Run Before Every PR)
 - **API:** `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` (sequentially, never in parallel).
