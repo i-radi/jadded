@@ -93,3 +93,21 @@ Responsive tabular component for admin/web views:
 - `rtlText(isRTL)` -> aligns text naturally without hardcoding `left`/`right`.
 - `rtlFlipIcon(isRTL)` -> flips directional icons (`scaleX: -1`) in Arabic.
 - `app-wide-i18n-rtl.test.ts` -> automated Jest guard banning `flexDirection: 'row-reverse'`.
+
+---
+
+## 3. Enterprise Backend Utilities & Integrations (`API/`)
+
+| Capability | Interface | Implementations | Config Section |
+|---|---|---|---|
+| **Dual Email** | `IEmailSender`, `ITeamNotifier` | `SmtpEmailSender`, `ResendEmailSender`, `LoggingEmailSender`, `NoOpEmailSender` | `Email` |
+| **Cloud Storage** | `IFileStorage`, `IPendingUploads` | `R2FileStorage` (Cloudflare R2 primary), `LocalFileStorage`, `S3FileStorage` (standby) | `FileStorage` |
+| **Excel Import/Export** | `IExcelExporter`, `IExcelImporter` | `ClosedXmlExcelService` | — |
+| **Arabic RTL PDF** | `IPdfDocumentRenderer` | `QuestPdfDocumentRenderer` + `EmbeddedArabicFonts` (`NotoSansArabic`) | — |
+| **Payments & Payouts** | `IPaymentProviderResolver`, `IPayoutProviderResolver` | `PaymobPaymentProviderAdapter` (EG/KSA), `KashierPaymentProviderAdapter`, `MoyasarPaymentProviderAdapter`, `StubPaymentProviderAdapter` | `PaymentProviders` + `TestTools` |
+| **SMS OTP** | `ISmsVerifier` | `SwitchingSmsVerifier`, `TwilioVerifySmsVerifier`, `StaticSmsVerifier` | `Sms` + `app_settings` |
+| **Expo Push & WhatsApp** | `IPushSender`, `IWhatsappGateway` | `ExpoPushSender`, `MetaWhatsappGateway` | `Push`, `Whatsapp` |
+| **Social OAuth (JWKS)** | `IExternalIdentityVerifier` | `ExternalIdentityVerifier` (Google & Apple) | `OAuth` |
+| **AI & Exchange Rates** | `IAiClient`, `IExchangeRateProvider` | `OpenRouterClient`, `FrankfurterExchangeRateProvider` | `Ai`, `ExchangeRates` |
+| **Security & Hardening** | `IAccessTokenStateCheck`, `IAppSettingsStore`, `IHealthRecorder` | `RateLimitingSetup`, `TokenResponseCompression`, `AllowedHostsMiddleware`, `DatabaseLoggerProvider` | `RateLimit`, `AllowedHosts` |
+

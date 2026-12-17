@@ -50,7 +50,11 @@ public static class DependencyInjection
             sp.GetRequiredService<IOptions<MigrationOptions>>(),
             sp.GetRequiredService<ILogger<DatabaseMigrator>>()));
 
+        services.AddMemoryCache();
         services.AddSingleton<IErrorLogService, ErrorLogService>();
+        services.AddSingleton<IHealthRecorder, JobHealthRecorder>();
+        services.AddSingleton<IAccessTokenStateCheck, Security.CachedAccessTokenStateCheck>();
+        services.AddSingleton<IAppSettingsStore, Settings.AppSettingsStore>();
         services.AddSingleton<IOperationLockManager, OperationLockManager>();
         services.AddSingleton<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();

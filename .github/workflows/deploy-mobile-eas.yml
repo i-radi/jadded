@@ -1,5 +1,6 @@
 # Expo EAS Mobile Build Pipeline
-# Triggered ONLY via manual workflow_dispatch or mobile-v* tags to protect the Expo free-tier build quota (~20/month).
+# Triggered ONLY via manual workflow_dispatch or mobile-v* tags to protect the Expo free-tier build quota (~15 Android + 15 iOS/month).
+# EAS Build execution requires manual approval in the GitHub `production` environment.
 
 name: Deploy Mobile (Expo EAS)
 
@@ -19,8 +20,8 @@ on:
           - production
 
 jobs:
-  eas-build:
-    name: Verify & Build Expo EAS
+  verify:
+    name: Typecheck & Test Mobile
     runs-on: ubuntu-latest
 
     steps:
@@ -41,6 +42,27 @@ jobs:
       - name: Typecheck & Test
         working-directory: Mobile
         run: npm run typecheck && npm test
+
+  eas-build:
+    name: Build Mobile via Expo EAS
+    needs: verify
+    environment: production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "Mobile/package-lock.json"
+
+      - name: Install dependencies
+        working-directory: Mobile
+        run: npm ci
 
       - name: Check Expo token
         id: expo_config

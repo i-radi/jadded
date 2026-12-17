@@ -57,6 +57,20 @@ public interface IErrorLogService
         Guid? userId = null,
         string? traceId = null,
         CancellationToken cancellationToken = default);
+
+    Task LogAsync(
+        string message,
+        string? stackTrace = null,
+        string? exceptionType = null,
+        string? source = null,
+        string? path = null,
+        string? method = null,
+        string? queryString = null,
+        int? statusCode = null,
+        Guid? userId = null,
+        string? traceId = null,
+        bool bypassDeduplication = false,
+        CancellationToken cancellationToken = default);
 }
 
 public interface IFileStorage
@@ -64,6 +78,9 @@ public interface IFileStorage
     Task<string> SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken = default);
     Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default);
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+    Files.UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime);
+    string? CreatePresignedDownload(string key, TimeSpan lifetime);
+    string? GetPublicUrl(string key);
 }
 
 public interface IDocumentNumberSequence
