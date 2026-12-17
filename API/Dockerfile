@@ -29,7 +29,10 @@ RUN groupadd --system appgroup && useradd --system --gid appgroup appuser
 COPY --from=build --chown=appuser:appgroup /app/publish .
 USER appuser
 
-ENV ASPNETCORE_URLS=http://0.0.0.0:8080
+ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
+    DOTNET_EnableDiagnostics=0 \
+    DOTNET_gcServer=0 \
+    DOTNET_GCHeapHardLimitPercent=75
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "Jadded.Api.dll"]

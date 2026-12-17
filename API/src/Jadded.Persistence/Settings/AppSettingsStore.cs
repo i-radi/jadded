@@ -31,7 +31,14 @@ internal sealed class AppSettingsStore(
             .Select(x => x.ValueJson)
             .FirstOrDefaultAsync(ct);
 
-        cache.Set(cacheKey, raw, CacheTtl);
+        cache.Set(
+            cacheKey,
+            raw,
+            new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = CacheTtl,
+                Size = 1,
+            });
         return raw;
     }
 

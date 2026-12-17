@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,28 +20,25 @@ public static class DependencyInjection
                 ? value
                 : throw new InvalidOperationException("The database connection string is missing (ConnectionStrings:Database).")));
 
-        services.AddDbContext<ApplicationDBContext>((serviceProvider, options) =>
+        services.AddSingleton<IActorContext, ActorContext>();
+        services.AddSingleton<SoftDeleteInterceptor>();
+        services.AddSingleton<AuditableEntityInterceptor>();
+
+        services.AddDbContextPool<ApplicationDBContext>((serviceProvider, options) =>
         {
             if (serviceProvider.GetService<NpgsqlDataSource>() is { } dataSource)
             {
                 options.UseNpgsql(dataSource, npgsql => npgsql.EnableRetryOnFailure(3, TimeSpan.FromSeconds(2), errorCodesToAdd: null));
             }
 
-            var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
-            var actorContext = serviceProvider.GetRequiredService<IActorContext>();
-
-            IInterceptor[] statefulInterceptors =
-            [
-                new SoftDeleteInterceptor(timeProvider, actorContext),
-                new AuditableEntityInterceptor(timeProvider, actorContext),
-            ];
-            options.AddInterceptors([.. statefulInterceptors]);
-        });
+            options.AddInterceptors(
+                serviceProvider.GetRequiredService<SoftDeleteInterceptor>(),
+                serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
+        }, poolSize: 128);
 
         services.AddScoped<IApplicationDBContext>(provider => provider.GetRequiredService<ApplicationDBContext>());
         services.AddScoped<IPersistenceOperations, EfPersistenceOperations>();
         services.AddScoped<IPessimisticLockService, PessimisticLockService>();
-        services.AddSingleton<IActorContext, ActorContext>();
 
         services.AddHostedService(sp => new DatabaseMigrator(
             sp,
@@ -51,7 +47,7 @@ public static class DependencyInjection
         services.AddScoped<Security.BootstrapAdminSeeder>();
         services.AddHostedService<Security.BootstrapAdminHostedService>();
 
-        services.AddMemoryCache();
+        services.AddMemoryCache(options => options.SizeLimit = 10_000);
         services.AddSingleton<IErrorLogService, ErrorLogService>();
         services.AddSingleton<IHealthRecorder, JobHealthRecorder>();
         services.AddSingleton<IAccessTokenStateCheck, Security.CachedAccessTokenStateCheck>();
