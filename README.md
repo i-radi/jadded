@@ -1,11 +1,11 @@
-# `RadiBoilerplate` (`i-radi/app-boilerplate`)
+# `RadiBoilerplate` (`i-radi/radi-boilerplate`)
 
 A production-ready, full-stack enterprise monorepo boilerplate featuring a **.NET 10 Clean Architecture API**, **PostgreSQL / Neon Postgres**, **Next.js 16 (App Router) Web App**, **Expo v54 React Native Mobile App**, and a **Business / Jira Workspace** — powered by curated AI agent roles and skills.
 
 ## Monorepo Structure
 
 ```text
-app-boilerplate/
+radi-boilerplate/
 ├── API/            # .NET 10 Web API (RadiBoilerplate.slnx — 7 projects)
 ├── db/             # PostgreSQL / Neon Postgres baseline, seed, and migrations
 ├── docker/         # Local Postgres init script

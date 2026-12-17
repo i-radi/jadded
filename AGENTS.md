@@ -1,6 +1,6 @@
 # RadiBoilerplate Monorepo Rules (`AGENTS.md`)
 
-This repository is **RadiBoilerplate** (`i-radi/app-boilerplate`), a reusable full-stack enterprise monorepo boilerplate.
+This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable full-stack enterprise monorepo boilerplate.
 
 ## Workspace Layout
 - `API/` — .NET 10 Clean Architecture / Vertical Slice Web API (`RadiBoilerplate.slnx`)
