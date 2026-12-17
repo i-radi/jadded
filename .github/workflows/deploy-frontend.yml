@@ -1,5 +1,6 @@
 # Production-only Web CI/CD Pipeline (Google Cloud Run)
 # Pushes to QA, Staging, or other branches do not trigger deployments.
+# Deployment requires manual approval in the GitHub `production` environment.
 
 name: Deploy Web (Cloud Run)
 
@@ -21,8 +22,8 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-deploy:
-    name: Build, Verify & Deploy Web
+  verify:
+    name: Build & Verify Web
     runs-on: ubuntu-latest
 
     steps:
@@ -69,6 +70,20 @@ jobs:
         working-directory: Web
         run: node scripts/prepare-cloudrun-bundle.mjs
 
+      - name: Upload Cloud Run bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-cloudrun-bundle
+          path: Web/.cloudrun-bundle
+          retention-days: 1
+
+  deploy:
+    name: Deploy Web to Cloud Run
+    needs: verify
+    environment: production
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Check Google Cloud CD configuration
         id: gcp_config
         env:
@@ -82,6 +97,13 @@ jobs:
             echo "configured=false" >> "${GITHUB_OUTPUT}"
             echo "::notice::Web CI passed. Automated Cloud Run CD activates once GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, and GCP_SERVICE_ACCOUNT are configured."
           fi
+
+      - name: Download Cloud Run bundle artifact
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: web-cloudrun-bundle
+          path: Web/.cloudrun-bundle
 
       - name: Authenticate to Google Cloud
         if: steps.gcp_config.outputs.configured == 'true'

@@ -60,8 +60,12 @@ These rules are non-negotiable across the entire codebase and are enforced by co
 
 ---
 
-## 5. Git, PR & Testing Rules
-- Branch directly from up-to-date `dev`: `story/<KEY>` or `bug/<KEY>`. Never push or open PRs to `main`.
-- One PR per story or bug targeting `dev`.
-- Merge Gate: CI checks green + `technical-lead` `APPROVED`.
+## 5. Git, PR & Production Approval Rules
+- **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
+- **PR-only:** Direct commits to `QA`, `Staging`, and `Production` are blocked; branch from an up-to-date base branch (`feat/<name>`, `chore/<name>`, or `fix/<name>`) and open a Pull Request.
+- **Strict Manual Approval on `Production`:**
+  - `.github/CODEOWNERS` assigns ownership of all files (`*`) to `@i-radi`.
+  - AI agents MUST NEVER approve (`gh pr review --approve`), merge (`gh pr merge`, with or without `--admin`), or push directly to `Production`.
+  - After opening a PR targeting `Production` and confirming all CI checks (`API (.NET 10 Build & Test)`, `Web (Typecheck, Lint, Test, Build)`, `Mobile (Typecheck & Jest)`) are green, agents MUST stop and deliver the PR URL to `@i-radi` for manual approval and merge on GitHub.
+  - Deploy workflows (`deploy-api.yml`, `deploy-frontend.yml`, `deploy-mobile-eas.yml`) require manual approval by `@i-radi` in the GitHub `production` Environment before executing.
 - Name test files and classes after the **feature or component** (e.g., `ItemsHandlerTests.cs`, `data-table-and-pagination.test.tsx`), never after sprints or batches.

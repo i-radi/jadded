@@ -2,6 +2,8 @@
 
 Read `AGENTS.md` and the domain-specific `AGENTS.md` files (`API/AGENTS.md`, `Web/AGENTS.md`, `Mobile/AGENTS.md`, `Business/AGENTS.md`) before making changes.
 
+> **MANDATORY RULE:** Never run `gh pr merge`, `gh pr review --approve`, `git push origin Production`, or enable auto-merge on any PR targeting `Production`. Open the PR with `gh pr create --base Production` and wait for `@i-radi` to manually review, approve, and merge in the GitHub UI.
+
 ## Agent Roster (`.agents/agents/`)
 - `product-owner` — BRDs, Epics, Stories, Jira CSVs (`Business/`)
 - `technical-lead` — Cross-stack architecture & PR coordination

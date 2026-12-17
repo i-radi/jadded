@@ -14,8 +14,12 @@ This repository is **RadiBoilerplate** (`i-radi/radi-boilerplate`), a reusable f
 ## Git & Deployment Policy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main`. **There is NO `dev` branch.**
 - **PR-only:** Direct commits to `QA`, `Staging`, and `Production` are prohibited. Always work on a feature branch and merge via Pull Request.
+- **CRITICAL — Manual-Only Production Approval:**
+  - AI agents **MUST NEVER** run `gh pr merge`, `gh pr review --approve`, `git push origin Production`, or enable auto-merge on any PR targeting `Production` (with or without `--admin`).
+  - When work is ready for `Production`, the agent's workflow **MUST STOP** at `gh pr create --base Production` and hand the PR URL to `@i-radi` for manual human review, approval, and merge in the GitHub UI.
+  - All Cloud Run (`API`, `Web`) and Expo EAS deployments are additionally gated by the GitHub `production` Environment requiring manual approval from `@i-radi`.
 - **Production-only Deployments:** GitHub Actions deploy workflows run **only** on `Production` (Cloud Run for API & Web; Neon Postgres for DB).
-- **Mobile EAS Builds:** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~20 builds/month).
+- **Mobile EAS Builds:** Triggered **only** via `workflow_dispatch` or `mobile-v*` tags to protect the Expo free-tier build quota (~15 Android + 15 iOS builds/month).
 
 ## Quality Gates (Run Before Every PR)
 - **API:** `dotnet build API/RadiBoilerplate.slnx` (0 warnings, 0 errors), then `dotnet test API/RadiBoilerplate.slnx --no-build` (sequentially, never in parallel).
