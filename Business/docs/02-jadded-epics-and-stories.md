@@ -2,22 +2,23 @@
 
 - **Source BRD:** [02-jadded-marketplace-brd.md](./02-jadded-marketplace-brd.md) (`BRD-002` — Approved)
 - **Total Epics:** 8 (`EPIC-00` – `EPIC-07`)
-- **Total Stories:** 30 (`STORY-001` – `STORY-030`)
-- **Total Story Points:** 129
-- **Planned Sprints:** 6
+- **Total Stories:** 33 (`STORY-001` – `STORY-033`)
+- **Total Story Points:** 142
+- **Planned Sprints:** 7
 
 ---
 
-## Official 6-Sprint Roadmap
+## Official 7-Sprint Roadmap
 
 | Sprint | Included Epics / Stories | Story Points | End-of-Sprint Deliverable |
 | --- | --- | :---: | --- |
-| **Sprint 1** | `EPIC-00` (`STORY-001`–`003`) + `STORY-004`, `STORY-005`, `STORY-030` | 22 | Full `Jadded` rename & branding across API/Web/Mobile/CI + user profiles, merchant verification, account deletion & legal pages |
-| **Sprint 2** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) + `STORY-007` | 20 | Egypt geo rollout (Greater Cairo active), 6-parent/24-sub category tree & pricing rules, Admin user ban governance |
-| **Sprint 3** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
-| **Sprint 4** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
-| **Sprint 5** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
-| **Sprint 6** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & OTP flag |
+| **Sprint 1 (Done)** | `EPIC-00` (`STORY-001`–`003`) + `STORY-004`, `STORY-005`, `STORY-030` | 22 | Full `Jadded` rename & branding across API/Web/Mobile/CI + user profiles, merchant verification, account deletion & legal pages |
+| **Sprint 2** | `STORY-031`, `STORY-032`, `STORY-033` + `STORY-007` | 16 | Google Sign-In (Web + Mobile) & Sign in with Apple (iOS), phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
+| **Sprint 3** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 17 | Egypt geo rollout (Greater Cairo active), 6-parent/24-sub category tree & pricing rules |
+| **Sprint 4** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
+| **Sprint 5** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
+| **Sprint 6** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
+| **Sprint 7** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & OTP flag |
 
 ---
 
@@ -142,6 +143,63 @@
 - **Technical Tasks:**
   - [ ] API: `DELETE /api/v1/auth/me` handler + token revocation + listing hiding + tests
   - [ ] Web & Mobile: Account deletion confirmation dialog + AR/EN Terms, Privacy, and Safety pages
+
+### `STORY-031`: Social Sign-In Backend (Google & Apple OAuth Verification, Account Linking & Phone Onboarding Gate)
+- **As a** Web or Mobile user
+- **I want to** sign in or register using a verified Google or Apple ID token
+- **So that** I can access Jadded in one tap without creating a separate password while keeping account security and seller phone governance intact
+- **Story Points:** 5
+- **Labels:** `db`, `api`, `devops`
+- **Acceptance Criteria:**
+  1. **Given** a valid Google or Apple `idToken`, **When** `POST /api/v1/auth/oauth/google` or `POST /api/v1/auth/oauth/apple` verifies it via `IExternalIdentityVerifier` (JWKS), **Then** the API returns HTTP `200` with Jadded JWT + refresh token pair, `User` (`role = 'User'`), and `requiresProfileCompletion = true` if `PhoneNumber` is null.
+  2. **Given** a first-time social user whose verified email matches an existing non-deleted `User`, **When** verified (`email_verified = true`), **Then** the external login is linked in `user_external_logins` without creating a duplicate user; unverified emails never auto-link.
+  3. **Given** an Apple first-time sign-in where `fullName` is only sent once by iOS (and email may be an Apple Private Relay address), **When** `fullName` is passed in the request body, **Then** the API persists it on the newly created `User` (falling back cleanly if omitted).
+  4. **Given** an invalid/expired token, **When** submitted, **Then** API returns HTTP `401` `OAUTH_TOKEN_INVALID`; **When** the provider has no configured `ClientIds`, **Then** API returns HTTP `503` `OAUTH_PROVIDER_UNCONFIGURED`; **When** the linked user is banned (`IsBanned = true`), **Then** API returns HTTP `403` `USER_BANNED`.
+  5. **Given** a social-login user with `PhoneNumber = null`, **When** they browse or favorite listings, **Then** requests succeed; **When** they attempt to create a listing, **Then** API returns HTTP `403` `PROFILE_PHONE_REQUIRED` until they complete their Egyptian mobile/WhatsApp number via profile update.
+  6. **Given** `POST /api/v1/auth/oauth/{provider}`, **Then** endpoints are `[AllowAnonymous]`, protected by `RateLimitingSetup.AuthPolicy`, and never allow setting `role = 'Admin'`.
+- **Technical Tasks:**
+  - [ ] DB: Migration `0003_user_external_logins.sql` creating `public.user_external_logins` (`id`, `user_id`, `provider`, `provider_subject`, `provider_email`, audit + soft-delete columns, partial unique index on `(provider, provider_subject) WHERE is_deleted = false`)
+  - [ ] API: `UserExternalLogin` entity (`BaseSoftDeleteAuditableEntity<Guid>`) + EF Core snake_case configuration + `GoogleOAuthLoginHandler` + `AppleOAuthLoginHandler` + shared `SocialLoginService` + `AuthController` endpoints (`[EnableRateLimiting(RateLimitingSetup.AuthPolicy)]`)
+  - [ ] API Tests: xUnit unit + HTTP tests mocking `IExternalIdentityVerifier` (new user, verified-email linking, Apple private relay + `fullName`, invalid token `401`, unconfigured `503`, banned `403`)
+- **Integration Prerequisites (Backend / Cloud Run):**
+  - `OAuth__Google__ClientIds__0..2`: Google Web Client ID, iOS Client ID, and Android Client ID
+  - `OAuth__Apple__ClientIds__0..1`: iOS Bundle ID (`com.raditech.jadded`) + optional Apple Services ID
+
+### `STORY-032`: Web Google Sign-In Integration (GIS Button, BFF HttpOnly Cookies & Profile Completion)
+- **As a** Web user
+- **I want to** click "Continue with Google" on `/login` and `/register` in Arabic or English
+- **So that** I can sign in seamlessly and complete my Egyptian phone/WhatsApp number if needed
+- **Story Points:** 3
+- **Labels:** `web`
+- **Acceptance Criteria:**
+  1. **Given** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is configured, **When** a user visits `/login` or `/register`, **Then** a localized AR/EN "Continue with Google" button renders cleanly in light and dark modes (and hides gracefully when unset).
+  2. **Given** the user completes Google Sign-In, **When** the Web client posts the `idToken` to BFF `POST /api/auth/oauth-google`, **Then** BFF forwards to `POST /api/v1/auth/oauth/google`, sets HttpOnly auth cookies, forwards `X-Request-Id`, and redirects to `/complete-profile` if `requiresProfileCompletion = true` (or `/` otherwise).
+  3. **Given** `USER_BANNED` or `OAUTH_TOKEN_INVALID` is returned, **When** displayed, **Then** localized Arabic/English error messages render with no raw English leaks.
+- **Technical Tasks:**
+  - [ ] Web: Add `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to `Web/src/config/env.ts` and `production-cd.yml`
+  - [ ] Web: Integrate Google Identity Services (`@react-oauth/google` or GIS script) + localized `GoogleSignInButton` on `/login` and `/register`
+  - [ ] Web: Add `oauth-google` action in `Web/src/app/api/auth/[action]/route.ts` + `/complete-profile` onboarding page (`PhoneNumber` + `AccountType` + `ShowroomName`) + Vitest tests
+- **Integration Prerequisites (Google Cloud Console — Web):**
+  - Create **OAuth 2.0 Client ID (Web application)** in Google Cloud Console
+  - Configure **Authorized JavaScript Origins** (`http://localhost:3000`, Staging URL, Production Cloud Run URL) and OAuth Consent Screen
+
+### `STORY-033`: Mobile Native Google Sign-In & Sign in with Apple (iOS App Store Guideline 4.8 Compliant)
+- **As a** Mobile user on iOS or Android
+- **I want to** sign in natively with my Google account (iOS & Android) or my Apple ID (iOS)
+- **So that** onboarding takes seconds and the iOS build satisfies App Store Review Guideline 4.8
+- **Story Points:** 5
+- **Labels:** `mobile`, `devops`
+- **Acceptance Criteria:**
+  1. **Given** a Mobile user on `/login` or `/register` (Android or iOS), **When** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is configured, **Then** a localized AR/EN "Continue with Google" button triggers native Google Sign-In, exchanges `idToken` with `POST /api/v1/auth/oauth/google`, and persists the session in `expo-secure-store`.
+  2. **Given** an iOS device where `AppleAuthentication.isAvailableAsync()` is `true`, **When** the user taps the native Apple Sign-In button, **Then** `expo-apple-authentication` requests `FULL_NAME` + `EMAIL` scopes, exchanges `identityToken` (+ first-time `fullName`) with `POST /api/v1/auth/oauth/apple`, and persists the session in `expo-secure-store`.
+  3. **Given** `requiresProfileCompletion = true`, **When** authentication succeeds, **Then** Mobile navigates to `/(auth)/complete-profile` to collect Egyptian mobile/WhatsApp number and `AccountType`.
+  4. **Given** `cd Mobile`, **When** `npm run typecheck && npm test` runs, **Then** `app-wide-i18n-rtl.test.ts` and all Jest tests pass with 100% EN/AR key parity.
+- **Technical Tasks:**
+  - [ ] Mobile: Install `expo-apple-authentication` and `@react-native-google-signin/google-signin`; update `Mobile/app.config.js` (`ios.usesAppleSignIn: true`, Google URL scheme plugin)
+  - [ ] Mobile: Add `lib/api/social-auth.ts`, `SocialAuthButtons` component, `/(auth)/complete-profile.tsx`, and EN/AR i18n keys + Jest mocks/tests
+- **Integration Prerequisites (Google Cloud Console & Apple Developer Portal):**
+  - **Google Cloud Console:** Android OAuth Client ID (with debug & EAS release SHA-1 fingerprints), iOS OAuth Client ID (`com.raditech.jadded` + reversed client ID URL scheme), and Web Client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`)
+  - **Apple Developer Portal:** Enable **Sign in with Apple** capability on App ID `com.raditech.jadded` (requires paid Apple Developer Program account for EAS iOS build)
 
 ---
 
