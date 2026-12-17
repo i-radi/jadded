@@ -2,7 +2,7 @@
 name: shared-component-design
 description: >-
   Use this skill when building, refactoring, or promoting UI components in
-  frontend/src/components/ui/ or frontend/src/components/shared/. Enforces
+  Web/src/components/ui/ or Web/src/components/shared/. Enforces
   shadcn/ui conventions, Tailwind CSS v4 @theme tokens, brand.ts white-labeling,
   Dark/Light mode, RTL logical properties, compound component patterns, and DataTable reuse.
 ---

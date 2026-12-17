@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../../docs/swagger</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name radiboilerplate-api-v1</OpenApiGenerateDocumentsOptions>
+    <UserSecretsId>radiboilerplate-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="../../../db/migrations/*.sql" Link="migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../db/baseline/*.sql" Link="baseline/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.14">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RadiBoilerplate.Application\RadiBoilerplate.Application.csproj" />
+    <ProjectReference Include="..\RadiBoilerplate.BackgroundJobs\RadiBoilerplate.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\RadiBoilerplate.Infrastructure\RadiBoilerplate.Infrastructure.csproj" />
+    <ProjectReference Include="..\RadiBoilerplate.Persistence\RadiBoilerplate.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RadiBoilerplate.Tests" />
+  </ItemGroup>
+
+</Project>

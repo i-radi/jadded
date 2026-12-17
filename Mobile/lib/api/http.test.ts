@@ -1,0 +1,93 @@
+import { apiFetch, callApi, ApiRequestError } from '@/lib/api/http'
+import { clearSession, saveSession } from '@/lib/api/session'
+
+describe('http client', () => {
+  const originalFetch = global.fetch
+
+  beforeEach(async () => {
+    await clearSession()
+    jest.clearAllMocks()
+  })
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
+  it('forwards X-Next-Cursor header via onHeaders', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'X-Next-Cursor': 'cursor-abc' }),
+      text: async () => JSON.stringify({ success: true, data: [{ id: '1' }] }),
+    } as unknown as Response)
+
+    let nextCursor: string | null = null
+    const res = await apiFetch<Array<{ id: string }>>('/api/items', {
+      auth: false,
+      onHeaders: (h) => {
+        nextCursor = h.get('X-Next-Cursor')
+      },
+    })
+
+    expect(res.success).toBe(true)
+    expect(nextCursor).toBe('cursor-abc')
+  })
+
+  it('throws ApiRequestError from callApi on failure envelope', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: false, error: { code: 'ITEM_NOT_FOUND', message: 'Missing' } }),
+    } as unknown as Response)
+
+    await expect(callApi('/api/items/123', { auth: false })).rejects.toBeInstanceOf(ApiRequestError)
+  })
+
+  it('shares a single refresh call across concurrent 401 responses', async () => {
+    await saveSession({
+      accessToken: 'expired-token',
+      refreshToken: 'refresh-1',
+      expiresAt: Date.now() + 600_000,
+    })
+
+    let refreshCount = 0
+    global.fetch = jest.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/auth/refresh')) {
+        refreshCount++
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          text: async () =>
+            JSON.stringify({
+              success: true,
+              data: { accessToken: 'fresh-token', refreshToken: 'refresh-2', expiresAt: Date.now() + 600_000 },
+            }),
+        } as unknown as Response
+      }
+
+      const authHeader = (init?.headers as Record<string, string>)?.Authorization
+      if (authHeader === 'Bearer fresh-token') {
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          text: async () => JSON.stringify({ success: true, data: { ok: true } }),
+        } as unknown as Response
+      }
+
+      return {
+        ok: false,
+        status: 401,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'Expired' } }),
+      } as unknown as Response
+    })
+
+    const [a, b] = await Promise.all([apiFetch('/api/items'), apiFetch('/api/items')])
+    expect(a.success).toBe(true)
+    expect(b.success).toBe(true)
+    expect(refreshCount).toBe(1)
+  })
+})

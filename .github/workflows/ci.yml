@@ -1,0 +1,56 @@
+# Pull Request CI Verification (API, Web, Mobile)
+# Runs on PRs targeting Production or via manual dispatch.
+
+name: CI (API, Web, Mobile)
+
+on:
+  pull_request:
+    branches:
+      - Production
+  workflow_dispatch:
+
+jobs:
+  api:
+    name: API (.NET 10 Build & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore API/RadiBoilerplate.slnx
+      - run: dotnet build API/RadiBoilerplate.slnx --no-restore
+      - run: dotnet test API/RadiBoilerplate.slnx --no-build
+
+  web:
+    name: Web (Typecheck, Lint, Test, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: "Web/pnpm-lock.yaml"
+      - working-directory: Web
+        run: pnpm install --frozen-lockfile
+      - working-directory: Web
+        run: pnpm typecheck && pnpm lint && pnpm test && pnpm build
+
+  mobile:
+    name: Mobile (Typecheck & Jest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "Mobile/package-lock.json"
+      - working-directory: Mobile
+        run: npm ci
+      - working-directory: Mobile
+        run: npm run typecheck && npm test

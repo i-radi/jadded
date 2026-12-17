@@ -2,7 +2,7 @@
 name: data-table
 description: >-
   Use this skill whenever building or modifying any tabular view, admin list,
-  report, or filtered grid in frontend/. Enforces the generic DataTable<TData>
+  report, or filtered grid in Web/. Enforces the generic DataTable<TData>
   shared component, per-column filter definitions, URL state via nuqs,
   TanStack Query keepPreviousData, and the standard ASP.NET Core query contract.
 ---
