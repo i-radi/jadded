@@ -19,6 +19,7 @@
 
 # production
 /build
+/.cloudrun-bundle/
 
 # misc
 .DS_Store

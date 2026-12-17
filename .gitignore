@@ -29,6 +29,7 @@ frontend/out/
 frontend/build/
 frontend/coverage/
 frontend/*.tsbuildinfo
+frontend/.cloudrun-bundle/
 
 # Future Backend (.NET)
 backend/**/bin/

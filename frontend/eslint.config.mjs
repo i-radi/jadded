@@ -66,6 +66,7 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     ".next/**",
+    ".cloudrun-bundle/**",
     "out/**",
     "build/**",
     "coverage/**",
