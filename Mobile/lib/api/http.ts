@@ -33,9 +33,10 @@ function buildUrl(path: string, query?: ApiFetchOptions['query']): string {
   return pairs.length > 0 ? `${url}?${pairs.join('&')}` : url
 }
 
-const failure = <T>(code: string, message: string): ApiResponse<T> => ({
+const failure = <T>(code: string, message: string, requestId?: string): ApiResponse<T> => ({
   success: false,
   error: { code, message },
+  ...(requestId ? { requestId } : {}),
 })
 
 async function send<T>(path: string, options: ApiFetchOptions, token: string | null): Promise<{ response: ApiResponse<T>; status: number }> {
@@ -55,22 +56,26 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
       signal: controller.signal,
     })
     options.onHeaders?.(res.headers)
+    const requestId = res.headers.get('x-request-id') ?? undefined
     const text = await res.text()
     const isGatewayOutage = res.status === 502 || res.status === 503 || res.status === 504
     if (!text) {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
       }
-      return { status: res.status, response: res.ok ? { success: true, data: null as T } : failure(`HTTP_${res.status}`, `Request failed (${res.status})`) }
+      return { status: res.status, response: res.ok ? { success: true, data: null as T, ...(requestId ? { requestId } : {}) } : failure(`HTTP_${res.status}`, `Request failed (${res.status})`, requestId) }
     }
     try {
       const body = JSON.parse(text) as ApiResponse<T>
+      if (requestId && !body.requestId) {
+        return { status: res.status, response: { ...body, requestId } }
+      }
       return { status: res.status, response: body }
     } catch {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
       }
-      return { status: res.status, response: failure('INTERNAL_ERROR', `Unreadable answer (${res.status})`) }
+      return { status: res.status, response: failure('INTERNAL_ERROR', `Unreadable answer (${res.status})`, requestId) }
     }
   } catch {
     return { status: 0, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }

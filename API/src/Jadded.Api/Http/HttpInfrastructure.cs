@@ -46,7 +46,10 @@ public sealed class DisableProductionAttribute : Attribute, IAsyncResourceFilter
         var deployment = context.HttpContext.RequestServices.GetService<IOptions<DeploymentOptions>>()?.Value;
         if (deployment is { IsProduction: true })
         {
-            context.Result = new NotFoundObjectResult(ApiErrorResponse.Create(ApiErrorCodes.NotFound, "Not found"));
+            context.Result = new NotFoundObjectResult(ApiErrorResponse.Create(
+                ApiErrorCodes.NotFound,
+                "Not found",
+                requestId: context.HttpContext.TraceIdentifier));
             return Task.CompletedTask;
         }
 
@@ -84,21 +87,52 @@ internal static class InvalidRequestResponse
             }
         }
 
-        return new BadRequestObjectResult(ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed", details));
+        return new BadRequestObjectResult(ApiErrorResponse.Create(
+            ApiErrorCodes.ValidationError,
+            "Request validation failed",
+            details,
+            requestId: context.HttpContext.TraceIdentifier));
     }
 }
 
 internal sealed class RequestContextLoggingMiddleware(RequestDelegate next, ILogger<RequestContextLoggingMiddleware> logger)
 {
+    public const string RequestIdHeader = "X-Request-Id";
+    public const string CorrelationIdHeader = "X-Correlation-Id";
+
     public async Task InvokeAsync(HttpContext context)
     {
+        var requestId = ResolveRequestId(context);
+        context.TraceIdentifier = requestId;
+
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[RequestIdHeader] = requestId;
+            context.Response.Headers[CorrelationIdHeader] = requestId;
+            return Task.CompletedTask;
+        });
+
+        context.Response.Headers[RequestIdHeader] = requestId;
+        context.Response.Headers[CorrelationIdHeader] = requestId;
+
         var idempotencyKey = context.Request.Headers[IIdempotentRequest.IdempotencyKeyHeader].FirstOrDefault();
         using var scope = logger.BeginScope(new Dictionary<string, object?>
         {
-            ["TraceId"] = context.TraceIdentifier,
+            ["RequestId"] = requestId,
+            ["TraceId"] = requestId,
             ["IdempotencyKey"] = idempotencyKey
         });
         await next(context);
+    }
+
+    private static string ResolveRequestId(HttpContext context)
+    {
+        var incoming = context.Request.Headers[RequestIdHeader].FirstOrDefault()
+                       ?? context.Request.Headers[CorrelationIdHeader].FirstOrDefault();
+
+        return Guid.TryParse(incoming, out var parsed)
+            ? parsed.ToString("D")
+            : Guid.NewGuid().ToString("D");
     }
 }
 

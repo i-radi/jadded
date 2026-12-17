@@ -13,7 +13,8 @@ internal sealed partial class ApiExceptionHandler(
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        var (status, body) = Map(exception);
+        var requestId = context.TraceIdentifier;
+        var (status, body) = Map(exception, requestId);
         context.Response.StatusCode = status;
 
         if (status >= StatusCodes.Status500InternalServerError)
@@ -27,6 +28,7 @@ internal sealed partial class ApiExceptionHandler(
                     ? HttpPayloadRedactor.RedactUrl(context.Request.QueryString.Value)
                     : null,
                 statusCode: status,
+                traceId: requestId,
                 cancellationToken: cancellationToken);
         }
         else
@@ -38,26 +40,26 @@ internal sealed partial class ApiExceptionHandler(
         return true;
     }
 
-    private static (int Status, ApiErrorResponse Body) Map(Exception exception) => exception switch
+    private static (int Status, ApiErrorResponse Body) Map(Exception exception, string requestId) => exception switch
     {
-        ValidationException e => (400, ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed", e.Details, e.FieldCodes)),
-        UnauthorizedException e => (401, ApiErrorResponse.Create(ApiErrorCodes.Unauthorized, e.Message)),
-        NotFoundException e => (404, ApiErrorResponse.Create(e.Code, "Resource not found")),
-        ForbiddenException => (403, ApiErrorResponse.Create(ApiErrorCodes.Forbidden, "You do not have permission to perform this action")),
-        ConflictException e => (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, e.Message)),
-        DbUpdateConcurrencyException => (409, ApiErrorResponse.Create(ApiErrorCodes.ConcurrencyConflict, "The record was modified by another request. Please refresh and try again.")),
-        BusinessRuleException e => (StatusFor(e.Kind), ApiErrorResponse.Create(e.Code, e.Message, e.Details)),
+        ValidationException e => (400, ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed", e.Details, e.FieldCodes, requestId)),
+        UnauthorizedException e => (401, ApiErrorResponse.Create(ApiErrorCodes.Unauthorized, e.Message, requestId: requestId)),
+        NotFoundException e => (404, ApiErrorResponse.Create(e.Code, "Resource not found", requestId: requestId)),
+        ForbiddenException => (403, ApiErrorResponse.Create(ApiErrorCodes.Forbidden, "You do not have permission to perform this action", requestId: requestId)),
+        ConflictException e => (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, e.Message, requestId: requestId)),
+        DbUpdateConcurrencyException => (409, ApiErrorResponse.Create(ApiErrorCodes.ConcurrencyConflict, "The record was modified by another request. Please refresh and try again.", requestId: requestId)),
+        BusinessRuleException e => (StatusFor(e.Kind), ApiErrorResponse.Create(e.Code, e.Message, e.Details, requestId: requestId)),
 
         PostgresException { SqlState: PostgresErrorCodes.CheckViolation or PostgresErrorCodes.NotNullViolation } =>
-            (400, ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed")),
+            (400, ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed", requestId: requestId)),
         PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } =>
-            (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, "Resource already exists")),
+            (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, "Resource already exists", requestId: requestId)),
         PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } =>
-            (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, "Resource conflict")),
+            (409, ApiErrorResponse.Create(ApiErrorCodes.Conflict, "Resource conflict", requestId: requestId)),
         DbUpdateException { InnerException: PostgresException innerPostgres } =>
-            Map(innerPostgres),
+            Map(innerPostgres, requestId),
 
-        _ => (500, ApiErrorResponse.Create(ApiErrorCodes.InternalError, "An unexpected error occurred")),
+        _ => (500, ApiErrorResponse.Create(ApiErrorCodes.InternalError, "An unexpected error occurred", requestId: requestId)),
     };
 
     private static int StatusFor(FailureKind kind) => kind switch

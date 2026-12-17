@@ -28,6 +28,11 @@ async function forwardToBackend(
   });
 }
 
+function requestIdHeaders(upstream: Response): Record<string, string> | undefined {
+  const id = upstream.headers.get("x-request-id") ?? upstream.headers.get("x-correlation-id");
+  return id ? { "X-Request-Id": id, "X-Correlation-Id": id } : undefined;
+}
+
 function unwrapEnvelope<T>(payload: unknown): T {
   if (
     payload &&
@@ -123,7 +128,7 @@ export async function GET(
     }
     const raw = await upstream.json();
     const user = unwrapEnvelope<AuthUser>(raw);
-    return NextResponse.json({ user }, { status: 200 });
+    return NextResponse.json({ user }, { status: 200, headers: requestIdHeaders(upstream) });
   } catch {
     return NextResponse.json({ user: null }, { status: 200 });
   }
@@ -153,7 +158,7 @@ export async function POST(
         });
         if (!upstream.ok) {
           const payload = await upstream.json().catch(() => ({}));
-          return NextResponse.json(payload, { status: upstream.status });
+          return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
         }
       } catch {
         return NextResponse.json(
@@ -212,7 +217,7 @@ export async function POST(
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       await clearAuthCookies();
-      return NextResponse.json(payload, { status: upstream.status });
+      return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
     }
     const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
     await setAuthCookies({
@@ -221,7 +226,7 @@ export async function POST(
       user: tokens.user,
       accessTokenMaxAge: tokens.expiresIn,
     });
-    return NextResponse.json({ refreshed: true }, { status: 200 });
+    return NextResponse.json({ refreshed: true }, { status: 200, headers: requestIdHeaders(upstream) });
   }
 
   if (action === "login" || action === "register") {
@@ -288,7 +293,7 @@ export async function POST(
       const payload = await upstream.json().catch(() => ({}));
 
       if (!upstream.ok) {
-        return NextResponse.json(payload, { status: upstream.status });
+        return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
       }
 
       const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
@@ -301,7 +306,7 @@ export async function POST(
         });
       }
 
-      return NextResponse.json({ user: tokens.user ?? null }, { status: 200 });
+      return NextResponse.json({ user: tokens.user ?? null }, { status: 200, headers: requestIdHeaders(upstream) });
     } catch {
       return NextResponse.json(
         {

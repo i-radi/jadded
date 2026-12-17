@@ -60,13 +60,19 @@ internal static class AuthenticationSetup
                         context.HandleResponse();
                         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                         await context.Response.WriteAsJsonAsync(
-                            ApiErrorResponse.Create(ApiErrorCodes.Unauthorized, "Authentication required"));
+                            ApiErrorResponse.Create(
+                                ApiErrorCodes.Unauthorized,
+                                "Authentication required",
+                                requestId: context.HttpContext.TraceIdentifier));
                     },
                     OnForbidden = async context =>
                     {
                         context.Response.StatusCode = StatusCodes.Status403Forbidden;
                         await context.Response.WriteAsJsonAsync(
-                            ApiErrorResponse.Create(ApiErrorCodes.Forbidden, "You do not have permission to perform this action"));
+                            ApiErrorResponse.Create(
+                                ApiErrorCodes.Forbidden,
+                                "You do not have permission to perform this action",
+                                requestId: context.HttpContext.TraceIdentifier));
                     },
                 };
             });
