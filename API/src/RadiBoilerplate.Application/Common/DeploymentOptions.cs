@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 namespace RadiBoilerplate.Application.Common;
 
 public sealed class DeploymentOptions
@@ -14,6 +16,16 @@ public sealed class DeploymentOptions
         || string.Equals(environment, "uat", StringComparison.OrdinalIgnoreCase)
         || string.Equals(environment, "production", StringComparison.OrdinalIgnoreCase);
 
-    public bool IsProductionDeployment =>
+    public bool IsProduction =>
         string.Equals(Environment, "production", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsProductionDeployment(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var env = configuration[$"{SectionName}:{nameof(Environment)}"];
+        return string.Equals(env, "production", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsNonProductionDeployment(IConfiguration configuration) =>
+        !IsProductionDeployment(configuration);
 }

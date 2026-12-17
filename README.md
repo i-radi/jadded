@@ -45,7 +45,9 @@ npm run typecheck && npm test
 
 ## Branching & Deployment Strategy
 - **Branches:** `Production` (default), `Staging`, `QA`, `main` (NO `dev` branch; direct commits to `QA`/`Staging`/`Production` are blocked — PRs only).
-- **Deployments:** Triggered **only** on `Production`:
-  - **API & Web** → Google Cloud Run
-  - **Database** → Neon Postgres
-  - **Mobile** → Expo EAS (`workflow_dispatch` or `mobile-v*` tags only)
+- **QA & Staging (`ci.yml`):** Every push to `QA` or `Staging` (and every PR to `QA`, `Staging`, or `Production`) runs **3 test jobs** (Backend API, Frontend Web, Mobile) with **no deployments**.
+- **Production (`production-cd.yml`):** Every push to `Production` runs **5 stages**:
+  1–3. **Test Backend (API), Test Frontend (Web), Test Mobile** (in parallel)
+  4. **Deploy Backend (API)** → Google Cloud Run (.NET 10 + Neon Postgres)
+  5. **Deploy Frontend (Web)** → Google Cloud Run (Next.js standalone, after Backend succeeds)
+- **Mobile (`deploy-mobile-eas.yml`):** Expo EAS builds run only via manual `workflow_dispatch` or `mobile-v*` tags.

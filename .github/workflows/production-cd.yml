@@ -1,0 +1,290 @@
+# Production CI/CD Pipeline (Google Cloud Run)
+# Stage 1 (parallel): 3 test suites (Backend API, Frontend Web, Mobile)
+# Stage 2: Deploy Backend API (.NET 10) -> Cloud Run (gated by GitHub `production` environment approval)
+# Stage 3: Deploy Frontend Web (Next.js) -> Cloud Run (after Backend succeeds, gated by GitHub `production` environment approval)
+
+name: Production CI/CD (Test → Deploy API → Deploy Web)
+
+on:
+  push:
+    branches:
+      - Production
+  workflow_dispatch:
+
+concurrency:
+  group: production-cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  api:
+    name: API (.NET 10 Build & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore API dependencies
+        run: dotnet restore API/RadiBoilerplate.slnx
+
+      - name: Build API solution
+        run: dotnet build API/RadiBoilerplate.slnx --no-restore -c Release
+
+      - name: Run API tests
+        run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
+
+  web:
+    name: Web (Typecheck, Lint, Test, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: "Web/pnpm-lock.yaml"
+
+      - name: Install Web dependencies
+        working-directory: Web
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: Web
+        run: pnpm typecheck
+
+      - name: Lint
+        working-directory: Web
+        run: pnpm lint
+
+      - name: Run Web unit tests
+        working-directory: Web
+        run: pnpm test
+
+      - name: Build Next.js app
+        working-directory: Web
+        env:
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+        run: pnpm build
+
+  mobile:
+    name: Mobile (Typecheck & Jest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "Mobile/package-lock.json"
+
+      - name: Install Mobile dependencies
+        working-directory: Mobile
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: Mobile
+        run: npm run typecheck
+
+      - name: Run Mobile Jest tests
+        working-directory: Mobile
+        run: npm test
+
+  deploy-api:
+    name: Deploy Backend (API)
+    needs: [api, web, mobile]
+    environment: production
+    if: success() && github.ref == 'refs/heads/Production'
+    runs-on: ubuntu-latest
+    outputs:
+      api_url: ${{ steps.deploy_api.outputs.api_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Google Cloud CD configuration
+        id: gcp_config
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "${GCP_PROJECT_ID}" ] && [ -n "${GCP_WORKLOAD_IDENTITY_PROVIDER}" ] && [ -n "${GCP_SERVICE_ACCOUNT}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::All 3 test suites passed. Automated Backend Cloud Run CD activates once GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, and GCP_SERVICE_ACCOUNT are configured (plus Cloud Secret Manager secrets on a billed GCP project)."
+          fi
+
+      - name: Authenticate to Google Cloud
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy API to Cloud Run
+        id: deploy_api
+        if: steps.gcp_config.outputs.configured == 'true'
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'radiboilerplate-api' }}
+          API_SECRETS: ${{ vars.CLOUDRUN_API_SECRETS || 'DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,Auth__SigningKey=AUTH_SIGNING_KEY:latest,Secrets__EncryptionKey=SECRETS_ENCRYPTION_KEY:latest' }}
+        run: |
+          trap 'rm -f Dockerfile' EXIT
+          cp API/Dockerfile Dockerfile
+          CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud run deploy "${SERVICE_NAME}" \
+            --project="${GCP_PROJECT_ID}" \
+            --source . \
+            --region="${GCP_REGION}" \
+            --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=2 \
+            --cpu=1 \
+            --memory=512Mi \
+            --no-cpu-boost \
+            --concurrency=80 \
+            --set-env-vars="ASPNETCORE_ENVIRONMENT=Production,Deployment__Environment=production,Jobs__Enabled=false,Migrations__Enabled=true" \
+            --set-secrets="${API_SECRETS}" \
+            --labels=managed-by=antigravity \
+            --quiet
+
+          API_SERVICE_URL=$(gcloud run services describe "${SERVICE_NAME}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format="value(status.url)" \
+            --quiet)
+          echo "api_url=${API_SERVICE_URL}" >> "${GITHUB_OUTPUT}"
+          echo "Deployed Backend API URL: ${API_SERVICE_URL}"
+
+  deploy-web:
+    name: Deploy Frontend (Web)
+    needs: [deploy-api]
+    environment: production
+    if: success() && github.ref == 'refs/heads/Production'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Google Cloud CD configuration
+        id: gcp_config
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "${GCP_PROJECT_ID}" ] && [ -n "${GCP_WORKLOAD_IDENTITY_PROVIDER}" ] && [ -n "${GCP_SERVICE_ACCOUNT}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::All 3 test suites passed. Automated Frontend Cloud Run CD activates once GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, and GCP_SERVICE_ACCOUNT are configured."
+          fi
+
+      - name: Set up pnpm
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - name: Set up Node.js
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: "Web/pnpm-lock.yaml"
+
+      - name: Install Web dependencies
+        if: steps.gcp_config.outputs.configured == 'true'
+        working-directory: Web
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js standalone app
+        if: steps.gcp_config.outputs.configured == 'true'
+        working-directory: Web
+        env:
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+        run: pnpm build
+
+      - name: Prepare Cloud Run standalone bundle
+        if: steps.gcp_config.outputs.configured == 'true'
+        working-directory: Web
+        run: node scripts/prepare-cloudrun-bundle.mjs
+
+      - name: Authenticate to Google Cloud
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER || vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT || vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        if: steps.gcp_config.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          install_components: "alpha"
+
+      - name: Deploy Web to Cloud Run
+        if: steps.gcp_config.outputs.configured == 'true'
+        working-directory: Web/.cloudrun-bundle
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'storefront-frontend' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+          EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
+          DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
+        run: |
+          RESOLVED_API_BASE_URL="${EXPLICIT_API_BASE_URL}"
+          if [ -z "${RESOLVED_API_BASE_URL}" ] && [ -n "${DEPLOYED_API_URL}" ]; then
+            RESOLVED_API_BASE_URL="${DEPLOYED_API_URL%/}/api"
+          fi
+
+          ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME},NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
+          if [ -n "${RESOLVED_API_BASE_URL}" ]; then
+            ENV_VARS="${ENV_VARS},API_BASE_URL=${RESOLVED_API_BASE_URL}"
+          fi
+
+          CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy "${SERVICE_NAME}" \
+            --project="${GCP_PROJECT_ID}" \
+            --source . \
+            --no-build \
+            --base-image=nodejs22 \
+            --run-upload \
+            --region="${GCP_REGION}" \
+            --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=2 \
+            --no-cpu-boost \
+            --set-env-vars="${ENV_VARS}" \
+            --labels=managed-by=antigravity \
+            --quiet

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RadiBoilerplate.Api.Base;
 using RadiBoilerplate.Api.Http;
 using RadiBoilerplate.Application.Features.Auth;
@@ -11,6 +12,7 @@ public sealed class AuthController : AppControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
@@ -19,6 +21,7 @@ public sealed class AuthController : AppControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
@@ -28,6 +31,7 @@ public sealed class AuthController : AppControllerBase
 
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]

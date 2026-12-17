@@ -6,6 +6,7 @@ using RadiBoilerplate.Domain.Items;
 using RadiBoilerplate.Domain.Logging;
 using RadiBoilerplate.Domain.Pipeline;
 using RadiBoilerplate.Domain.Products;
+using RadiBoilerplate.Domain.Settings;
 using RadiBoilerplate.Domain.Users;
 using RadiBoilerplate.Domain.Workflows;
 
@@ -19,7 +20,9 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<AuditLogRecord> AuditLogs => Set<AuditLogRecord>();
     public DbSet<ErrorLogRecord> ErrorLogs => Set<ErrorLogRecord>();
+    public DbSet<JobHealthRecord> JobHealthLogs => Set<JobHealthRecord>();
     public DbSet<WorkflowResourceRecord> WorkflowResources => Set<WorkflowResourceRecord>();
+    public DbSet<AppSettingRecord> AppSettings => Set<AppSettingRecord>();
     public DbSet<SampleItem> SampleItems => Set<SampleItem>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
