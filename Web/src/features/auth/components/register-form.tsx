@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,15 +23,18 @@ import {
 } from "@/lib/errors/error-handler";
 import { useRegister } from "@/features/auth/hooks/use-auth";
 import {
-  registerSchema,
+  createRegisterSchema,
   type RegisterFormValues,
 } from "@/features/auth/schemas/auth-schemas";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function RegisterForm() {
   const registerMutation = useRegister();
+  const { lang, t } = useI18n();
+  const schema = useMemo(() => createRegisterSchema(t), [t]);
 
   const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       fullName: "",
       email: "",
@@ -55,7 +59,7 @@ export function RegisterForm() {
         if (!mappedToFields) {
           form.setError("root", {
             type: "server",
-            message: getUserFriendlyErrorMessage(error),
+            message: getUserFriendlyErrorMessage(error, lang),
           });
         }
       },
@@ -65,12 +69,10 @@ export function RegisterForm() {
   const rootError = form.formState.errors.root?.message;
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl">إنشاء حساب جديد</CardTitle>
-        <CardDescription>
-          سجّل الآن لبيع وشراء مستلزمات البيت بوضوح وشفافية.
-        </CardDescription>
+    <Card className="w-full max-w-md border-border shadow-sm">
+      <CardHeader className="space-y-1.5">
+        <CardTitle className="text-2xl font-bold">{t("auth.registerTitle")}</CardTitle>
+        <CardDescription>{t("auth.registerSubtitle")}</CardDescription>
       </CardHeader>
       <form onSubmit={onSubmit} noValidate>
         <CardContent className="space-y-4">
@@ -81,12 +83,12 @@ export function RegisterForm() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="register-name">الاسم الكامل</Label>
+            <Label htmlFor="register-name">{t("auth.fullName")}</Label>
             <Input
               id="register-name"
               type="text"
               autoComplete="name"
-              placeholder="مثال: أحمد محمد"
+              placeholder={t("auth.fullNamePlaceholder")}
               aria-invalid={!!form.formState.errors.fullName}
               {...form.register("fullName")}
             />
@@ -98,12 +100,13 @@ export function RegisterForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="register-email">البريد الإلكتروني</Label>
+            <Label htmlFor="register-email">{t("auth.email")}</Label>
             <Input
               id="register-email"
               type="email"
               autoComplete="email"
-              placeholder="name@example.com"
+              dir="ltr"
+              placeholder={t("auth.emailPlaceholder")}
               aria-invalid={!!form.formState.errors.email}
               {...form.register("email")}
             />
@@ -115,13 +118,13 @@ export function RegisterForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="register-phone">رقم الموبايل / واتساب</Label>
+            <Label htmlFor="register-phone">{t("auth.phone")}</Label>
             <Input
               id="register-phone"
               type="tel"
               autoComplete="tel"
               dir="ltr"
-              placeholder="01012345678"
+              placeholder={t("auth.phonePlaceholder")}
               aria-invalid={!!form.formState.errors.phoneNumber}
               {...form.register("phoneNumber")}
             />
@@ -133,7 +136,7 @@ export function RegisterForm() {
           </div>
 
           <div className="space-y-2">
-            <Label>نوع الحساب</Label>
+            <Label>{t("auth.accountType")}</Label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -144,7 +147,7 @@ export function RegisterForm() {
                     : "border-border bg-card text-foreground hover:bg-muted"
                 }`}
               >
-                فرد — من بيت لبيت
+                {t("auth.individual")}
               </button>
               <button
                 type="button"
@@ -155,18 +158,18 @@ export function RegisterForm() {
                     : "border-border bg-card text-foreground hover:bg-muted"
                 }`}
               >
-                تاجر / معرض مستعمل
+                {t("auth.merchant")}
               </button>
             </div>
           </div>
 
           {accountType === "Merchant" ? (
             <div className="space-y-2">
-              <Label htmlFor="register-showroom">اسم المعرض / النشاط</Label>
+              <Label htmlFor="register-showroom">{t("auth.showroomName")}</Label>
               <Input
                 id="register-showroom"
                 type="text"
-                placeholder="مثال: معرض المعادي للأجهزة"
+                placeholder={t("auth.showroomPlaceholder")}
                 aria-invalid={!!form.formState.errors.showroomName}
                 {...form.register("showroomName")}
               />
@@ -179,12 +182,13 @@ export function RegisterForm() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="register-password">كلمة المرور</Label>
+            <Label htmlFor="register-password">{t("auth.password")}</Label>
             <Input
               id="register-password"
               type="password"
               autoComplete="new-password"
-              placeholder="8 أحرف على الأقل، حرف كبير ورقم"
+              dir="ltr"
+              placeholder={t("auth.passwordPlaceholder")}
               aria-invalid={!!form.formState.errors.password}
               {...form.register("password")}
             />
@@ -196,12 +200,15 @@ export function RegisterForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="register-confirm-password">تأكيد كلمة المرور</Label>
+            <Label htmlFor="register-confirm-password">
+              {t("auth.confirmPassword")}
+            </Label>
             <Input
               id="register-confirm-password"
               type="password"
               autoComplete="new-password"
-              placeholder="أعد إدخال كلمة المرور"
+              dir="ltr"
+              placeholder={t("auth.confirmPlaceholder")}
               aria-invalid={!!form.formState.errors.confirmPassword}
               {...form.register("confirmPassword")}
             />
@@ -224,15 +231,17 @@ export function RegisterForm() {
             ) : (
               <UserPlus className="size-4" />
             )}
-            {registerMutation.isPending ? "جارٍ إنشاء الحساب..." : "إنشاء حساب"}
+            {registerMutation.isPending
+              ? t("auth.creatingAccount")
+              : t("auth.createAccountBtn")}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            لديك حساب بالفعل؟{" "}
+            {t("auth.hasAccount")}{" "}
             <Link
               href="/login"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              تسجيل الدخول
+              {t("nav.signIn")}
             </Link>
           </p>
         </CardFooter>

@@ -5,10 +5,12 @@ import { BadgeCheck, LogOut, ShieldCheck, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function AuthNavActions() {
   const { data: user, isLoading } = useCurrentUser();
   const logoutMutation = useLogout();
+  const { t } = useI18n();
 
   if (isLoading) {
     return (
@@ -29,19 +31,19 @@ export function AuthNavActions() {
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <ShieldCheck className="size-4 text-primary" />
-            <span>لوحة الإدارة</span>
+            <span>{t("nav.adminPortal")}</span>
           </Link>
         ) : null}
         <Link
           href="/account"
           className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex"
         >
-          <User className="size-3.5" />
+          <User className="size-3.5 text-primary" />
           <span>{user.fullName}</span>
           {user.isVerifiedMerchant ? (
             <Badge variant="default" className="ms-1 gap-1 px-1.5 py-0 text-[10px]">
               <BadgeCheck className="size-3" />
-              تاجر موثّق
+              {t("auth.verifiedMerchant")}
             </Badge>
           ) : null}
         </Link>
@@ -52,7 +54,7 @@ export function AuthNavActions() {
           disabled={logoutMutation.isPending}
         >
           <LogOut className="size-4 rtl:rotate-180" />
-          <span>Sign out</span>
+          <span>{t("nav.signOut")}</span>
         </Button>
       </div>
     );
@@ -61,10 +63,10 @@ export function AuthNavActions() {
   return (
     <div className="flex items-center gap-2">
       <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-        Sign in
+        {t("nav.signIn")}
       </Link>
       <Link href="/register" className={buttonVariants({ size: "sm" })}>
-        Register
+        {t("nav.register")}
       </Link>
     </div>
   );

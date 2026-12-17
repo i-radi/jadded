@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,9 +23,10 @@ import {
 } from "@/lib/errors/error-handler";
 import { useLogin } from "@/features/auth/hooks/use-auth";
 import {
-  loginSchema,
+  createLoginSchema,
   type LoginFormValues,
 } from "@/features/auth/schemas/auth-schemas";
+import { useI18n } from "@/hooks/use-i18n";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -32,9 +34,11 @@ interface LoginFormProps {
 
 export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   const loginMutation = useLogin(redirectTo);
+  const { lang, t } = useI18n();
+  const schema = useMemo(() => createLoginSchema(t), [t]);
 
   const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       email: "",
       password: "",
@@ -49,7 +53,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
         if (!mappedToFields) {
           form.setError("root", {
             type: "server",
-            message: getUserFriendlyErrorMessage(error),
+            message: getUserFriendlyErrorMessage(error, lang),
           });
         }
       },
@@ -59,12 +63,10 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   const rootError = form.formState.errors.root?.message;
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl">Sign in</CardTitle>
-        <CardDescription>
-          Enter your credentials to access your account.
-        </CardDescription>
+    <Card className="w-full max-w-md border-border shadow-sm">
+      <CardHeader className="space-y-1.5">
+        <CardTitle className="text-2xl font-bold">{t("auth.loginTitle")}</CardTitle>
+        <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
       </CardHeader>
       <form onSubmit={onSubmit} noValidate>
         <CardContent className="space-y-4">
@@ -75,12 +77,13 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="login-email">Email</Label>
+            <Label htmlFor="login-email">{t("auth.email")}</Label>
             <Input
               id="login-email"
               type="email"
               autoComplete="email"
-              placeholder="name@company.com"
+              dir="ltr"
+              placeholder={t("auth.emailPlaceholder")}
               aria-invalid={!!form.formState.errors.email}
               {...form.register("email")}
             />
@@ -92,11 +95,12 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="login-password">Password</Label>
+            <Label htmlFor="login-password">{t("auth.password")}</Label>
             <Input
               id="login-password"
               type="password"
               autoComplete="current-password"
+              dir="ltr"
               placeholder="••••••••"
               aria-invalid={!!form.formState.errors.password}
               {...form.register("password")}
@@ -120,15 +124,15 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
             ) : (
               <LogIn className="size-4" />
             )}
-            {loginMutation.isPending ? "Signing in..." : "Sign in"}
+            {loginMutation.isPending ? t("auth.signingIn") : t("auth.loginTitle")}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{" "}
+            {t("auth.noAccount")}{" "}
             <Link
               href="/register"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              Create an account
+              {t("auth.createAccountBtn")}
             </Link>
           </p>
         </CardFooter>

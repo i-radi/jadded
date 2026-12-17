@@ -14,11 +14,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCurrentUser, useDeleteAccount } from "@/features/auth/hooks/use-auth";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function AccountSettingsPanel() {
   const { data: user, isLoading } = useCurrentUser();
   const deleteMutation = useDeleteAccount();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const { t } = useI18n();
 
   if (isLoading) {
     return (
@@ -30,11 +32,9 @@ export function AccountSettingsPanel() {
     return (
       <Alert>
         <AlertDescription>
-          يرجى{" "}
           <Link href="/login" className="font-medium text-primary underline">
-            تسجيل الدخول
-          </Link>{" "}
-          لإدارة حسابك.
+            {t("account.signInPrompt")}
+          </Link>
         </AlertDescription>
       </Alert>
     );
@@ -53,12 +53,12 @@ export function AccountSettingsPanel() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">
-                {isMerchant ? "تاجر / معرض مستعمل" : "فرد — من بيت لبيت"}
+                {isMerchant ? t("auth.merchant") : t("auth.individual")}
               </Badge>
               {user.isVerifiedMerchant ? (
                 <Badge className="gap-1">
                   <BadgeCheck className="size-3.5" />
-                  تاجر موثّق
+                  {t("auth.verifiedMerchant")}
                 </Badge>
               ) : null}
             </div>
@@ -66,12 +66,12 @@ export function AccountSettingsPanel() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
-            <strong className="text-foreground">رقم الموبايل / واتساب:</strong>{" "}
-            <span dir="ltr">{user.phoneNumber || "غير مضاف"}</span>
+            <strong className="text-foreground">{t("account.phoneLabel")}</strong>{" "}
+            <span dir="ltr">{user.phoneNumber || t("account.notProvided")}</span>
           </p>
           {isMerchant && user.showroomName ? (
             <p>
-              <strong className="text-foreground">اسم المعرض:</strong>{" "}
+              <strong className="text-foreground">{t("account.showroomLabel")}</strong>{" "}
               {user.showroomName}
             </p>
           ) : null}
@@ -82,12 +82,9 @@ export function AccountSettingsPanel() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="size-5" />
-            <span>حذف الحساب نهائياً (Delete My Account)</span>
+            <span>{t("account.deleteTitle")}</span>
           </CardTitle>
-          <CardDescription>
-            عند حذف حسابك سيتم إخفاء جميع إعلاناتك فوراً وإزالة بياناتك الشخصية
-            وإلغاء جميع الجلسات النشطة ولا يمكن التراجع عن هذا الإجراء.
-          </CardDescription>
+          <CardDescription>{t("account.deleteDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
           {!confirmOpen ? (
@@ -96,7 +93,7 @@ export function AccountSettingsPanel() {
               onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="size-4" />
-              حذف حسابي نهائياً
+              {t("account.deleteBtn")}
             </Button>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
@@ -110,14 +107,14 @@ export function AccountSettingsPanel() {
                 ) : (
                   <Trash2 className="size-4" />
                 )}
-                تأكيد الحذف النهائي
+                {t("account.deleteConfirm")}
               </Button>
               <Button
                 variant="outline"
                 disabled={deleteMutation.isPending}
                 onClick={() => setConfirmOpen(false)}
               >
-                إلغاء
+                {t("account.cancel")}
               </Button>
             </div>
           )}
