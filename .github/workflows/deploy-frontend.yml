@@ -1,3 +1,7 @@
+# Production-only Frontend CI/CD Pipeline.
+# Future backend (.NET) and mobile (Expo) pipelines will also target `Production` only;
+# pushes to `QA`, `Staging`, or other branches do not trigger deployments.
+
 name: Deploy Frontend (Cloud Run)
 
 on:
