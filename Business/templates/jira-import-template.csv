@@ -1,0 +1,4 @@
+Issue Type,Summary,Description,Priority,Story Points,Labels,Epic Link,Acceptance Criteria
+Epic,User Authentication & Session Management,JWT authentication with refresh token rotation across API Web BFF and Mobile,High,8,"auth,security",,"Users can register, login, refresh, logout, and fetch profile"
+Story,API Auth Vertical Slices,Implement Register Login Refresh Logout and Me handlers with PBKDF2 and HS256 JWT,High,5,"api,auth",User Authentication & Session Management,"All 5 endpoints return ApiResponse envelope and pass unit tests"
+Story,Product Catalog CRUD & DataTable,Implement Product entity CRUD plus server-side DataTable filtering and sorting,High,8,"api,web,mobile,products",Product Catalog,"Users can list filter sort create update and delete products"

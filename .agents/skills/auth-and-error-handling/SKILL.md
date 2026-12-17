@@ -3,7 +3,7 @@ name: auth-and-error-handling
 description: >-
   Use this skill when working on authentication, JWT/refresh token handling,
   protected routes, role/permission checks, or global/route error boundaries
-  in frontend/.
+  in Web/.
 ---
 
 # Auth, Tokens & 4-Layer Error Handling

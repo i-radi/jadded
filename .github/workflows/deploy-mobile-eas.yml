@@ -1,0 +1,69 @@
+# Expo EAS Mobile Build Pipeline
+# Triggered ONLY via manual workflow_dispatch or mobile-v* tags to protect the Expo free-tier build quota (~20/month).
+
+name: Deploy Mobile (Expo EAS)
+
+on:
+  push:
+    tags:
+      - "mobile-v*"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "EAS build profile"
+        required: true
+        default: "preview"
+        type: choice
+        options:
+          - preview
+          - production
+
+jobs:
+  eas-build:
+    name: Verify & Build Expo EAS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "Mobile/package-lock.json"
+
+      - name: Install dependencies
+        working-directory: Mobile
+        run: npm ci
+
+      - name: Typecheck & Test
+        working-directory: Mobile
+        run: npm run typecheck && npm test
+
+      - name: Check Expo token
+        id: expo_config
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "${EXPO_TOKEN}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::Mobile CI passed. Add EXPO_TOKEN secret to trigger Expo EAS builds."
+          fi
+
+      - name: Set up EAS CLI
+        if: steps.expo_config.outputs.configured == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Run EAS Build
+        if: steps.expo_config.outputs.configured == 'true'
+        working-directory: Mobile
+        run: |
+          PROFILE="${{ github.event.inputs.profile || 'production' }}"
+          eas build --platform all --profile "${PROFILE}" --non-interactive

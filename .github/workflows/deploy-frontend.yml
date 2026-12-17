@@ -1,20 +1,19 @@
-# Production-only Frontend CI/CD Pipeline.
-# Future backend (.NET) and mobile (Expo) pipelines will also target `Production` only;
-# pushes to `QA`, `Staging`, or other branches do not trigger deployments.
+# Production-only Web CI/CD Pipeline (Google Cloud Run)
+# Pushes to QA, Staging, or other branches do not trigger deployments.
 
-name: Deploy Frontend (Cloud Run)
+name: Deploy Web (Cloud Run)
 
 on:
   push:
     branches:
       - Production
     paths:
-      - "frontend/**"
+      - "Web/**"
       - ".github/workflows/deploy-frontend.yml"
   workflow_dispatch:
 
 concurrency:
-  group: deploy-frontend-production
+  group: deploy-web-production
   cancel-in-progress: false
 
 permissions:
@@ -23,7 +22,7 @@ permissions:
 
 jobs:
   build-and-deploy:
-    name: Build, Verify & Deploy Frontend
+    name: Build, Verify & Deploy Web
     runs-on: ubuntu-latest
 
     steps:
@@ -40,34 +39,34 @@ jobs:
         with:
           node-version: "22"
           cache: "pnpm"
-          cache-dependency-path: "frontend/pnpm-lock.yaml"
+          cache-dependency-path: "Web/pnpm-lock.yaml"
 
       - name: Install dependencies
-        working-directory: frontend
+        working-directory: Web
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        working-directory: frontend
+        working-directory: Web
         run: pnpm typecheck
 
       - name: Lint
-        working-directory: frontend
+        working-directory: Web
         run: pnpm lint
 
       - name: Run unit tests
-        working-directory: frontend
+        working-directory: Web
         run: pnpm test
 
       - name: Build Next.js standalone app
-        working-directory: frontend
+        working-directory: Web
         env:
-          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Storefront Boilerplate' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
           NEXT_PUBLIC_APP_ENV: production
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
         run: pnpm build
 
       - name: Prepare Cloud Run standalone bundle
-        working-directory: frontend
+        working-directory: Web
         run: node scripts/prepare-cloudrun-bundle.mjs
 
       - name: Check Google Cloud CD configuration
@@ -81,7 +80,7 @@ jobs:
             echo "configured=true" >> "${GITHUB_OUTPUT}"
           else
             echo "configured=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice::Frontend CI passed (typecheck, lint, test, standalone build & bundle). Automated Cloud Run CD activates once Standard GCP Workload Identity Federation credentials (GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT) are added to repository secrets/variables."
+            echo "::notice::Web CI passed. Automated Cloud Run CD activates once GCP_PROJECT_ID, GCP_WORKLOAD_IDENTITY_PROVIDER, and GCP_SERVICE_ACCOUNT are configured."
           fi
 
       - name: Authenticate to Google Cloud
@@ -97,17 +96,18 @@ jobs:
         with:
           install_components: "alpha"
 
-      - name: Deploy Frontend to Cloud Run
+      - name: Deploy Web to Cloud Run
         if: steps.gcp_config.outputs.configured == 'true'
-        working-directory: frontend/.cloudrun-bundle
+        working-directory: Web/.cloudrun-bundle
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
-          SERVICE_NAME: ${{ vars.CLOUDRUN_FRONTEND_SERVICE || 'storefront-frontend' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'radiboilerplate-web' }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
           API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
         run: |
-          ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
+          ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME},NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
           if [ -n "${API_BASE_URL}" ]; then
             ENV_VARS="${ENV_VARS},API_BASE_URL=${API_BASE_URL}"
           fi

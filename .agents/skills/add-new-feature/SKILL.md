@@ -2,18 +2,18 @@
 name: add-new-feature
 description: >-
   Use this skill whenever adding a new business feature, vertical slice, or page
-  in frontend/src/features/. Guides folder structure, Zod schemas, API layer,
+  in Web/src/features/. Guides folder structure, Zod schemas, API layer,
   TanStack Query hooks, Server/Client components, RTL styling, error/loading states, and tests.
 ---
 
 # Add a New Feature (Bulletproof React Vertical Slice)
 
-Follow this runbook for every new business feature in `frontend/`. Think of each folder in `src/features/<feature-name>/` as a **.NET Vertical Slice**.
+Follow this runbook for every new business feature in `Web/`. Think of each folder in `src/features/<feature-name>/` as a **.NET Vertical Slice**.
 
 ## 1. Create the Feature Slice Structure
 
 ```text
-frontend/src/features/<feature-name>/
+Web/src/features/<feature-name>/
 ├── api/
 │   ├── <feature>-api.ts        # Typed HTTP functions using @/lib/api/http-client
 │   └── query-keys.ts           # Hierarchical TanStack Query key factory
