@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "RadiBoilerplate API",
-    "description": "Backend for RadiBoilerplate apps. Every response uses one envelope:\n`{ \"success\": true, \"data\": ... }` or `{ \"success\": false, \"error\": { \"code\", \"message\", \"details\" } }`.\nSend `Authorization: Bearer <token>` on authenticated calls.",
+    "description": "Backend for RadiBoilerplate apps. Every response uses one envelope:\r\n`{ \"success\": true, \"data\": ... }` or `{ \"success\": false, \"error\": { \"code\", \"message\", \"details\" } }`.\r\nSend `Authorization: Bearer <token>` on authenticated calls.",
     "version": "v1"
   },
   "paths": {
