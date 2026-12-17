@@ -2,8 +2,8 @@
 
 - **Source BRD:** [02-jadded-marketplace-brd.md](./02-jadded-marketplace-brd.md) (`BRD-002` — Approved)
 - **Total Epics:** 8 (`EPIC-00` – `EPIC-07`)
-- **Total Stories:** 33 (`STORY-001` – `STORY-033`)
-- **Total Story Points:** 142
+- **Total Stories:** 34 (`STORY-001` – `STORY-034`)
+- **Total Story Points:** 147
 - **Planned Sprints:** 7
 
 ---
@@ -13,12 +13,12 @@
 | Sprint | Included Epics / Stories | Story Points | End-of-Sprint Deliverable |
 | --- | --- | :---: | --- |
 | **Sprint 1 (Done)** | `EPIC-00` (`STORY-001`–`003`) + `STORY-004`, `STORY-005`, `STORY-030` | 22 | Full `Jadded` rename & branding across API/Web/Mobile/CI + user profiles, merchant verification, account deletion & legal pages |
-| **Sprint 2** | `STORY-031`, `STORY-032`, `STORY-033` + `STORY-007` | 16 | Google Sign-In (Web + Mobile) & Sign in with Apple (iOS), phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
+| **Sprint 2** | `STORY-031`, `STORY-032`, `STORY-033`, `STORY-034` + `STORY-007` | 21 | Primary Google & Apple Sign-In, mandatory Email OTP for email/password registration, phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
 | **Sprint 3** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 17 | Egypt geo rollout (Greater Cairo active), 6-parent/24-sub category tree & pricing rules |
 | **Sprint 4** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
 | **Sprint 5** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
 | **Sprint 6** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
-| **Sprint 7** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & OTP flag |
+| **Sprint 7** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & WhatsApp OTP flag |
 
 ---
 
@@ -70,8 +70,8 @@
 
 ---
 
-## `EPIC-01`: Identity Extensions, Merchant Verification, OTP Feature Flag & User Governance
-**Business Goal:** Support Individual ("من بيت لبيت") vs Merchant ("تاجر موثّق") accounts, mandatory WhatsApp/phone contact, toggleable Twilio OTP verification, and Admin user banning.
+## `EPIC-01`: Identity Extensions, Social Auth, Email/WhatsApp OTP & User Governance
+**Business Goal:** Support Google & Apple Sign-In as the primary/default auth methods, always-on Email OTP for email/password registration, Individual ("من بيت لبيت") vs Merchant ("تاجر موثّق") accounts, mandatory WhatsApp/phone contact, DB-flagged Meta WhatsApp OTP verification (zero SMS OTP), and Admin user banning.
 
 ### `STORY-004`: Extend User Profile with Phone/WhatsApp & Account Type
 - **As a** new user registering on Jadded
@@ -102,20 +102,20 @@
   - [ ] Web: Users `DataTable` actions in Admin Portal
   - [ ] Mobile & Web: Display `تاجر موثّق` badge on merchant profiles/listings
 
-### `STORY-006`: DB-Driven Feature Flag for Phone OTP Verification (Twilio Verify)
+### `STORY-006`: DB-Driven Feature Flag for WhatsApp OTP Verification (Meta WhatsApp — No SMS)
 - **As a** Platform Admin
-- **I want to** toggle phone OTP verification on registration or before first listing via a DB Feature Flag
-- **So that** we can control SMS/WhatsApp OTP costs and enable verification dynamically without redeploying
+- **I want to** toggle phone OTP verification via **WhatsApp only** (never SMS) before first listing or other sensitive business flows using a DB Feature Flag
+- **So that** we can control WhatsApp messaging costs and enable phone verification dynamically without redeploying
 - **Story Points:** 5
 - **Labels:** `db`, `api`, `web`, `mobile`
 - **Acceptance Criteria:**
-  1. **Given** `Auth.RequirePhoneOtpOnFirstListing = true` and `User.IsPhoneVerified = false`, **When** the user attempts to create a listing, **Then** API returns HTTP `403` `PHONE_VERIFICATION_REQUIRED`.
-  2. **Given** an authenticated user requests `POST /api/v1/auth/phone-otp/send` and submits `POST /api/v1/auth/phone-otp/verify`, **When** Twilio Verify confirms the code, **Then** `User.IsPhoneVerified` becomes `true`.
-  3. **Given** `Auth.RequirePhoneOtpOnFirstListing = false`, **When** a user creates a listing, **Then** OTP is not required.
+  1. **Given** `Auth.RequireWhatsAppOtpOnFirstListing = true` and `User.IsPhoneVerified = false`, **When** the user attempts to create a listing, **Then** API returns HTTP `403` `PHONE_VERIFICATION_REQUIRED`.
+  2. **Given** an authenticated user requests `POST /api/v1/auth/whatsapp-otp/send` and submits `POST /api/v1/auth/whatsapp-otp/verify`, **When** `IWhatsappGateway` delivers the 6-digit OTP to their Egyptian WhatsApp number (stored SHA-256 hashed in `otp_codes`, `channel = 'whatsapp'`, 10-min TTL, max 5 attempts) and the code matches, **Then** `User.IsPhoneVerified` becomes `true`.
+  3. **Given** `Auth.RequireWhatsAppOtpOnFirstListing = false`, **When** a user creates a listing, **Then** WhatsApp OTP is not required (and **SMS OTP is never used anywhere**).
 - **Technical Tasks:**
-  - [ ] DB: Create `feature_flags` table and seed `Auth.RequirePhoneOtpOnFirstListing = false`
-  - [ ] API: Wire existing Twilio Verify adapter + OTP endpoints + FeatureFlag service
-  - [ ] Web & Mobile: OTP verification modal triggered on `PHONE_VERIFICATION_REQUIRED`
+  - [ ] DB: Create `feature_flags` table and seed `Auth.RequireWhatsAppOtpOnFirstListing = false` (reusing `otp_codes` from `STORY-034`)
+  - [ ] API: Wire `IWhatsappGateway` + `/api/v1/auth/whatsapp-otp/send` & `/verify` + `FeatureFlag` service + rate limiting (`429 OTP_RATE_LIMITED`)
+  - [ ] Web & Mobile: WhatsApp OTP verification modal triggered on `PHONE_VERIFICATION_REQUIRED` with resend timer and EN/AR labels
 
 ### `STORY-007`: Admin User Suspension, Ban & Admin Role Governance (`BootstrapAdmin` + Promote/Demote)
 - **As a** Platform Admin
@@ -151,7 +151,7 @@
 - **Story Points:** 5
 - **Labels:** `db`, `api`, `devops`
 - **Acceptance Criteria:**
-  1. **Given** a valid Google or Apple `idToken`, **When** `POST /api/v1/auth/oauth/google` or `POST /api/v1/auth/oauth/apple` verifies it via `IExternalIdentityVerifier` (JWKS), **Then** the API returns HTTP `200` with Jadded JWT + refresh token pair, `User` (`role = 'User'`), and `requiresProfileCompletion = true` if `PhoneNumber` is null.
+  1. **Given** a valid Google or Apple `idToken`, **When** `POST /api/v1/auth/oauth/google` or `POST /api/v1/auth/oauth/apple` verifies it via `IExternalIdentityVerifier` (JWKS), **Then** the API returns HTTP `200` with Jadded JWT + refresh token pair, `User` (`role = 'User'`, `IsEmailVerified = true` when provider email is verified — bypassing Email OTP), and `requiresProfileCompletion = true` if `PhoneNumber` is null.
   2. **Given** a first-time social user whose verified email matches an existing non-deleted `User`, **When** verified (`email_verified = true`), **Then** the external login is linked in `user_external_logins` without creating a duplicate user; unverified emails never auto-link.
   3. **Given** an Apple first-time sign-in where `fullName` is only sent once by iOS (and email may be an Apple Private Relay address), **When** `fullName` is passed in the request body, **Then** the API persists it on the newly created `User` (falling back cleanly if omitted).
   4. **Given** an invalid/expired token, **When** submitted, **Then** API returns HTTP `401` `OAUTH_TOKEN_INVALID`; **When** the provider has no configured `ClientIds`, **Then** API returns HTTP `503` `OAUTH_PROVIDER_UNCONFIGURED`; **When** the linked user is banned (`IsBanned = true`), **Then** API returns HTTP `403` `USER_BANNED`.
@@ -172,7 +172,7 @@
 - **Story Points:** 3
 - **Labels:** `web`
 - **Acceptance Criteria:**
-  1. **Given** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is configured, **When** a user visits `/login` or `/register`, **Then** a localized AR/EN "Continue with Google" button renders cleanly in light and dark modes (and hides gracefully when unset).
+  1. **Given** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is configured, **When** a user visits `/login` or `/register`, **Then** a localized AR/EN "Continue with Google" button renders prominently as the **primary / default** auth option above the email/password form in light and dark modes (and hides gracefully when unset).
   2. **Given** the user completes Google Sign-In, **When** the Web client posts the `idToken` to BFF `POST /api/auth/oauth-google`, **Then** BFF forwards to `POST /api/v1/auth/oauth/google`, sets HttpOnly auth cookies, forwards `X-Request-Id`, and redirects to `/complete-profile` if `requiresProfileCompletion = true` (or `/` otherwise).
   3. **Given** `USER_BANNED` or `OAUTH_TOKEN_INVALID` is returned, **When** displayed, **Then** localized Arabic/English error messages render with no raw English leaks.
 - **Technical Tasks:**
@@ -190,7 +190,7 @@
 - **Story Points:** 5
 - **Labels:** `mobile`, `devops`
 - **Acceptance Criteria:**
-  1. **Given** a Mobile user on `/login` or `/register` (Android or iOS), **When** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is configured, **Then** a localized AR/EN "Continue with Google" button triggers native Google Sign-In, exchanges `idToken` with `POST /api/v1/auth/oauth/google`, and persists the session in `expo-secure-store`.
+  1. **Given** a Mobile user on `/login` or `/register` (Android or iOS), **When** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is configured, **Then** a localized AR/EN "Continue with Google" button renders as the **primary / default** sign-in option (alongside Apple Sign-In on iOS), triggers native Google Sign-In, exchanges `idToken` with `POST /api/v1/auth/oauth/google`, and persists the session in `expo-secure-store`.
   2. **Given** an iOS device where `AppleAuthentication.isAvailableAsync()` is `true`, **When** the user taps the native Apple Sign-In button, **Then** `expo-apple-authentication` requests `FULL_NAME` + `EMAIL` scopes, exchanges `identityToken` (+ first-time `fullName`) with `POST /api/v1/auth/oauth/apple`, and persists the session in `expo-secure-store`.
   3. **Given** `requiresProfileCompletion = true`, **When** authentication succeeds, **Then** Mobile navigates to `/(auth)/complete-profile` to collect Egyptian mobile/WhatsApp number and `AccountType`.
   4. **Given** `cd Mobile`, **When** `npm run typecheck && npm test` runs, **Then** `app-wide-i18n-rtl.test.ts` and all Jest tests pass with 100% EN/AR key parity.
@@ -200,6 +200,23 @@
 - **Integration Prerequisites (Google Cloud Console & Apple Developer Portal):**
   - **Google Cloud Console:** Android OAuth Client ID (with debug & EAS release SHA-1 fingerprints), iOS OAuth Client ID (`com.raditech.jadded` + reversed client ID URL scheme), and Web Client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`)
   - **Apple Developer Portal:** Enable **Sign in with Apple** capability on App ID `com.raditech.jadded` (requires paid Apple Developer Program account for EAS iOS build)
+
+### `STORY-034`: Mandatory Email OTP Verification for Email/Password Registration (Always-On)
+- **As a** user registering with Email & Password
+- **I want to** confirm my email via a 6-digit Email OTP code
+- **So that** fake/unowned email accounts are prevented at signup without needing expensive SMS OTP
+- **Story Points:** 5
+- **Labels:** `db`, `api`, `web`, `mobile`
+- **Acceptance Criteria:**
+  1. **Given** a user submits valid Email + Password registration, **When** created, **Then** `User.IsEmailVerified = false`, the API always sends a 6-digit Email OTP via existing Dual Email (`Resend` / `SMTP`, **no feature flag**, always enabled), stores the SHA-256 hashed code in `otp_codes` (`channel = 'email'`, 10-min TTL, max 5 attempts), and returns `requiresEmailVerification = true`.
+  2. **Given** an unverified email/password user attempts to sign in (`POST /api/v1/auth/login`), **When** credentials match, **Then** API blocks token issuance with HTTP `403 EMAIL_VERIFICATION_REQUIRED` and triggers the Email OTP screen.
+  3. **Given** the user submits a valid 6-digit code to `POST /api/v1/auth/email-otp/verify`, **When** verified within TTL and attempt limit, **Then** `User.IsEmailVerified` becomes `true`, the OTP row is marked `ConsumedAt = now`, and API returns JWT + refresh tokens.
+  4. **Given** an invalid, expired, or >5-attempt OTP, **When** submitted, **Then** API returns HTTP `400 OTP_INVALID_OR_EXPIRED`; **When** `POST /api/v1/auth/email-otp/resend` is called before the 60-second cooldown or over rate limit, **Then** API returns HTTP `429 OTP_RATE_LIMITED`.
+  5. **Given** a user signs in via Google or Apple (`STORY-031`), **When** provider email is verified, **Then** `IsEmailVerified = true` is set automatically and Email OTP is skipped.
+- **Technical Tasks:**
+  - [ ] DB: Migration adding `users.is_email_verified` (`boolean NOT NULL DEFAULT false`) and `public.otp_codes` table (shared by Email & WhatsApp channels)
+  - [ ] API: `OtpCode` entity + `EmailOtpService` (AR/EN HTML OTP email via `IEmailSender`) + `VerifyEmailOtpHandler` + `ResendEmailOtpHandler` + `LoginHandler` guard + xUnit tests
+  - [ ] Web & Mobile: 6-digit Email OTP verification screen/modal with 60s resend countdown and full EN/AR RTL parity
 
 ---
 
