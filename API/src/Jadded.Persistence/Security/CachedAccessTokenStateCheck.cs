@@ -24,30 +24,29 @@ internal sealed class CachedAccessTokenStateCheck(
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDBContext>();
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        var userActive = await db.Users
-            .AsNoTracking()
-            .AnyAsync(u => u.Id == userId && u.IsActive && !u.IsBanned, ct);
-
-        if (!userActive)
-        {
-            cache.Set(key, false, CacheTtl);
-            return false;
-        }
-
-        if (sessionId.HasValue)
-        {
-            var sessionValid = await db.RefreshTokens
+        var isActive = sessionId.HasValue
+            ? await db.Users
                 .AsNoTracking()
-                .AnyAsync(t => t.Id == sessionId.Value && t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now, ct);
+                .Where(u => u.Id == userId && u.IsActive && !u.IsBanned)
+                .AnyAsync(
+                    u => db.RefreshTokens.Any(
+                        t => t.Id == sessionId.Value
+                             && t.UserId == u.Id
+                             && t.RevokedAt == null
+                             && t.ExpiresAt > now),
+                    ct)
+            : await db.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Id == userId && u.IsActive && !u.IsBanned, ct);
 
-            if (!sessionValid)
+        cache.Set(
+            key,
+            isActive,
+            new MemoryCacheEntryOptions
             {
-                cache.Set(key, false, CacheTtl);
-                return false;
-            }
-        }
-
-        cache.Set(key, true, CacheTtl);
-        return true;
+                AbsoluteExpirationRelativeToNow = CacheTtl,
+                Size = 1,
+            });
+        return isActive;
     }
 }
