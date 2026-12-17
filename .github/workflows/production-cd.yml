@@ -1,7 +1,7 @@
 # Production CI/CD Pipeline (Google Cloud Run)
 # Stage 1 (parallel): 3 test suites (Backend API, Frontend Web, Mobile)
-# Stage 2: Deploy Backend API (.NET 10) -> Cloud Run
-# Stage 3: Deploy Frontend Web (Next.js) -> Cloud Run (after Backend succeeds)
+# Stage 2: Deploy Backend API (.NET 10) -> Cloud Run (gated by GitHub `production` environment approval)
+# Stage 3: Deploy Frontend Web (Next.js) -> Cloud Run (after Backend succeeds, gated by GitHub `production` environment approval)
 
 name: Production CI/CD (Test → Deploy API → Deploy Web)
 
@@ -20,8 +20,8 @@ permissions:
   id-token: write
 
 jobs:
-  test-api:
-    name: 1. Test Backend (API)
+  api:
+    name: API (.NET 10 Build & Test)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,8 +41,8 @@ jobs:
       - name: Run API tests
         run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
 
-  test-web:
-    name: 2. Test Frontend (Web)
+  web:
+    name: Web (Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -81,11 +81,11 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
         run: pnpm build
 
-  test-mobile:
-    name: 3. Test Mobile
+  mobile:
+    name: Mobile (Typecheck & Jest)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -111,8 +111,9 @@ jobs:
         run: npm test
 
   deploy-api:
-    name: 4. Deploy Backend (API)
-    needs: [test-api, test-web, test-mobile]
+    name: Deploy Backend (API)
+    needs: [api, web, mobile]
+    environment: production
     if: success() && github.ref == 'refs/heads/Production'
     runs-on: ubuntu-latest
     outputs:
@@ -162,7 +163,13 @@ jobs:
             --source . \
             --region="${GCP_REGION}" \
             --allow-unauthenticated \
-            --set-env-vars="ASPNETCORE_ENVIRONMENT=Production,Deployment__Environment=production,Jobs__Enabled=false" \
+            --min-instances=0 \
+            --max-instances=2 \
+            --cpu=1 \
+            --memory=512Mi \
+            --no-cpu-boost \
+            --concurrency=80 \
+            --set-env-vars="ASPNETCORE_ENVIRONMENT=Production,Deployment__Environment=production,Jobs__Enabled=false,Migrations__Enabled=true" \
             --set-secrets="${API_SECRETS}" \
             --labels=managed-by=antigravity \
             --quiet
@@ -176,8 +183,9 @@ jobs:
           echo "Deployed Backend API URL: ${API_SERVICE_URL}"
 
   deploy-web:
-    name: 5. Deploy Frontend (Web)
+    name: Deploy Frontend (Web)
     needs: [deploy-api]
+    environment: production
     if: success() && github.ref == 'refs/heads/Production'
     runs-on: ubuntu-latest
     steps:
@@ -223,7 +231,7 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
         run: pnpm build
 
       - name: Prepare Cloud Run standalone bundle
@@ -250,9 +258,9 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
-          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'radiboilerplate-web' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'storefront-frontend' }}
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'RadiBoilerplate' }}
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
         run: |
@@ -274,6 +282,9 @@ jobs:
             --run-upload \
             --region="${GCP_REGION}" \
             --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=2 \
+            --no-cpu-boost \
             --set-env-vars="${ENV_VARS}" \
             --labels=managed-by=antigravity \
             --quiet

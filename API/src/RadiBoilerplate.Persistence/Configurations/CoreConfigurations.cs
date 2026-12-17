@@ -241,3 +241,29 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<RadiBoiler
         builder.HasIndex(x => x.Sku).IsUnique().HasFilter("is_deleted = false");
     }
 }
+
+internal sealed class AppSettingRecordConfiguration : IEntityTypeConfiguration<RadiBoilerplate.Domain.Settings.AppSettingRecord>
+{
+    public void Configure(EntityTypeBuilder<RadiBoilerplate.Domain.Settings.AppSettingRecord> builder)
+    {
+        builder.ToTable("app_settings", "public");
+        builder.HasKey(x => x.Key);
+        builder.Property(x => x.Key).HasColumnName("key").HasMaxLength(120);
+        builder.Property(x => x.ValueJson).HasColumnName("value_json").HasColumnType("jsonb");
+        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+    }
+}
+
+internal sealed class JobHealthRecordConfiguration : IEntityTypeConfiguration<RadiBoilerplate.Domain.Logging.JobHealthRecord>
+{
+    public void Configure(EntityTypeBuilder<RadiBoilerplate.Domain.Logging.JobHealthRecord> builder)
+    {
+        builder.ToTable("job_health_logs", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.Source).HasColumnName("source").HasMaxLength(120);
+        builder.Property(x => x.IsHealthy).HasColumnName("is_healthy");
+        builder.Property(x => x.Detail).HasColumnName("detail").HasMaxLength(512);
+        builder.Property(x => x.RecordedAt).HasColumnName("recorded_at");
+    }
+}

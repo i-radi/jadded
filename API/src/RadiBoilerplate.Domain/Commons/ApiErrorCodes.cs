@@ -14,6 +14,7 @@ public static class ApiErrorCodes
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string UnprocessableEntity = "UNPROCESSABLE_ENTITY";
     public const string TooManyRequests = "TOO_MANY_REQUESTS";
+    public const string RateLimited = "RATE_LIMITED";
     public const string InternalError = "INTERNAL_ERROR";
 
     public const string IdempotencyKeyRequired = "IDEMPOTENCY_KEY_REQUIRED";
@@ -29,6 +30,11 @@ public static class ApiErrorCodes
     public const string EmailAlreadyExists = "EMAIL_ALREADY_EXISTS";
     public const string InvalidRefreshToken = "INVALID_REFRESH_TOKEN";
     public const string AccountInactive = "ACCOUNT_INACTIVE";
+
+    public const string ExternalProviderError = "EXTERNAL_PROVIDER_ERROR";
+    public const string PaymentFailed = "PAYMENT_FAILED";
+    public const string PaymentOutcomeUnknown = "PAYMENT_OUTCOME_UNKNOWN";
+    public const string InvalidFile = "INVALID_FILE";
 
     public const string ItemNotFound = "ITEM_NOT_FOUND";
     public const string ItemDuplicateCode = "ITEM_DUPLICATE_CODE";

@@ -62,7 +62,7 @@ public sealed class RegisterHandler(
             FullName = request.FullName.Trim(),
             Email = normalizedEmail,
             PasswordHash = passwordHasher.HashPassword(request.Password),
-            Role = UserRoles.Customer,
+            Role = UserRoles.User,
             IsActive = true,
             CreatedAt = now,
             UpdatedAt = now,

@@ -1,23 +1,42 @@
 using System.Security.Cryptography;
+using RadiBoilerplate.Application.Common;
 using RadiBoilerplate.Application.Common.Interfaces;
 
 namespace RadiBoilerplate.Infrastructure.Security;
 
-internal sealed class PasswordHasherService : IPasswordHasherService
+internal sealed class PasswordHasherService : IPasswordHasherExtended
 {
-    private const int SaltSize = 16;
-    private const int KeySize = 32;
-    private const int Iterations = 100_000;
-    private static readonly HashAlgorithmName Algorithm = HashAlgorithmName.SHA256;
+    private const int WorkFactor = 12;
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("not-a-real-password", WorkFactor);
 
-    public string HashPassword(string password)
-    {
-        var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, Algorithm, KeySize);
-        return $"{Iterations}.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
-    }
+    public string HashPassword(string password) =>
+        BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
 
     public bool VerifyPassword(string password, string storedHash)
+    {
+        if (string.IsNullOrWhiteSpace(storedHash))
+        {
+            return false;
+        }
+
+        if (storedHash.StartsWith("$2", StringComparison.Ordinal))
+        {
+            try
+            {
+                return BCrypt.Net.BCrypt.Verify(password, storedHash);
+            }
+            catch (BCrypt.Net.SaltParseException)
+            {
+                return false;
+            }
+        }
+
+        return VerifyLegacyPbkdf2(password, storedHash);
+    }
+
+    public void SpendTime() => BCrypt.Net.BCrypt.Verify("x", DummyHash);
+
+    private static bool VerifyLegacyPbkdf2(string password, string storedHash)
     {
         var parts = storedHash.Split('.', 3);
         if (parts.Length != 3 || !int.TryParse(parts[0], out var iterations) || iterations <= 0)
@@ -29,7 +48,7 @@ internal sealed class PasswordHasherService : IPasswordHasherService
         {
             var salt = Convert.FromBase64String(parts[1]);
             var expectedHash = Convert.FromBase64String(parts[2]);
-            var actualHash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, Algorithm, expectedHash.Length);
+            var actualHash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, expectedHash.Length);
             return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
         }
         catch (FormatException)

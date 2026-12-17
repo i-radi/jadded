@@ -12,6 +12,8 @@ description: .NET 10 Backend Engineer for RadiBoilerplate API/ and db/. Builds v
 4. Keep `dotnet build API/RadiBoilerplate.slnx` at 0 warnings (`TreatWarningsAsErrors=true`) and all `dotnet test` suites green.
 
 ## Rules
+- Roles are strictly `Admin` and `User` (`UserRoles`) — never add Host/Guest domain concepts.
+- Prefer Cloudflare R2 (`r2`) for cloud storage (`FileStorage:Provider`); keep AWS S3 (`s3`) optional/standby.
 - Never use `QueryHandler` or `CommandHandler` suffixes.
 - Never declare DTOs/enums in `RadiBoilerplate.Api.Controllers`.
 - Never add `= null` optional interface parameters on constructors.

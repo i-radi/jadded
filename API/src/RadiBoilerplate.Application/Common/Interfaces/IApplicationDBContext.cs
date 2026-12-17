@@ -3,6 +3,7 @@ using RadiBoilerplate.Domain.Items;
 using RadiBoilerplate.Domain.Logging;
 using RadiBoilerplate.Domain.Pipeline;
 using RadiBoilerplate.Domain.Products;
+using RadiBoilerplate.Domain.Settings;
 using RadiBoilerplate.Domain.Users;
 using RadiBoilerplate.Domain.Workflows;
 
@@ -15,7 +16,9 @@ public interface IApplicationDBContext
     DbSet<IdempotencyRecord> IdempotencyRecords { get; }
     DbSet<AuditLogRecord> AuditLogs { get; }
     DbSet<ErrorLogRecord> ErrorLogs { get; }
+    DbSet<JobHealthRecord> JobHealthLogs { get; }
     DbSet<WorkflowResourceRecord> WorkflowResources { get; }
+    DbSet<AppSettingRecord> AppSettings { get; }
     DbSet<SampleItem> SampleItems { get; }
     DbSet<User> Users { get; }
     DbSet<RefreshToken> RefreshTokens { get; }

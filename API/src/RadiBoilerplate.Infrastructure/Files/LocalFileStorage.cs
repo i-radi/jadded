@@ -1,19 +1,15 @@
 using Microsoft.Extensions.Options;
 using RadiBoilerplate.Application.Common.Interfaces;
+using RadiBoilerplate.Application.Files;
 
 namespace RadiBoilerplate.Infrastructure.Files;
 
-public sealed class FileStorageOptions
-{
-    public const string SectionName = "FileStorage";
-    public string Provider { get; set; } = "local";
-    public string LocalRoot { get; set; } = "uploads";
-    public string BucketName { get; set; } = string.Empty;
-}
-
-public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFileStorage
+public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFileStorage, IPendingUploads
 {
     private readonly string _root = Path.GetFullPath(options.Value.LocalRoot);
+    private readonly string _publicBaseUrl = options.Value.PublicBaseUrl.TrimEnd('/');
+
+    public bool IsTracking => false;
 
     public async Task<string> SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken = default)
     {
@@ -49,6 +45,15 @@ public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFi
 
         return Task.CompletedTask;
     }
+
+    public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
+
+    public string? CreatePresignedDownload(string key, TimeSpan lifetime) => GetPublicUrl(key);
+
+    public string? GetPublicUrl(string key) =>
+        string.IsNullOrWhiteSpace(_publicBaseUrl) ? null : $"{_publicBaseUrl}/{key.TrimStart('/')}";
+
+    public Task ConfirmAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
 
     private string ResolveSafePath(string key)
     {

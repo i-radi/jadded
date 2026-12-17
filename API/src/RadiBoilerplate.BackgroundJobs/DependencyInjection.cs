@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         services.AddHangfireServer();
         services.AddSingleton<BackgroundWorkQueue>();
+        services.AddSingleton<Application.Common.Interfaces.IBackgroundWorkDispatcher>(sp => sp.GetRequiredService<BackgroundWorkQueue>());
         services.AddHostedService(sp => sp.GetRequiredService<BackgroundWorkQueue>());
         services.AddHostedService<HangfireJobScheduler>();
 

@@ -1,7 +1,7 @@
 # CI Verification Pipeline (QA, Staging & Pull Requests)
 # Runs all 3 test suites (Backend API, Frontend Web, Mobile) on any change — NO deployments.
 
-name: CI (Test Backend, Frontend, Mobile)
+name: CI (API, Web, Mobile)
 
 on:
   push:
@@ -23,8 +23,8 @@ permissions:
   contents: read
 
 jobs:
-  test-api:
-    name: 1. Test Backend (API)
+  api:
+    name: API (.NET 10 Build & Test)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,8 +44,8 @@ jobs:
       - name: Run API tests
         run: dotnet test API/RadiBoilerplate.slnx --no-build -c Release
 
-  test-web:
-    name: 2. Test Frontend (Web)
+  web:
+    name: Web (Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -87,8 +87,8 @@ jobs:
           NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
         run: pnpm build
 
-  test-mobile:
-    name: 3. Test Mobile
+  mobile:
+    name: Mobile (Typecheck & Jest)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
