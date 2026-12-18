@@ -2,6 +2,7 @@ import React, { useCallback } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { GeoSelectorBar } from '@/components/geo/GeoSelectorBar'
 import { Badge, Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
 import { useKeysetPagination } from '@/hooks/useKeysetPagination'
@@ -28,6 +29,8 @@ export default function ItemsFeedScreen() {
           <Text style={s.link}>{t('account.title')}</Text>
         </TouchableOpacity>
       </View>
+
+      <GeoSelectorBar />
 
       {error ? <Text style={[s.error, rtlText(isRTL)]}>{error}</Text> : null}
 

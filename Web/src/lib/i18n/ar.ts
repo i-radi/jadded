@@ -91,6 +91,8 @@ export const ar: Record<WebTranslationKey, string> = {
   "val.banReasonMin": "سبب الحظر يجب أن يكون 5 أحرف على الأقل.",
   "val.banReasonMax": "سبب الحظر يجب ألا يتجاوز 500 حرف.",
   "val.noteMax": "الملاحظة يجب ألا تتجاوز 500 حرف.",
+  "val.waitlistContactRequired":
+    "يرجى إدخال رقم الموبايل / واتساب أو البريد الإلكتروني.",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -144,6 +146,9 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.geoGovernorateDeactivated": "تم تحويل المحافظة إلى قريباً.",
   "toast.geoDistrictActivated": "تم تفعيل المنطقة.",
   "toast.geoDistrictDeactivated": "تم تحويل المنطقة إلى قريباً.",
+  "toast.waitlistJoined": "تم تسجيلك! سنبلغك فور الافتتاح في هذه المنطقة.",
+  "toast.waitlistAlreadyJoined":
+    "أنت مسجل بالفعل في قائمة الانتظار لهذه المنطقة.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -218,4 +223,26 @@ export const ar: Record<WebTranslationKey, string> = {
   "adminGeo.retry": "إعادة المحاولة",
   "adminGeo.emptyDistricts": "لا توجد مناطق مسجلة لهذه المحافظة.",
   "adminGeo.waitlistRequests": "طلب انتظار",
+
+  "geo.locationLabel": "الموقع",
+  "geo.fullGovernorate": "كل المحافظة",
+  "geo.selectGovernorate": "المحافظة",
+  "geo.selectDistrict": "المنطقة",
+  "geo.allDistricts": "كل المناطق",
+  "geo.radiusLabel": "نطاق البحث",
+  "geo.radiusSameDistrict": "نفس المنطقة (0 كم)",
+  "geo.radius10km": "10 كم",
+  "geo.radius25km": "25 كم",
+  "geo.radiusFullGov": "كل المحافظة",
+  "geo.comingSoonBadge": "قريباً",
+  "geo.waitlistTitle": "قريباً في {area}",
+  "geo.waitlistSubtitle":
+    "نتوسع في جميع محافظات مصر قريباً. اترك رقم واتساب أو بريدك وسنكون أول من يبلغك عند الافتتاح.",
+  "geo.waitlistPhoneLabel": "رقم الموبايل / واتساب (أساسي)",
+  "geo.waitlistPhonePlaceholder": "01012345678",
+  "geo.waitlistEmailLabel": "البريد الإلكتروني (اختياري)",
+  "geo.waitlistEmailPlaceholder": "name@example.com",
+  "geo.waitlistSubmitBtn": "بلّغني لما نفتح",
+  "geo.waitlistSubmitting": "جارٍ التسجيل...",
+  "geo.browseAlexandriaBtn": "تصفح إعلانات الإسكندرية الآن",
 };

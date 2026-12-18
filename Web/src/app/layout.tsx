@@ -7,6 +7,7 @@ import { SiteHeaderBrand } from "@/components/shared/site-header-brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { brandConfig } from "@/config/brand";
 import { AuthNavActions } from "@/features/auth";
+import { GeoLocationSelector } from "@/features/geo";
 import { Providers } from "@/app/providers";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default function RootLayout({
               </div>
 
               <div className="flex items-center gap-2">
+                <GeoLocationSelector />
                 <ThemeToggle />
                 <DirectionToggle />
                 <AuthNavActions />

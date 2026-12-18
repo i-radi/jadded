@@ -89,6 +89,8 @@ export const en = {
   "val.banReasonMin": "Ban reason must be at least 5 characters.",
   "val.banReasonMax": "Ban reason must be at most 500 characters.",
   "val.noteMax": "Note must be at most 500 characters.",
+  "val.waitlistContactRequired":
+    "Please enter your mobile/WhatsApp number or email address.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -143,6 +145,9 @@ export const en = {
   "toast.geoGovernorateDeactivated": "Governorate set to Coming Soon.",
   "toast.geoDistrictActivated": "District activated.",
   "toast.geoDistrictDeactivated": "District set to Coming Soon.",
+  "toast.waitlistJoined": "You're on the list! We'll notify you as soon as we launch there.",
+  "toast.waitlistAlreadyJoined":
+    "You're already registered on the waitlist for this area.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -219,6 +224,28 @@ export const en = {
   "adminGeo.retry": "Retry",
   "adminGeo.emptyDistricts": "No districts found for this governorate.",
   "adminGeo.waitlistRequests": "waitlist",
+
+  "geo.locationLabel": "Location",
+  "geo.fullGovernorate": "Full Governorate",
+  "geo.selectGovernorate": "Governorate",
+  "geo.selectDistrict": "District",
+  "geo.allDistricts": "All Districts",
+  "geo.radiusLabel": "Search Radius",
+  "geo.radiusSameDistrict": "Same District (0 km)",
+  "geo.radius10km": "10 km",
+  "geo.radius25km": "25 km",
+  "geo.radiusFullGov": "Full Governorate",
+  "geo.comingSoonBadge": "Coming Soon",
+  "geo.waitlistTitle": "Coming Soon to {area}",
+  "geo.waitlistSubtitle":
+    "We are expanding across Egypt soon. Leave your WhatsApp or email and we will notify you first when we launch here.",
+  "geo.waitlistPhoneLabel": "Mobile / WhatsApp (primary)",
+  "geo.waitlistPhonePlaceholder": "01012345678",
+  "geo.waitlistEmailLabel": "Email (optional)",
+  "geo.waitlistEmailPlaceholder": "name@example.com",
+  "geo.waitlistSubmitBtn": "Notify Me",
+  "geo.waitlistSubmitting": "Submitting...",
+  "geo.browseAlexandriaBtn": "Browse Alexandria Listings",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

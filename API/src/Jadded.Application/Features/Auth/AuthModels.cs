@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Users;
 
@@ -43,31 +42,6 @@ public sealed record SocialAuthResponse(
     AuthUserDto User,
     bool RequiresProfileCompletion,
     bool IsNewUser);
-
-internal static partial class EgyptianPhoneHelper
-{
-    [GeneratedRegex(@"^(\+20|0)?1[0125]\d{8}$", RegexOptions.CultureInvariant)]
-    private static partial Regex EgyptianMobileRegex();
-
-    public static bool IsValid(string? phone) =>
-        !string.IsNullOrWhiteSpace(phone) && EgyptianMobileRegex().IsMatch(phone.Trim());
-
-    public static string Normalize(string phone)
-    {
-        var trimmed = phone.Trim();
-        if (trimmed.StartsWith("+20", StringComparison.Ordinal))
-        {
-            return trimmed;
-        }
-
-        if (trimmed.StartsWith('0'))
-        {
-            return string.Concat("+20", trimmed.AsSpan(1));
-        }
-
-        return string.Concat("+20", trimmed);
-    }
-}
 
 internal static class AuthMapper
 {
