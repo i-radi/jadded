@@ -65,6 +65,13 @@ export const en = {
   "auth.resendingCode": "Sending...",
   "auth.resendCountdown": "Resend code in {seconds}s",
   "auth.backToLogin": "Back to sign in",
+  "auth.orDivider": "Or",
+  "auth.completeProfileTitle": "Complete your profile",
+  "auth.completeProfileSubtitle":
+    "Add your Egyptian mobile number and account type so buyers and sellers can reach you.",
+  "auth.completeProfileBtn": "Save and continue",
+  "auth.savingProfile": "Saving profile...",
+  "auth.skipForNow": "Skip for now",
 
   "val.emailInvalid": "Please enter a valid email address.",
   "val.passwordMin6": "Password must be at least 6 characters.",
@@ -96,6 +103,16 @@ export const en = {
     "Too many verification requests. Please wait {seconds} seconds before trying again.",
   "err.otpRateLimitedGeneric":
     "Too many verification requests. Please wait a moment before trying again.",
+  "err.oauthTokenInvalid":
+    "Google sign-in could not be verified. Please try again.",
+  "err.oauthUnconfigured":
+    "Google sign-in is currently unavailable. Please sign in with email and password.",
+  "err.oauthEmailUnverified":
+    "Your Google account email is not verified. Please verify it with Google first.",
+  "err.socialAdminNotAllowed":
+    "Admin accounts must sign in using email and password.",
+  "err.profilePhoneRequired":
+    "Please enter a valid Egyptian mobile number to complete your profile.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -104,6 +121,7 @@ export const en = {
   "toast.verificationCodeSent": "Verification code sent to your email.",
   "toast.emailVerified": "Email verified successfully! Welcome to Jadded.",
   "toast.emailVerificationRequired": "Please verify your email to continue.",
+  "toast.profileCompleted": "Profile updated successfully!",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",

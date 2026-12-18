@@ -25,6 +25,7 @@ export const env = createEnv({
     API_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
     AUTH_LOGIN_PATH: z.string().min(1).default("/auth/login"),
     AUTH_REGISTER_PATH: z.string().min(1).default("/auth/register"),
+    AUTH_OAUTH_GOOGLE_PATH: z.string().min(1).default("/auth/oauth/google"),
     AUTH_EMAIL_OTP_VERIFY_PATH: z
       .string()
       .min(1)
@@ -51,6 +52,7 @@ export const env = createEnv({
       .enum(["development", "qa", "sit", "staging", "uat", "production"])
       .default("development"),
     NEXT_PUBLIC_DEMO_MODE: booleanString,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   },
 
   /**
@@ -61,6 +63,7 @@ export const env = createEnv({
     API_TIMEOUT_MS: process.env.API_TIMEOUT_MS,
     AUTH_LOGIN_PATH: process.env.AUTH_LOGIN_PATH,
     AUTH_REGISTER_PATH: process.env.AUTH_REGISTER_PATH,
+    AUTH_OAUTH_GOOGLE_PATH: process.env.AUTH_OAUTH_GOOGLE_PATH,
     AUTH_EMAIL_OTP_VERIFY_PATH: process.env.AUTH_EMAIL_OTP_VERIFY_PATH,
     AUTH_EMAIL_OTP_RESEND_PATH: process.env.AUTH_EMAIL_OTP_RESEND_PATH,
     AUTH_LOGOUT_PATH: process.env.AUTH_LOGOUT_PATH,
@@ -71,6 +74,8 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_DEMO_MODE: process.env.NEXT_PUBLIC_DEMO_MODE,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID:
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || undefined,
   },
 
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

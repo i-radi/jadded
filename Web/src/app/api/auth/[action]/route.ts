@@ -6,10 +6,12 @@ import {
   getRefreshToken,
   getSessionUser,
   setAuthCookies,
+  setSessionUserCookie,
 } from "@/lib/auth/session";
 import type {
   AuthTokenResponse,
   AuthUser,
+  GoogleOAuthResponse,
   RegisterResponse,
   ResendEmailOtpResponse,
 } from "@/types/common";
@@ -17,6 +19,7 @@ import type {
 type AuthAction =
   | "login"
   | "register"
+  | "oauth-google"
   | "email-otp-verify"
   | "email-otp-resend"
   | "logout"
@@ -149,11 +152,26 @@ export async function GET(
       const refreshedUser = await tryRefreshForMe();
       return NextResponse.json({ user: refreshedUser }, { status: 200 });
     }
+    if (upstream.status === 403) {
+      const errPayload = (await upstream.json().catch(() => ({}))) as {
+        error?: { code?: string };
+      };
+      if (errPayload?.error?.code === "USER_BANNED") {
+        await clearAuthCookies();
+      }
+      return NextResponse.json(
+        { user: null },
+        { status: 200, headers: requestIdHeaders(upstream) }
+      );
+    }
     if (!upstream.ok) {
       return NextResponse.json({ user: null }, { status: 200 });
     }
     const raw = await upstream.json();
     const user = unwrapEnvelope<AuthUser>(raw);
+    if (user) {
+      await setSessionUserCookie(user);
+    }
     return NextResponse.json({ user }, { status: 200, headers: requestIdHeaders(upstream) });
   } catch {
     return NextResponse.json({ user: null }, { status: 200 });
@@ -353,6 +371,108 @@ export async function POST(
         { user: tokens.user ?? null },
         { status: 200, headers: requestIdHeaders(upstream) }
       );
+    } catch {
+      return NextResponse.json(
+        {
+          title: "Backend unreachable",
+          detail:
+            "Could not connect to the ASP.NET Core API. Verify API_BASE_URL in .env.local or enable NEXT_PUBLIC_DEMO_MODE=true.",
+          status: 503,
+          traceId: crypto.randomUUID(),
+        },
+        { status: 503 }
+      );
+    }
+  }
+
+  if (action === "oauth-google") {
+    const body = (await request.json().catch(() => ({}))) as {
+      idToken?: unknown;
+    };
+    const idToken =
+      typeof body.idToken === "string" ? body.idToken.trim() : "";
+
+    if (!idToken) {
+      return NextResponse.json(
+        {
+          success: false,
+          requestId: crypto.randomUUID(),
+          error: {
+            code: "OAUTH_TOKEN_INVALID",
+            message: "Google ID token is required.",
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const demoUser: AuthUser = {
+        id: crypto.randomUUID(),
+        fullName: "Google Demo User",
+        email: "google.demo@jadded.eg",
+        role: "User",
+        roles: ["User"],
+        phoneNumber: null,
+        isPhoneVerified: false,
+        isEmailVerified: true,
+        requiresProfileCompletion: true,
+        accountType: "Individual",
+        showroomName: null,
+        isVerifiedMerchant: false,
+      };
+
+      await setAuthCookies({
+        accessToken: `demo-jwt-${crypto.randomUUID()}`,
+        refreshToken: `demo-refresh-${crypto.randomUUID()}`,
+        user: demoUser,
+      });
+
+      const demoResponse: GoogleOAuthResponse = {
+        user: demoUser,
+        requiresProfileCompletion: true,
+        isNewUser: true,
+      };
+      return NextResponse.json(demoResponse, { status: 200 });
+    }
+
+    try {
+      const upstream = await forwardToBackend(env.AUTH_OAUTH_GOOGLE_PATH, {
+        method: "POST",
+        body: JSON.stringify({ idToken }),
+      });
+      const payload = await upstream.json().catch(() => ({}));
+
+      if (!upstream.ok) {
+        return NextResponse.json(payload, {
+          status: upstream.status,
+          headers: requestIdHeaders(upstream),
+        });
+      }
+
+      const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
+      if (tokens.accessToken) {
+        await setAuthCookies({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          user: tokens.user,
+          accessTokenMaxAge: tokens.expiresIn,
+        });
+      }
+
+      const responseBody: GoogleOAuthResponse = {
+        user: tokens.user ?? null,
+        requiresProfileCompletion: Boolean(
+          tokens.requiresProfileCompletion ??
+            tokens.user?.requiresProfileCompletion
+        ),
+        isNewUser: Boolean(tokens.isNewUser),
+      };
+
+      return NextResponse.json(responseBody, {
+        status: 200,
+        headers: requestIdHeaders(upstream),
+      });
     } catch {
       return NextResponse.json(
         {

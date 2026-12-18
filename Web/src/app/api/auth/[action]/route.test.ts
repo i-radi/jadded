@@ -27,6 +27,7 @@ vi.mock("@/config/env", () => ({
     API_TIMEOUT_MS: 20_000,
     AUTH_LOGIN_PATH: "/auth/login",
     AUTH_REGISTER_PATH: "/auth/register",
+    AUTH_OAUTH_GOOGLE_PATH: "/auth/oauth/google",
     AUTH_EMAIL_OTP_VERIFY_PATH: "/auth/email-otp/verify",
     AUTH_EMAIL_OTP_RESEND_PATH: "/auth/email-otp/resend",
     AUTH_LOGOUT_PATH: "/auth/logout",
@@ -37,6 +38,7 @@ vi.mock("@/config/env", () => ({
     NEXT_PUBLIC_APP_NAME: "Jadded",
     NEXT_PUBLIC_APP_ENV: "development",
     NEXT_PUBLIC_DEMO_MODE: false,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: undefined,
   },
 }));
 
@@ -245,6 +247,118 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
         body: JSON.stringify({ email: "buyer@jadded.eg" }),
       })
     );
+  });
+
+  it("POST /api/auth/oauth-google forwards idToken, sets cookies on 200, and returns profile completion flags", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            accessToken: "jwt-google-1",
+            refreshToken: "ref-google-1",
+            expiresIn: 3600,
+            requiresProfileCompletion: true,
+            isNewUser: true,
+            user: {
+              id: "g-1",
+              fullName: "Google Buyer",
+              email: "google@jadded.eg",
+              role: "User",
+              roles: ["User"],
+              isEmailVerified: true,
+              requiresProfileCompletion: true,
+            },
+          },
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Request-Id": "req-google-1",
+          },
+        }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("http://localhost:3000/api/auth/oauth-google", {
+      method: "POST",
+      body: JSON.stringify({ idToken: "google-id-token-123" }),
+    });
+
+    const res = await POST(req, {
+      params: Promise.resolve({ action: "oauth-google" }),
+    });
+    const json = (await res.json()) as {
+      user: { email: string };
+      requiresProfileCompletion: boolean;
+      isNewUser: boolean;
+    };
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Request-Id")).toBe("req-google-1");
+    expect(json.user.email).toBe("google@jadded.eg");
+    expect(json.requiresProfileCompletion).toBe(true);
+    expect(json.isNewUser).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5000/api/auth/oauth/google",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ idToken: "google-id-token-123" }),
+      })
+    );
+    expect(mockCookieMap.get("app_access_token")).toBe("jwt-google-1");
+    expect(mockCookieMap.get("app_refresh_token")).toBe("ref-google-1");
+  });
+
+  it("GET /api/auth/me syncs session cookie and clears cookies on 403 USER_BANNED", async () => {
+    mockCookieMap.set("app_access_token", "valid-jwt");
+    mockCookieMap.set("app_refresh_token", "valid-refresh");
+
+    const okFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            id: "u-1",
+            fullName: "Updated Name",
+            email: "u@jadded.eg",
+            roles: ["User"],
+            requiresProfileCompletion: false,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", okFetch);
+
+    const okRes = await GET(new NextRequest("http://localhost:3000/api/auth/me"), {
+      params: Promise.resolve({ action: "me" }),
+    });
+    expect(okRes.status).toBe(200);
+    expect(mockCookieMap.get("app_session_user")).toContain("Updated Name");
+
+    const bannedFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: "USER_BANNED", message: "Account banned." },
+        }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", bannedFetch);
+
+    const bannedRes = await GET(
+      new NextRequest("http://localhost:3000/api/auth/me"),
+      { params: Promise.resolve({ action: "me" }) }
+    );
+    const bannedJson = (await bannedRes.json()) as { user: null };
+    expect(bannedRes.status).toBe(200);
+    expect(bannedJson.user).toBeNull();
+    expect(mockCookieMap.get("app_access_token")).toBeUndefined();
+    expect(mockCookieMap.get("app_session_user")).toBeUndefined();
   });
 
   it("POST /api/auth/login authenticates Admin and persists Admin role cookie", async () => {

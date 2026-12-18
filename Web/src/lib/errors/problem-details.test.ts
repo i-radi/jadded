@@ -131,4 +131,31 @@ describe("RFC 7807 ProblemDetails parser", () => {
       "Rate limited"
     );
   });
+
+  it("localizes Google OAuth and profile completion error codes in EN and AR", () => {
+    const codes = [
+      "OAUTH_TOKEN_INVALID",
+      "OAUTH_PROVIDER_UNCONFIGURED",
+      "OAUTH_EMAIL_UNVERIFIED",
+      "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN",
+      "USER_BANNED",
+      "PROFILE_PHONE_REQUIRED",
+    ] as const;
+
+    for (const code of codes) {
+      const err = parseProblemDetails(400, {
+        success: false,
+        requestId: `req-${code}`,
+        error: {
+          code,
+          message: `Raw English ${code}`,
+        },
+      });
+      const enMsg = getUserFriendlyErrorMessage(err, "en");
+      const arMsg = getUserFriendlyErrorMessage(err, "ar");
+      expect(enMsg).not.toContain("Raw English");
+      expect(arMsg).not.toContain("Raw English");
+      expect(arMsg.length).toBeGreaterThan(0);
+    }
+  });
 });

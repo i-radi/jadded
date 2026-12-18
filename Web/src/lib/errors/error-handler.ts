@@ -60,6 +60,24 @@ export function getUserFriendlyErrorMessage(
       }
       return t("err.otpRateLimitedGeneric");
     }
+    if (error.apiCode === "OAUTH_TOKEN_INVALID") {
+      return t("err.oauthTokenInvalid");
+    }
+    if (error.apiCode === "OAUTH_PROVIDER_UNCONFIGURED") {
+      return t("err.oauthUnconfigured");
+    }
+    if (error.apiCode === "OAUTH_EMAIL_UNVERIFIED") {
+      return t("err.oauthEmailUnverified");
+    }
+    if (error.apiCode === "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN") {
+      return t("err.socialAdminNotAllowed");
+    }
+    if (error.apiCode === "USER_BANNED") {
+      return t("err.userBanned");
+    }
+    if (error.apiCode === "PROFILE_PHONE_REQUIRED") {
+      return t("err.profilePhoneRequired");
+    }
 
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {

@@ -66,11 +66,42 @@ export function createVerifyEmailSchema(t: TranslateFn) {
   });
 }
 
+export function createCompleteProfileSchema(t: TranslateFn) {
+  return z
+    .object({
+      fullName: z
+        .string()
+        .trim()
+        .min(2, t("val.fullNameMin"))
+        .max(160, t("val.fullNameMax")),
+      phoneNumber: z
+        .string()
+        .trim()
+        .regex(EGYPTIAN_MOBILE_REGEX, t("val.phoneInvalid")),
+      accountType: z.enum(["Individual", "Merchant"]),
+      showroomName: z.string().trim().max(160).optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (
+        data.accountType === "Merchant" &&
+        (!data.showroomName || data.showroomName.trim().length < 2)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t("val.showroomRequired"),
+          path: ["showroomName"],
+        });
+      }
+    });
+}
+
 const defaultT = createTranslator("en");
 export const loginSchema = createLoginSchema(defaultT);
 export const registerSchema = createRegisterSchema(defaultT);
 export const verifyEmailSchema = createVerifyEmailSchema(defaultT);
+export const completeProfileSchema = createCompleteProfileSchema(defaultT);
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+export type CompleteProfileFormValues = z.infer<typeof completeProfileSchema>;

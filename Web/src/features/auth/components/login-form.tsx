@@ -25,6 +25,7 @@ import {
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useLogin } from "@/features/auth/hooks/use-auth";
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 import {
   createLoginSchema,
   type LoginFormValues,
@@ -92,6 +93,14 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
               <AlertDescription>{rootError}</AlertDescription>
             </Alert>
           ) : null}
+
+          <GoogleSignInButton
+            mode="login"
+            redirectTo={redirectTo}
+            onError={(message) =>
+              form.setError("root", { type: "server", message })
+            }
+          />
 
           <div className="space-y-2">
             <Label htmlFor="login-email">{t("auth.email")}</Label>

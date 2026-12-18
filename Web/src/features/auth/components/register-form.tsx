@@ -22,6 +22,7 @@ import {
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useRegister } from "@/features/auth/hooks/use-auth";
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 import {
   createRegisterSchema,
   type RegisterFormValues,
@@ -81,6 +82,13 @@ export function RegisterForm() {
               <AlertDescription>{rootError}</AlertDescription>
             </Alert>
           ) : null}
+
+          <GoogleSignInButton
+            mode="register"
+            onError={(message) =>
+              form.setError("root", { type: "server", message })
+            }
+          />
 
           <div className="space-y-2">
             <Label htmlFor="register-name">{t("auth.fullName")}</Label>

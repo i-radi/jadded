@@ -67,6 +67,13 @@ export const ar: Record<WebTranslationKey, string> = {
   "auth.resendingCode": "جارٍ الإرسال...",
   "auth.resendCountdown": "إعادة إرسال الكود خلال {seconds} ث",
   "auth.backToLogin": "العودة لتسجيل الدخول",
+  "auth.orDivider": "أو",
+  "auth.completeProfileTitle": "أكمل ملفك الشخصي",
+  "auth.completeProfileSubtitle":
+    "أضف رقم موبايلك المصري ونوع الحساب حتى يتمكن المشترون والبائعون من التواصل معك.",
+  "auth.completeProfileBtn": "حفظ ومتابعة",
+  "auth.savingProfile": "جارٍ حفظ البيانات...",
+  "auth.skipForNow": "تخطي الآن",
 
   "val.emailInvalid": "يرجى إدخال بريد إلكتروني صحيح.",
   "val.passwordMin6": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
@@ -98,6 +105,16 @@ export const ar: Record<WebTranslationKey, string> = {
     "تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار {seconds} ثانية قبل المحاولة مرة أخرى.",
   "err.otpRateLimitedGeneric":
     "تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار قليلاً قبل المحاولة مرة أخرى.",
+  "err.oauthTokenInvalid":
+    "تعذر التحقق من تسجيل الدخول عبر جوجل. يرجى المحاولة مرة أخرى.",
+  "err.oauthUnconfigured":
+    "تسجيل الدخول عبر جوجل غير متاح حالياً. يرجى تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.",
+  "err.oauthEmailUnverified":
+    "بريدك الإلكتروني في جوجل غير موثّق. يرجى توثيقه في حساب جوجل أولاً.",
+  "err.socialAdminNotAllowed":
+    "يجب على حسابات الإدارة تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.",
+  "err.profilePhoneRequired":
+    "يرجى إدخال رقم موبايل مصري صحيح لإكمال ملفك الشخصي.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -106,6 +123,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.verificationCodeSent": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
   "toast.emailVerified": "تم تأكيد بريدك الإلكتروني بنجاح! مرحباً بك في جَدِّد.",
   "toast.emailVerificationRequired": "يرجى تأكيد بريدك الإلكتروني للمتابعة.",
+  "toast.profileCompleted": "تم تحديث ملفك الشخصي بنجاح!",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",

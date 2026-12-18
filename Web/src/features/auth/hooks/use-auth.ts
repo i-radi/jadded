@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import type {
+  CompleteProfileFormValues,
   LoginFormValues,
   RegisterFormValues,
   VerifyEmailFormValues,
@@ -34,6 +35,51 @@ export function useLogin(redirectTo = "/") {
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
       toast.success(t("toast.welcomeBack"));
+      router.push(redirectTo);
+      router.refresh();
+    },
+  });
+}
+
+export function useGoogleLogin(redirectTo = "/") {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (idToken: string) => authApi.googleLogin(idToken),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (data) => {
+      queryClient.setQueryData(authKeys.me(), data.user);
+      if (data.requiresProfileCompletion) {
+        const params = new URLSearchParams();
+        if (redirectTo && redirectTo !== "/") {
+          params.set("redirect", redirectTo);
+        }
+        const qs = params.toString();
+        router.push(qs ? `/complete-profile?${qs}` : "/complete-profile");
+        router.refresh();
+        return;
+      }
+      toast.success(t("toast.welcomeBack"));
+      router.push(redirectTo);
+      router.refresh();
+    },
+  });
+}
+
+export function useUpdateProfile(redirectTo = "/") {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (values: CompleteProfileFormValues) =>
+      authApi.updateProfile(values),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+      toast.success(t("toast.profileCompleted"));
       router.push(redirectTo);
       router.refresh();
     },

@@ -41,6 +41,14 @@ export interface AuthTokenResponse {
   expiresAt?: number;
   expiresIn?: number;
   user?: AuthUser;
+  requiresProfileCompletion?: boolean;
+  isNewUser?: boolean;
+}
+
+export interface GoogleOAuthResponse {
+  user: AuthUser | null;
+  requiresProfileCompletion: boolean;
+  isNewUser: boolean;
 }
 
 export interface RegisterResponse {
