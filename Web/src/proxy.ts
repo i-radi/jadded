@@ -2,7 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const ACCESS_TOKEN_COOKIE = "app_access_token";
 const SESSION_USER_COOKIE = "app_session_user";
-const PROTECTED_PREFIXES = ["/account", "/dashboard", "/admin"];
+const PROTECTED_PREFIXES = [
+  "/account",
+  "/dashboard",
+  "/admin",
+  "/complete-profile",
+];
 const AUTH_PAGES = ["/login", "/register"];
 
 function isAdminCookie(rawUser?: string): boolean {

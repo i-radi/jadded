@@ -45,6 +45,49 @@ export function getUserFriendlyErrorMessage(
   const t = createTranslator(activeLang);
 
   if (isAppError(error)) {
+    if (error.apiCode === "EMAIL_VERIFICATION_REQUIRED") {
+      return t("err.emailVerificationRequired");
+    }
+    if (error.apiCode === "OTP_INVALID_OR_EXPIRED") {
+      return t("err.otpInvalidOrExpired");
+    }
+    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
+      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
+        return t("err.otpRateLimited").replace(
+          "{seconds}",
+          String(error.retryAfterSeconds)
+        );
+      }
+      return t("err.otpRateLimitedGeneric");
+    }
+    if (error.apiCode === "OAUTH_TOKEN_INVALID") {
+      return t("err.oauthTokenInvalid");
+    }
+    if (error.apiCode === "OAUTH_PROVIDER_UNCONFIGURED") {
+      return t("err.oauthUnconfigured");
+    }
+    if (error.apiCode === "OAUTH_EMAIL_UNVERIFIED") {
+      return t("err.oauthEmailUnverified");
+    }
+    if (error.apiCode === "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN") {
+      return t("err.socialAdminNotAllowed");
+    }
+    if (error.apiCode === "USER_BANNED") {
+      return t("err.userBanned");
+    }
+    if (error.apiCode === "PROFILE_PHONE_REQUIRED") {
+      return t("err.profilePhoneRequired");
+    }
+    if (error.apiCode === "CANNOT_BAN_ADMIN") {
+      return t("err.cannotBanAdmin");
+    }
+    if (error.apiCode === "SELF_ROLE_CHANGE_NOT_ALLOWED") {
+      return t("err.selfRoleChangeNotAllowed");
+    }
+    if (error.apiCode === "LAST_ADMIN_PROTECTED") {
+      return t("err.lastAdminProtected");
+    }
+
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {
       return t("err.invalidCredentials");

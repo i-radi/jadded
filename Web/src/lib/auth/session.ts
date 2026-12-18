@@ -42,6 +42,14 @@ export async function setAuthCookies(params: {
   }
 }
 
+export async function setSessionUserCookie(user: AuthUser) {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_USER_COOKIE, JSON.stringify(user), {
+    ...BASE_COOKIE_OPTIONS,
+    maxAge: 60 * 60 * 24 * 14,
+  });
+}
+
 export async function clearAuthCookies() {
   const cookieStore = await cookies();
   cookieStore.delete(ACCESS_TOKEN_COOKIE);

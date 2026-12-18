@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Auth;
 
 namespace Jadded.Application;
 
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
         services.AddScoped<IdempotencyCompletion>();
         services.AddScoped<IPostCommitActions, PostCommitActions>();
+        services.AddScoped<EmailOtpService>();
+        services.AddScoped<SocialLoginService>();
 
         return services;
     }

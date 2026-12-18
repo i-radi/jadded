@@ -22,6 +22,8 @@ public interface IApplicationDBContext
     DbSet<SampleItem> SampleItems { get; }
     DbSet<User> Users { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<OtpCode> OtpCodes { get; }
+    DbSet<UserExternalLogin> UserExternalLogins { get; }
     DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

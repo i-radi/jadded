@@ -41,6 +41,15 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   return response.text().catch(() => undefined);
 }
 
+function parseRetryAfterSeconds(headerValue: string | null): number | undefined {
+  if (!headerValue) return undefined;
+  const parsed = Number(headerValue.trim());
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.ceil(parsed);
+  }
+  return undefined;
+}
+
 export function createHttpClient(baseUrl: string) {
   async function request<TResponse>(
     method: string,
@@ -82,7 +91,12 @@ export function createHttpClient(baseUrl: string) {
       const payload = await parseResponseBody(response);
 
       if (!response.ok) {
-        throw parseProblemDetails(response.status, payload);
+        const retryAfterSeconds = parseRetryAfterSeconds(
+          response.headers.get("retry-after")
+        );
+        throw parseProblemDetails(response.status, payload, undefined, {
+          retryAfterSeconds,
+        });
       }
 
       if (

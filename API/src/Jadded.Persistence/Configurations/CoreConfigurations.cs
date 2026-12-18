@@ -136,6 +136,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.IsActive).HasColumnName("is_active");
         builder.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
         builder.Property(x => x.IsPhoneVerified).HasColumnName("is_phone_verified");
+        builder.Property(x => x.IsEmailVerified).HasColumnName("is_email_verified");
         builder.Property(x => x.AccountType).HasColumnName("account_type").HasMaxLength(32);
         builder.Property(x => x.ShowroomName).HasColumnName("showroom_name").HasMaxLength(160);
         builder.Property(x => x.IsVerifiedMerchant).HasColumnName("is_verified_merchant");
@@ -160,6 +161,42 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Jadde
         builder.Property(x => x.RevokedAt).HasColumnName("revoked_at");
         builder.Property(x => x.ReplacedByTokenHash).HasColumnName("replaced_by_token_hash").HasMaxLength(128);
         builder.HasIndex(x => x.TokenHash).IsUnique().HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.OtpCode>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.OtpCode> builder)
+    {
+        builder.ToTable("otp_codes", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.Channel).HasColumnName("channel").HasMaxLength(32);
+        builder.Property(x => x.Purpose).HasColumnName("purpose").HasMaxLength(64);
+        builder.Property(x => x.Destination).HasColumnName("destination").HasMaxLength(256);
+        builder.Property(x => x.CodeHash).HasColumnName("code_hash").HasMaxLength(128);
+        builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(x => x.AttemptCount).HasColumnName("attempt_count");
+        builder.Property(x => x.MaxAttempts).HasColumnName("max_attempts");
+        builder.Property(x => x.ConsumedAt).HasColumnName("consumed_at");
+    }
+}
+
+internal sealed class UserExternalLoginConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.UserExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.UserExternalLogin> builder)
+    {
+        builder.ToTable("user_external_logins", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
+        builder.Property(x => x.ProviderSubject).HasColumnName("provider_subject").HasMaxLength(256);
+        builder.Property(x => x.ProviderEmail).HasColumnName("provider_email").HasMaxLength(256);
+        builder.HasIndex(x => new { x.Provider, x.ProviderSubject }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.UserId, x.Provider }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.UserId).HasFilter("is_deleted = false");
     }
 }
 

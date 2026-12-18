@@ -1,5 +1,5 @@
 import { apiFetch, callApi, ApiRequestError } from '@/lib/api/http'
-import { clearSession, saveSession } from '@/lib/api/session'
+import { clearSession, getSession, saveSession } from '@/lib/api/session'
 
 describe('http client', () => {
   const originalFetch = global.fetch
@@ -89,5 +89,39 @@ describe('http client', () => {
     expect(a.success).toBe(true)
     expect(b.success).toBe(true)
     expect(refreshCount).toBe(1)
+  })
+
+  it('clears session when refresh returns 403 USER_BANNED', async () => {
+    await saveSession({
+      accessToken: 'expired-token',
+      refreshToken: 'refresh-banned',
+      expiresAt: Date.now() + 600_000,
+    })
+
+    global.fetch = jest.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/api/auth/refresh')) {
+        return {
+          ok: false,
+          status: 403,
+          headers: new Headers(),
+          text: async () =>
+            JSON.stringify({
+              success: false,
+              error: { code: 'USER_BANNED', message: 'Banned.' },
+            }),
+        } as unknown as Response
+      }
+
+      return {
+        ok: false,
+        status: 401,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'Expired' } }),
+      } as unknown as Response
+    })
+
+    const res = await apiFetch('/api/items')
+    expect(res.success).toBe(false)
+    expect(await getSession()).toBeNull()
   })
 })

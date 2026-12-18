@@ -50,7 +50,13 @@ internal static class AuthenticationSetup
 
                         Guid? sessionId = Guid.TryParse(principal!.FindFirst("sid")?.Value, out var sid) ? sid : null;
                         var check = context.HttpContext.RequestServices.GetRequiredService<IAccessTokenStateCheck>();
-                        if (!await check.IsActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                        var state = await check.CheckAsync(userId, sessionId, context.HttpContext.RequestAborted);
+                        if (state == AccessTokenState.Banned)
+                        {
+                            context.HttpContext.Items["Auth:Banned"] = true;
+                            context.Fail("This account has been banned.");
+                        }
+                        else if (state != AccessTokenState.Active)
                         {
                             context.Fail("The session has ended.");
                         }
@@ -58,6 +64,17 @@ internal static class AuthenticationSetup
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
+                        if (context.HttpContext.Items.ContainsKey("Auth:Banned"))
+                        {
+                            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                            await context.Response.WriteAsJsonAsync(
+                                ApiErrorResponse.Create(
+                                    ApiErrorCodes.UserBanned,
+                                    "This account has been banned.",
+                                    requestId: context.HttpContext.TraceIdentifier));
+                            return;
+                        }
+
                         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                         await context.Response.WriteAsJsonAsync(
                             ApiErrorResponse.Create(

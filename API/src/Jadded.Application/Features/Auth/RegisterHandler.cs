@@ -16,7 +16,7 @@ public sealed record RegisterRequest(
     string Password,
     string PhoneNumber,
     string AccountType = UserAccountTypes.Individual,
-    string? ShowroomName = null) : IRequest<Response<AuthResponse>>, ITransactionalRequest;
+    string? ShowroomName = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -54,61 +54,77 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 public sealed class RegisterHandler(
     IApplicationDBContext db,
     IPasswordHasherService passwordHasher,
-    ITokenService tokenService,
+    EmailOtpService emailOtpService,
     TimeProvider timeProvider)
-    : ResponseHandler, IRequestHandler<RegisterRequest, Response<AuthResponse>>
+    : ResponseHandler, IRequestHandler<RegisterRequest, Response<RegisterResponse>>
 {
-    public async Task<Response<AuthResponse>> Handle(RegisterRequest request, CancellationToken cancellationToken)
+    public async Task<Response<RegisterResponse>> Handle(RegisterRequest request, CancellationToken cancellationToken)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
 #pragma warning disable CA1304, CA1311, CA1862
-        var exists = await db.Users
-            .AsNoTracking()
-            .AnyAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
+        var existing = await db.Users
+            .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
 #pragma warning restore CA1304, CA1311, CA1862
 
-        if (exists)
+        if (existing is not null
+            && (existing.IsEmailVerified
+                || string.IsNullOrWhiteSpace(existing.PasswordHash)
+                || existing.IsBanned
+                || !existing.IsActive))
         {
-            return Conflict<AuthResponse>(
+            return Conflict<RegisterResponse>(
                 "An account with this email already exists.",
                 ApiErrorCodes.EmailAlreadyExists);
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var isMerchant = string.Equals(request.AccountType, UserAccountTypes.Merchant, StringComparison.Ordinal);
-        var user = new User
+
+        User targetUser;
+        if (existing is not null)
         {
-            Id = Guid.NewGuid(),
-            FullName = request.FullName.Trim(),
-            Email = normalizedEmail,
-            PasswordHash = passwordHasher.HashPassword(request.Password),
-            Role = UserRoles.User,
-            IsActive = true,
-            PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber),
-            IsPhoneVerified = false,
-            AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual,
-            ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null,
-            IsVerifiedMerchant = false,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+            var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, cancellationToken);
+            if (retryAfter.HasValue)
+            {
+                return TooManyRequests<RegisterResponse>(
+                    "Please wait before requesting another verification code.",
+                    ApiErrorCodes.OtpRateLimited,
+                    retryAfter);
+            }
 
-        var sessionId = Guid.NewGuid();
-        var tokens = tokenService.GenerateTokenPair(user, sessionId);
-
-        var refreshEntity = new RefreshToken
+            existing.FullName = request.FullName.Trim();
+            existing.PasswordHash = passwordHasher.HashPassword(request.Password);
+            existing.PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
+            existing.AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual;
+            existing.ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null;
+            existing.UpdatedAt = now;
+            targetUser = existing;
+        }
+        else
         {
-            Id = sessionId,
-            UserId = user.Id,
-            TokenHash = tokens.RefreshTokenHash,
-            ExpiresAt = tokens.RefreshExpiresAt,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+            targetUser = new User
+            {
+                Id = Guid.NewGuid(),
+                FullName = request.FullName.Trim(),
+                Email = normalizedEmail,
+                PasswordHash = passwordHasher.HashPassword(request.Password),
+                Role = UserRoles.User,
+                IsActive = true,
+                IsEmailVerified = false,
+                PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber),
+                IsPhoneVerified = false,
+                AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual,
+                ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null,
+                IsVerifiedMerchant = false,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
 
-        db.Users.Add(user);
-        db.RefreshTokens.Add(refreshEntity);
+            db.Users.Add(targetUser);
+        }
+
+        var code = await emailOtpService.PrepareOtpAsync(targetUser, cancellationToken);
 
         try
         {
@@ -116,11 +132,17 @@ public sealed class RegisterHandler(
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {
-            return Conflict<AuthResponse>(
+            return Conflict<RegisterResponse>(
                 "An account with this email already exists.",
                 ApiErrorCodes.EmailAlreadyExists);
         }
 
-        return Created(AuthMapper.ToResponse(user, tokens));
+        await emailOtpService.SendOtpEmailAsync(targetUser.Email, code, cancellationToken);
+
+        return Created(new RegisterResponse(
+            true,
+            targetUser.Email,
+            EmailOtpService.ExpiresInSeconds,
+            EmailOtpService.CooldownSeconds));
     }
 }

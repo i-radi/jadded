@@ -37,4 +37,26 @@ public sealed class AdminUsersController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ReclassifyMerchant(Guid id, ReclassifyMerchantBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ReclassifyMerchantRequest(id, body.ShowroomName, body.Reason), ct));
+
+    [HttpPost("{id:guid}/ban")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Ban(Guid id, BanUserBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new BanUserRequest(id, body.Reason), ct));
+
+    [HttpPost("{id:guid}/unban")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Unban(Guid id, UnbanUserBody? body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new UnbanUserRequest(id, body?.Note), ct));
+
+    [HttpPost("{id:guid}/role")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateRole(Guid id, UpdateUserRoleBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new UpdateUserRoleRequest(id, body.Role, body.Reason), ct));
 }

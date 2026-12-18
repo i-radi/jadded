@@ -12,6 +12,8 @@ public sealed record AuthUserDto(
     IReadOnlyList<string> Roles,
     string? PhoneNumber,
     bool IsPhoneVerified,
+    bool IsEmailVerified,
+    bool RequiresProfileCompletion,
     string AccountType,
     string? ShowroomName,
     bool IsVerifiedMerchant);
@@ -22,6 +24,25 @@ public sealed record AuthResponse(
     long ExpiresAt,
     int ExpiresIn,
     AuthUserDto User);
+
+public sealed record RegisterResponse(
+    bool RequiresEmailVerification,
+    string Email,
+    int ExpiresInSeconds,
+    int ResendCooldownSeconds);
+
+public sealed record ResendEmailOtpResponse(
+    bool Sent,
+    int CooldownSeconds);
+
+public sealed record SocialAuthResponse(
+    string AccessToken,
+    string RefreshToken,
+    long ExpiresAt,
+    int ExpiresIn,
+    AuthUserDto User,
+    bool RequiresProfileCompletion,
+    bool IsNewUser);
 
 internal static partial class EgyptianPhoneHelper
 {
@@ -59,6 +80,8 @@ internal static class AuthMapper
             [user.Role],
             user.PhoneNumber,
             user.IsPhoneVerified,
+            user.IsEmailVerified,
+            string.IsNullOrWhiteSpace(user.PhoneNumber),
             user.AccountType,
             user.ShowroomName,
             user.IsVerifiedMerchant);

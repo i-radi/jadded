@@ -1,9 +1,22 @@
-import { authHttpClient } from "@/lib/api/http-client";
-import type { AuthUser } from "@/types/common";
+import { apiClient, authHttpClient } from "@/lib/api/http-client";
 import type {
+  AuthUser,
+  GoogleOAuthResponse,
+  RegisterResponse,
+  ResendEmailOtpResponse,
+} from "@/types/common";
+import type {
+  CompleteProfileFormValues,
   LoginFormValues,
   RegisterFormValues,
+  VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
+
+export type {
+  GoogleOAuthResponse,
+  RegisterResponse,
+  ResendEmailOtpResponse,
+};
 
 export const authKeys = {
   all: ["auth"] as const,
@@ -18,8 +31,22 @@ export const authApi = {
   me: () => authHttpClient.get<AuthResponse>("/me"),
   login: (payload: LoginFormValues) =>
     authHttpClient.post<AuthResponse>("/login", payload),
+  googleLogin: (idToken: string) =>
+    authHttpClient.post<GoogleOAuthResponse>("/oauth-google", { idToken }),
   register: (payload: Omit<RegisterFormValues, "confirmPassword">) =>
-    authHttpClient.post<AuthResponse>("/register", payload),
+    authHttpClient.post<RegisterResponse>("/register", payload),
+  verifyEmailOtp: (payload: VerifyEmailFormValues) =>
+    authHttpClient.post<AuthResponse>("/email-otp-verify", payload),
+  resendEmailOtp: (payload: { email: string }) =>
+    authHttpClient.post<ResendEmailOtpResponse>("/email-otp-resend", payload),
+  updateProfile: (payload: CompleteProfileFormValues) =>
+    apiClient.put<AuthUser>("/auth/profile", {
+      fullName: payload.fullName,
+      phoneNumber: payload.phoneNumber,
+      accountType: payload.accountType,
+      showroomName:
+        payload.accountType === "Merchant" ? payload.showroomName : undefined,
+    }),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
   deleteAccount: () =>
     authHttpClient.post<{ success: boolean }>("/delete-account"),

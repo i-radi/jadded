@@ -2,12 +2,13 @@ import React, { useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
 import { Card } from '@/components/ui/Primitives'
-import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { register as registerAccount, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
@@ -17,7 +18,6 @@ const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
 export default function RegisterScreen() {
   const router = useRouter()
-  const { signIn } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
 
   const [fullName, setFullName] = useState('')
@@ -46,7 +46,7 @@ export default function RegisterScreen() {
     setBusy(true)
     setErrorMsg(null)
     try {
-      const session = await registerAccount({
+      const res = await registerAccount({
         fullName: fullName.trim(),
         email: email.trim(),
         password,
@@ -54,10 +54,21 @@ export default function RegisterScreen() {
         accountType,
         showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
       })
-      await signIn(session)
-      router.replace('/(tabs)')
+      if (res.requiresEmailVerification) {
+        router.replace({
+          pathname: '/(auth)/verify-email',
+          params: {
+            email: res.email || email.trim(),
+            cooldown: String(res.resendCooldownSeconds ?? 60),
+          },
+        })
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {
+        setErrorMsg(t('auth.otpRateLimited'))
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      }
     } finally {
       setBusy(false)
     }
@@ -80,6 +91,7 @@ export default function RegisterScreen() {
 
           <Card style={{ gap: spacing.sm }}>
             <Text style={[s.title, rtlText(isRTL)]}>{t('auth.registerTitle')}</Text>
+            <SocialAuthButtons />
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
             <Input
               label={t('auth.fullName')}

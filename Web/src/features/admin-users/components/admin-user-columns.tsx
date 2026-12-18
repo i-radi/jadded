@@ -1,12 +1,26 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { BadgeCheck, Building2, ShieldAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  Building2,
+  MailCheck,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  UserCog,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { TranslateFn } from "@/lib/i18n";
 import type { AdminUser } from "@/features/admin-users/types";
 
 interface AdminUserColumnActions {
+  t: TranslateFn;
+  currentUserId?: string;
   onVerifyMerchant: (user: AdminUser, verified: boolean) => void;
   onReclassifyMerchant: (user: AdminUser) => void;
+  onBanUser: (user: AdminUser) => void;
+  onUnbanUser: (user: AdminUser) => void;
+  onUpdateRole: (user: AdminUser, targetRole: "Admin" | "User") => void;
   isBusy?: boolean;
 }
 
@@ -88,12 +102,88 @@ export function getAdminUserColumns(
         ),
     },
     {
+      accessorKey: "role",
+      header: actions.t("adminUsers.colRole"),
+      meta: {
+        label: actions.t("adminUsers.colRole"),
+        filterVariant: "select",
+        filterOptions: [
+          { label: actions.t("adminUsers.roleAdmin"), value: "Admin" },
+          { label: actions.t("adminUsers.roleUser"), value: "User" },
+        ],
+      },
+      cell: ({ row }) => {
+        const isAdmin = row.original.role === "Admin";
+        return (
+          <Badge variant={isAdmin ? "default" : "secondary"} className="gap-1">
+            {isAdmin ? <Shield className="size-3" /> : null}
+            {isAdmin
+              ? actions.t("adminUsers.roleAdmin")
+              : actions.t("adminUsers.roleUser")}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "isEmailVerified",
+      header: actions.t("adminUsers.colEmailVerified"),
+      meta: {
+        label: actions.t("adminUsers.colEmailVerified"),
+        filterVariant: "boolean",
+      },
+      cell: ({ row }) =>
+        row.original.isEmailVerified ? (
+          <Badge variant="secondary" className="gap-1">
+            <MailCheck className="size-3" />
+            {actions.t("adminUsers.verified")}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            {actions.t("adminUsers.unverified")}
+          </span>
+        ),
+    },
+    {
+      accessorKey: "isBanned",
+      header: actions.t("adminUsers.colStatus"),
+      meta: {
+        label: actions.t("adminUsers.colStatus"),
+        filterVariant: "boolean",
+      },
+      cell: ({ row }) => {
+        const user = row.original;
+        if (!user.isBanned) {
+          return (
+            <Badge variant="secondary">
+              {actions.t("adminUsers.statusActive")}
+            </Badge>
+          );
+        }
+        return (
+          <div className="space-y-1 text-start" title={user.banReason ?? undefined}>
+            <Badge variant="destructive" className="gap-1">
+              <ShieldAlert className="size-3" />
+              {actions.t("adminUsers.statusBanned")}
+            </Badge>
+            {user.banReason ? (
+              <p className="max-w-[180px] truncate text-xs text-muted-foreground">
+                {user.banReason}
+              </p>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       header: "إجراءات",
       enableSorting: false,
       cell: ({ row }) => {
         const user = row.original;
         const isMerchant = user.accountType === "Merchant";
+        const isSelf =
+          !!actions.currentUserId && user.id === actions.currentUserId;
+        const isAdmin = user.role === "Admin";
 
         return (
           <div className="flex flex-wrap items-center gap-2">
@@ -113,19 +203,49 @@ export function getAdminUserColumns(
               <Button
                 size="sm"
                 variant="outline"
-                disabled={actions.isBusy || user.role === "Admin"}
+                disabled={actions.isBusy || isAdmin}
                 onClick={() => actions.onReclassifyMerchant(user)}
               >
                 <Building2 className="size-3.5" />
                 تحويل لتاجر
               </Button>
             )}
+
             {user.isBanned ? (
-              <Badge variant="destructive" className="gap-1">
-                <ShieldAlert className="size-3" />
-                محظور
-              </Badge>
-            ) : null}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onUnbanUser(user)}
+              >
+                <ShieldCheck className="size-3.5" />
+                {actions.t("adminUsers.unbanAction")}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={actions.isBusy || isAdmin || isSelf}
+                onClick={() => actions.onBanUser(user)}
+              >
+                <ShieldAlert className="size-3.5" />
+                {actions.t("adminUsers.banAction")}
+              </Button>
+            )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={actions.isBusy || isSelf}
+              onClick={() =>
+                actions.onUpdateRole(user, isAdmin ? "User" : "Admin")
+              }
+            >
+              <UserCog className="size-3.5" />
+              {isAdmin
+                ? actions.t("adminUsers.demoteAction")
+                : actions.t("adminUsers.promoteAction")}
+            </Button>
           </div>
         );
       },

@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import type {
+  CompleteProfileFormValues,
   LoginFormValues,
   RegisterFormValues,
+  VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -39,9 +41,53 @@ export function useLogin(redirectTo = "/") {
   });
 }
 
-export function useRegister() {
+export function useGoogleLogin(redirectTo = "/") {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (idToken: string) => authApi.googleLogin(idToken),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (data) => {
+      queryClient.setQueryData(authKeys.me(), data.user);
+      if (data.requiresProfileCompletion) {
+        const params = new URLSearchParams();
+        if (redirectTo && redirectTo !== "/") {
+          params.set("redirect", redirectTo);
+        }
+        const qs = params.toString();
+        router.push(qs ? `/complete-profile?${qs}` : "/complete-profile");
+        router.refresh();
+        return;
+      }
+      toast.success(t("toast.welcomeBack"));
+      router.push(redirectTo);
+      router.refresh();
+    },
+  });
+}
+
+export function useUpdateProfile(redirectTo = "/") {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (values: CompleteProfileFormValues) =>
+      authApi.updateProfile(values),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+      toast.success(t("toast.profileCompleted"));
+      router.push(redirectTo);
+      router.refresh();
+    },
+  });
+}
+
+export function useRegister() {
+  const router = useRouter();
   const { t } = useI18n();
 
   return useMutation({
@@ -56,11 +102,47 @@ export function useRegister() {
           values.accountType === "Merchant" ? values.showroomName : undefined,
       }),
     meta: { skipGlobalErrorToast: true },
+    onSuccess: (data, variables) => {
+      const targetEmail = data?.email || variables.email.trim();
+      const params = new URLSearchParams({ email: targetEmail });
+      if (
+        typeof data?.resendCooldownSeconds === "number" &&
+        data.resendCooldownSeconds > 0
+      ) {
+        params.set("cooldown", String(data.resendCooldownSeconds));
+      }
+      toast.success(t("toast.verificationCodeSent"));
+      router.push(`/verify-email?${params.toString()}`);
+    },
+  });
+}
+
+export function useVerifyEmailOtp(redirectTo = "/") {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (values: VerifyEmailFormValues) =>
+      authApi.verifyEmailOtp(values),
+    meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
-      toast.success(t("toast.accountCreated"));
-      router.push("/");
+      toast.success(t("toast.emailVerified"));
+      router.push(redirectTo);
       router.refresh();
+    },
+  });
+}
+
+export function useResendEmailOtp() {
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (email: string) => authApi.resendEmailOtp({ email }),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      toast.success(t("toast.verificationCodeSent"));
     },
   });
 }

@@ -35,7 +35,7 @@ public sealed class RefreshTokenHandler(
         var existing = await db.RefreshTokens
             .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken);
 
-        if (existing is null || existing.RevokedAt is not null || existing.ExpiresAt <= now)
+        if (existing is null)
         {
             return Unauthorized<AuthResponse>("Refresh token is invalid or expired.", ApiErrorCodes.InvalidRefreshToken);
         }
@@ -47,6 +47,17 @@ public sealed class RefreshTokenHandler(
         if (user is null)
         {
             return Unauthorized<AuthResponse>("Refresh token is invalid.", ApiErrorCodes.InvalidRefreshToken);
+        }
+
+        // Check IsBanned BEFORE RevokedAt/ExpiresAt so banned users receive 403 USER_BANNED instead of 401.
+        if (user.IsBanned)
+        {
+            return Forbidden<AuthResponse>("This account has been banned.", ApiErrorCodes.UserBanned);
+        }
+
+        if (existing.RevokedAt is not null || existing.ExpiresAt <= now)
+        {
+            return Unauthorized<AuthResponse>("Refresh token is invalid or expired.", ApiErrorCodes.InvalidRefreshToken);
         }
 
         if (!user.IsActive)

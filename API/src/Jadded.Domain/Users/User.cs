@@ -11,6 +11,7 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     public bool IsActive { get; set; } = true;
     public string? PhoneNumber { get; set; }
     public bool IsPhoneVerified { get; set; }
+    public bool IsEmailVerified { get; set; }
     public string AccountType { get; set; } = UserAccountTypes.Individual;
     public string? ShowroomName { get; set; }
     public bool IsVerifiedMerchant { get; set; }

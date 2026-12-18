@@ -53,6 +53,25 @@ export const en = {
   "auth.noAccount": "Don't have an account?",
   "auth.hasAccount": "Already have an account?",
   "auth.verifiedMerchant": "Verified Merchant",
+  "auth.verifyEmailTitle": "Verify your email",
+  "auth.verifyEmailSubtitle":
+    "Enter the 6-digit verification code sent to your email address.",
+  "auth.verifyEmailSentTo": "Verification code sent to",
+  "auth.otpCode": "Verification code",
+  "auth.otpPlaceholder": "123456",
+  "auth.verifyBtn": "Verify email",
+  "auth.verifying": "Verifying...",
+  "auth.resendCode": "Resend Code",
+  "auth.resendingCode": "Sending...",
+  "auth.resendCountdown": "Resend code in {seconds}s",
+  "auth.backToLogin": "Back to sign in",
+  "auth.orDivider": "Or",
+  "auth.completeProfileTitle": "Complete your profile",
+  "auth.completeProfileSubtitle":
+    "Add your Egyptian mobile number and account type so buyers and sellers can reach you.",
+  "auth.completeProfileBtn": "Save and continue",
+  "auth.savingProfile": "Saving profile...",
+  "auth.skipForNow": "Skip for now",
 
   "val.emailInvalid": "Please enter a valid email address.",
   "val.passwordMin6": "Password must be at least 6 characters.",
@@ -65,6 +84,11 @@ export const en = {
   "val.fullNameMax": "Full name is too long.",
   "val.phoneInvalid": "Please enter a valid Egyptian mobile number (e.g. 01012345678).",
   "val.showroomRequired": "Showroom name is required for Merchant accounts.",
+  "val.otpRequired": "Please enter the 6-digit verification code.",
+  "val.otpFormat": "Verification code must be exactly 6 digits.",
+  "val.banReasonMin": "Ban reason must be at least 5 characters.",
+  "val.banReasonMax": "Ban reason must be at most 500 characters.",
+  "val.noteMax": "Note must be at most 500 characters.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -74,11 +98,40 @@ export const en = {
   "err.forbidden": "You do not have permission to perform this action.",
   "err.network": "Network error. Please check your internet connection.",
   "err.unavailable": "Service is temporarily unavailable. Please try again shortly.",
+  "err.emailVerificationRequired":
+    "Please verify your email address before signing in. Enter your verification code or request a new one.",
+  "err.otpInvalidOrExpired":
+    "The verification code is invalid or has expired. Please request a new code.",
+  "err.otpRateLimited":
+    "Too many verification requests. Please wait {seconds} seconds before trying again.",
+  "err.otpRateLimitedGeneric":
+    "Too many verification requests. Please wait a moment before trying again.",
+  "err.oauthTokenInvalid":
+    "Google sign-in could not be verified. Please try again.",
+  "err.oauthUnconfigured":
+    "Google sign-in is currently unavailable. Please sign in with email and password.",
+  "err.oauthEmailUnverified":
+    "Your Google account email is not verified. Please verify it with Google first.",
+  "err.socialAdminNotAllowed":
+    "Admin accounts must sign in using email and password.",
+  "err.profilePhoneRequired":
+    "Please enter a valid Egyptian mobile number to complete your profile.",
+  "err.cannotBanAdmin": "Admin accounts cannot be banned.",
+  "err.selfRoleChangeNotAllowed": "You cannot change your own role.",
+  "err.lastAdminProtected":
+    "Cannot remove Admin role from the last remaining Admin.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
   "toast.signedOut": "You have been signed out.",
   "toast.accountDeleted": "Your account has been permanently deleted.",
+  "toast.verificationCodeSent": "Verification code sent to your email.",
+  "toast.emailVerified": "Email verified successfully! Welcome to Jadded.",
+  "toast.emailVerificationRequired": "Please verify your email to continue.",
+  "toast.profileCompleted": "Profile updated successfully!",
+  "toast.userBanned": "User has been banned.",
+  "toast.userUnbanned": "User has been unbanned.",
+  "toast.userRoleUpdated": "User role updated successfully.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -92,6 +145,43 @@ export const en = {
   "account.deleteBtn": "Delete My Account",
   "account.deleteConfirm": "Confirm Permanent Deletion",
   "account.cancel": "Cancel",
+
+  "adminUsers.colRole": "Role",
+  "adminUsers.roleAdmin": "Admin",
+  "adminUsers.roleUser": "User",
+  "adminUsers.colEmailVerified": "Email",
+  "adminUsers.verified": "Verified",
+  "adminUsers.unverified": "Unverified",
+  "adminUsers.colStatus": "Status",
+  "adminUsers.statusActive": "Active",
+  "adminUsers.statusBanned": "Banned",
+  "adminUsers.banAction": "Ban",
+  "adminUsers.unbanAction": "Unban",
+  "adminUsers.promoteAction": "Promote to Admin",
+  "adminUsers.demoteAction": "Demote to User",
+  "adminUsers.banTitle": "Ban User",
+  "adminUsers.banDesc":
+    "Banning this user immediately revokes their active sessions and hides their listings.",
+  "adminUsers.banReasonLabel": "Ban reason (required)",
+  "adminUsers.banReasonPlaceholder":
+    "Explain why this user is being banned (5–500 characters)...",
+  "adminUsers.banConfirm": "Confirm Ban",
+  "adminUsers.unbanTitle": "Unban User",
+  "adminUsers.unbanDesc":
+    "Restores account access so the user can sign in again.",
+  "adminUsers.unbanNoteLabel": "Note (optional)",
+  "adminUsers.unbanNotePlaceholder": "Optional note for audit trail...",
+  "adminUsers.unbanConfirm": "Confirm Unban",
+  "adminUsers.roleTitlePromote": "Promote to Admin",
+  "adminUsers.roleTitleDemote": "Demote to User",
+  "adminUsers.roleDescPromote":
+    "Grant full Admin portal permissions to this user.",
+  "adminUsers.roleDescDemote":
+    "Remove Admin permissions and revert this account to standard User.",
+  "adminUsers.roleReasonLabel": "Reason (optional)",
+  "adminUsers.roleReasonPlaceholder": "Optional reason for role change...",
+  "adminUsers.roleConfirm": "Confirm Role Change",
+  "adminUsers.saving": "Saving...",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

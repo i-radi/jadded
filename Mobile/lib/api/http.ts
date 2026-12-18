@@ -95,7 +95,7 @@ function renewSession(): Promise<boolean> {
       await saveSession(response.data)
       return true
     }
-    if (status === 401) {
+    if (status === 401 || status === 403) {
       await clearSession()
     }
     return false

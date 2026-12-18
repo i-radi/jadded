@@ -60,6 +60,10 @@ export function normalizeFieldErrors(
   return normalized;
 }
 
+export interface ParseProblemDetailsOptions {
+  retryAfterSeconds?: number;
+}
+
 /**
  * Parses an HTTP error payload (Jadded `{ success: false, error }` envelope
  * or RFC 7807 ProblemDetails fallback) into a typed AppError.
@@ -67,19 +71,29 @@ export function normalizeFieldErrors(
 export function parseProblemDetails(
   status: number,
   payload: unknown,
-  fallbackMessage = "An unexpected error occurred. Please try again."
+  fallbackMessage = "An unexpected error occurred. Please try again.",
+  options?: ParseProblemDetailsOptions
 ): AppError {
+  const retryAfterSeconds = options?.retryAfterSeconds;
+
   if (payload && typeof payload === "object") {
     const envelope = payload as JaddedApiErrorEnvelope;
     if (envelope.success === false && envelope.error) {
       const fieldErrors = normalizeFieldErrors(envelope.error.details);
       const hasFieldErrors =
         !!fieldErrors && Object.keys(fieldErrors).length > 0;
+      const apiCode =
+        typeof envelope.error.code === "string" &&
+        envelope.error.code.trim().length > 0
+          ? envelope.error.code.trim()
+          : undefined;
 
       return new AppError({
         message: envelope.error.message || fallbackMessage,
         code: mapStatusToErrorCode(status, hasFieldErrors),
+        apiCode,
         status,
+        retryAfterSeconds,
         traceId: envelope.requestId,
         fieldErrors,
       });
@@ -101,6 +115,7 @@ export function parseProblemDetails(
       message,
       code: mapStatusToErrorCode(resolvedStatus, hasFieldErrors),
       status: resolvedStatus,
+      retryAfterSeconds,
       traceId: problem.traceId,
       fieldErrors,
     });
@@ -113,5 +128,6 @@ export function parseProblemDetails(
         : fallbackMessage,
     code: mapStatusToErrorCode(status),
     status,
+    retryAfterSeconds,
   });
 }

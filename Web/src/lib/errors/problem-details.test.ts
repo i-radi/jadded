@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import {
   normalizeFieldKey,
   parseProblemDetails,
@@ -72,5 +73,92 @@ describe("RFC 7807 ProblemDetails parser", () => {
       sku: ["SKU is required."],
       price: ["Price must be >= 0."],
     });
+  });
+
+  it("preserves envelope.error.code in apiCode and retryAfterSeconds and localizes OTP errors in EN/AR", () => {
+    const emailUnverified = parseProblemDetails(403, {
+      success: false,
+      requestId: "req-403",
+      error: {
+        code: "EMAIL_VERIFICATION_REQUIRED",
+        message: "Email verification is required.",
+      },
+    });
+    expect(emailUnverified.code).toBe("FORBIDDEN");
+    expect(emailUnverified.apiCode).toBe("EMAIL_VERIFICATION_REQUIRED");
+    expect(getUserFriendlyErrorMessage(emailUnverified, "en")).toContain(
+      "verify your email"
+    );
+    expect(getUserFriendlyErrorMessage(emailUnverified, "ar")).toContain(
+      "تأكيد بريدك الإلكتروني"
+    );
+
+    const otpInvalid = parseProblemDetails(400, {
+      success: false,
+      requestId: "req-400",
+      error: {
+        code: "OTP_INVALID_OR_EXPIRED",
+        message: "Invalid or expired OTP.",
+      },
+    });
+    expect(otpInvalid.apiCode).toBe("OTP_INVALID_OR_EXPIRED");
+    expect(getUserFriendlyErrorMessage(otpInvalid, "en")).toContain(
+      "invalid or has expired"
+    );
+    expect(getUserFriendlyErrorMessage(otpInvalid, "ar")).toContain(
+      "رمز التحقق غير صحيح"
+    );
+
+    const rateLimited = parseProblemDetails(
+      429,
+      {
+        success: false,
+        requestId: "req-429",
+        error: {
+          code: "OTP_RATE_LIMITED",
+          message: "Rate limited.",
+        },
+      },
+      undefined,
+      { retryAfterSeconds: 42 }
+    );
+    expect(rateLimited.code).toBe("RATE_LIMITED");
+    expect(rateLimited.apiCode).toBe("OTP_RATE_LIMITED");
+    expect(rateLimited.retryAfterSeconds).toBe(42);
+    expect(getUserFriendlyErrorMessage(rateLimited, "en")).toContain("42");
+    expect(getUserFriendlyErrorMessage(rateLimited, "ar")).toContain("42");
+    expect(getUserFriendlyErrorMessage(rateLimited, "ar")).not.toContain(
+      "Rate limited"
+    );
+  });
+
+  it("localizes Google OAuth and profile completion error codes in EN and AR", () => {
+    const codes = [
+      "OAUTH_TOKEN_INVALID",
+      "OAUTH_PROVIDER_UNCONFIGURED",
+      "OAUTH_EMAIL_UNVERIFIED",
+      "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN",
+      "USER_BANNED",
+      "PROFILE_PHONE_REQUIRED",
+      "CANNOT_BAN_ADMIN",
+      "SELF_ROLE_CHANGE_NOT_ALLOWED",
+      "LAST_ADMIN_PROTECTED",
+    ] as const;
+
+    for (const code of codes) {
+      const err = parseProblemDetails(400, {
+        success: false,
+        requestId: `req-${code}`,
+        error: {
+          code,
+          message: `Raw English ${code}`,
+        },
+      });
+      const enMsg = getUserFriendlyErrorMessage(err, "en");
+      const arMsg = getUserFriendlyErrorMessage(err, "ar");
+      expect(enMsg).not.toContain("Raw English");
+      expect(arMsg).not.toContain("Raw English");
+      expect(arMsg.length).toBeGreaterThan(0);
+    }
   });
 });

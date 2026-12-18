@@ -2,9 +2,11 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, LogIn } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,11 +19,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isAppError } from "@/lib/errors/app-error";
 import {
   applyServerValidationErrors,
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useLogin } from "@/features/auth/hooks/use-auth";
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 import {
   createLoginSchema,
   type LoginFormValues,
@@ -33,6 +37,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
+  const router = useRouter();
   const loginMutation = useLogin(redirectTo);
   const { lang, t } = useI18n();
   const schema = useMemo(() => createLoginSchema(t), [t]);
@@ -49,6 +54,19 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
     form.clearErrors("root");
     loginMutation.mutate(values, {
       onError: (error) => {
+        if (
+          isAppError(error) &&
+          error.apiCode === "EMAIL_VERIFICATION_REQUIRED"
+        ) {
+          toast.info(t("toast.emailVerificationRequired"));
+          const params = new URLSearchParams({ email: values.email.trim() });
+          if (redirectTo && redirectTo !== "/") {
+            params.set("redirect", redirectTo);
+          }
+          router.push(`/verify-email?${params.toString()}`);
+          return;
+        }
+
         const mappedToFields = applyServerValidationErrors(error, form.setError);
         if (!mappedToFields) {
           form.setError("root", {
@@ -75,6 +93,14 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
               <AlertDescription>{rootError}</AlertDescription>
             </Alert>
           ) : null}
+
+          <GoogleSignInButton
+            mode="login"
+            redirectTo={redirectTo}
+            onError={(message) =>
+              form.setError("root", { type: "server", message })
+            }
+          />
 
           <div className="space-y-2">
             <Label htmlFor="login-email">{t("auth.email")}</Label>
