@@ -123,12 +123,15 @@ public class ResponseHandler
         };
 
     public Response<T> TooManyRequests<T>(string? message = null, TimeSpan? retryAfter = null) =>
+        TooManyRequests<T>(message, ApiErrorCodes.TooManyRequests, retryAfter);
+
+    public Response<T> TooManyRequests<T>(string? message, string code, TimeSpan? retryAfter = null) =>
         new()
         {
             StatusCode = HttpStatusCode.TooManyRequests,
             Succeeded = false,
-            ErrorCode = ApiErrorCodes.TooManyRequests,
+            ErrorCode = string.IsNullOrWhiteSpace(code) ? ApiErrorCodes.TooManyRequests : code,
             Message = message ?? "Too Many Requests",
-            RetryAfter = retryAfter.HasValue ? (int)retryAfter.Value.TotalSeconds : null
+            RetryAfter = retryAfter.HasValue ? Math.Max(1, (int)Math.Ceiling(retryAfter.Value.TotalSeconds)) : null
         };
 }

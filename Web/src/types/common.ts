@@ -28,6 +28,8 @@ export interface AuthUser {
   roles: string[];
   phoneNumber?: string | null;
   isPhoneVerified?: boolean;
+  isEmailVerified?: boolean;
+  requiresProfileCompletion?: boolean;
   accountType?: UserAccountType;
   showroomName?: string | null;
   isVerifiedMerchant?: boolean;
@@ -39,4 +41,16 @@ export interface AuthTokenResponse {
   expiresAt?: number;
   expiresIn?: number;
   user?: AuthUser;
+}
+
+export interface RegisterResponse {
+  requiresEmailVerification: boolean;
+  email: string;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+}
+
+export interface ResendEmailOtpResponse {
+  sent: boolean;
+  cooldownSeconds: number;
 }

@@ -8,6 +8,7 @@ import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/Keyboa
 import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { login } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
@@ -34,6 +35,13 @@ export default function LoginScreen() {
       await signIn(session)
       router.replace('/(tabs)')
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        router.push({
+          pathname: '/(auth)/verify-email',
+          params: { email: email.trim() },
+        })
+        return
+      }
       setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
     } finally {
       setBusy(false)

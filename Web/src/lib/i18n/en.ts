@@ -53,6 +53,18 @@ export const en = {
   "auth.noAccount": "Don't have an account?",
   "auth.hasAccount": "Already have an account?",
   "auth.verifiedMerchant": "Verified Merchant",
+  "auth.verifyEmailTitle": "Verify your email",
+  "auth.verifyEmailSubtitle":
+    "Enter the 6-digit verification code sent to your email address.",
+  "auth.verifyEmailSentTo": "Verification code sent to",
+  "auth.otpCode": "Verification code",
+  "auth.otpPlaceholder": "123456",
+  "auth.verifyBtn": "Verify email",
+  "auth.verifying": "Verifying...",
+  "auth.resendCode": "Resend Code",
+  "auth.resendingCode": "Sending...",
+  "auth.resendCountdown": "Resend code in {seconds}s",
+  "auth.backToLogin": "Back to sign in",
 
   "val.emailInvalid": "Please enter a valid email address.",
   "val.passwordMin6": "Password must be at least 6 characters.",
@@ -65,6 +77,8 @@ export const en = {
   "val.fullNameMax": "Full name is too long.",
   "val.phoneInvalid": "Please enter a valid Egyptian mobile number (e.g. 01012345678).",
   "val.showroomRequired": "Showroom name is required for Merchant accounts.",
+  "val.otpRequired": "Please enter the 6-digit verification code.",
+  "val.otpFormat": "Verification code must be exactly 6 digits.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -74,11 +88,22 @@ export const en = {
   "err.forbidden": "You do not have permission to perform this action.",
   "err.network": "Network error. Please check your internet connection.",
   "err.unavailable": "Service is temporarily unavailable. Please try again shortly.",
+  "err.emailVerificationRequired":
+    "Please verify your email address before signing in. Enter your verification code or request a new one.",
+  "err.otpInvalidOrExpired":
+    "The verification code is invalid or has expired. Please request a new code.",
+  "err.otpRateLimited":
+    "Too many verification requests. Please wait {seconds} seconds before trying again.",
+  "err.otpRateLimitedGeneric":
+    "Too many verification requests. Please wait a moment before trying again.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
   "toast.signedOut": "You have been signed out.",
   "toast.accountDeleted": "Your account has been permanently deleted.",
+  "toast.verificationCodeSent": "Verification code sent to your email.",
+  "toast.emailVerified": "Email verified successfully! Welcome to Jadded.",
+  "toast.emailVerificationRequired": "Please verify your email to continue.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",

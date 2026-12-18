@@ -47,6 +47,7 @@ public sealed partial class BootstrapAdminSeeder(
                 PasswordHash = passwordHasher.HashPassword(settings.Password),
                 Role = UserRoles.Admin,
                 IsActive = true,
+                IsEmailVerified = true,
                 CreatedAt = now,
                 UpdatedAt = now,
             });
@@ -56,10 +57,11 @@ public sealed partial class BootstrapAdminSeeder(
             return;
         }
 
-        if (existing.Role != UserRoles.Admin || !existing.IsActive)
+        if (existing.Role != UserRoles.Admin || !existing.IsActive || !existing.IsEmailVerified)
         {
             existing.Role = UserRoles.Admin;
             existing.IsActive = true;
+            existing.IsEmailVerified = true;
             existing.UpdatedAt = now;
             await db.SaveChangesAsync(cancellationToken);
             LogAdminPromoted(normalizedEmail);

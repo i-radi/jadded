@@ -2,15 +2,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
+export interface AuthUser {
+  id: string
+  email: string
+  role?: string
+  fullName?: string
+  roles?: string[]
+  isEmailVerified: boolean
+  requiresProfileCompletion: boolean
+}
+
 export interface AuthSession {
   accessToken: string
   refreshToken: string
   expiresAt: number
-  user?: {
-    id: string
-    email: string
-    role?: string
-  }
+  user?: AuthUser
 }
 
 const SESSION_KEY = 'jadded.session'

@@ -7,6 +7,7 @@ import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import type {
   LoginFormValues,
   RegisterFormValues,
+  VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -41,7 +42,6 @@ export function useLogin(redirectTo = "/") {
 
 export function useRegister() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { t } = useI18n();
 
   return useMutation({
@@ -56,11 +56,47 @@ export function useRegister() {
           values.accountType === "Merchant" ? values.showroomName : undefined,
       }),
     meta: { skipGlobalErrorToast: true },
+    onSuccess: (data, variables) => {
+      const targetEmail = data?.email || variables.email.trim();
+      const params = new URLSearchParams({ email: targetEmail });
+      if (
+        typeof data?.resendCooldownSeconds === "number" &&
+        data.resendCooldownSeconds > 0
+      ) {
+        params.set("cooldown", String(data.resendCooldownSeconds));
+      }
+      toast.success(t("toast.verificationCodeSent"));
+      router.push(`/verify-email?${params.toString()}`);
+    },
+  });
+}
+
+export function useVerifyEmailOtp(redirectTo = "/") {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (values: VerifyEmailFormValues) =>
+      authApi.verifyEmailOtp(values),
+    meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
-      toast.success(t("toast.accountCreated"));
-      router.push("/");
+      toast.success(t("toast.emailVerified"));
+      router.push(redirectTo);
       router.refresh();
+    },
+  });
+}
+
+export function useResendEmailOtp() {
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: (email: string) => authApi.resendEmailOtp({ email }),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      toast.success(t("toast.verificationCodeSent"));
     },
   });
 }

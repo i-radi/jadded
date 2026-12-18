@@ -28,6 +28,9 @@ public static class ApiErrorCodes
 
     public const string InvalidCredentials = "INVALID_CREDENTIALS";
     public const string EmailAlreadyExists = "EMAIL_ALREADY_EXISTS";
+    public const string EmailVerificationRequired = "EMAIL_VERIFICATION_REQUIRED";
+    public const string OtpInvalidOrExpired = "OTP_INVALID_OR_EXPIRED";
+    public const string OtpRateLimited = "OTP_RATE_LIMITED";
     public const string InvalidRefreshToken = "INVALID_REFRESH_TOKEN";
     public const string AccountInactive = "ACCOUNT_INACTIVE";
     public const string UserNotFound = "USER_NOT_FOUND";

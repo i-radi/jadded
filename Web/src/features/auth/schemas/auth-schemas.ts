@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createTranslator, type TranslateFn } from "@/lib/i18n";
 
 export const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/;
+export const OTP_CODE_REGEX = /^\d{6}$/;
 
 export function createLoginSchema(t: TranslateFn) {
   return z.object({
@@ -54,9 +55,22 @@ export function createRegisterSchema(t: TranslateFn) {
     });
 }
 
+export function createVerifyEmailSchema(t: TranslateFn) {
+  return z.object({
+    email: z.string().trim().email(t("val.emailInvalid")),
+    code: z
+      .string()
+      .trim()
+      .min(1, t("val.otpRequired"))
+      .regex(OTP_CODE_REGEX, t("val.otpFormat")),
+  });
+}
+
 const defaultT = createTranslator("en");
 export const loginSchema = createLoginSchema(defaultT);
 export const registerSchema = createRegisterSchema(defaultT);
+export const verifyEmailSchema = createVerifyEmailSchema(defaultT);
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
+export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;

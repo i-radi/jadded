@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   loginSchema,
   registerSchema,
+  verifyEmailSchema,
 } from "@/features/auth/schemas/auth-schemas";
 
 describe("auth schemas", () => {
@@ -48,5 +49,28 @@ describe("auth schemas", () => {
       confirmPassword: "Password1",
     });
     expect(missingShowroom.success).toBe(false);
+  });
+
+  it("validates 6-digit numeric email OTP code and rejects invalid codes", () => {
+    expect(
+      verifyEmailSchema.safeParse({
+        email: "buyer@jadded.eg",
+        code: "123456",
+      }).success
+    ).toBe(true);
+
+    expect(
+      verifyEmailSchema.safeParse({
+        email: "buyer@jadded.eg",
+        code: "12345",
+      }).success
+    ).toBe(false);
+
+    expect(
+      verifyEmailSchema.safeParse({
+        email: "buyer@jadded.eg",
+        code: "12ab56",
+      }).success
+    ).toBe(false);
   });
 });

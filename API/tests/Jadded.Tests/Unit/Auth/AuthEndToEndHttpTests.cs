@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Notifications;
 using Jadded.Domain.Users;
 using Jadded.Persistence.Context;
 
@@ -54,7 +55,18 @@ public sealed class AuthEndToEndHttpTests
 
         var regBody = await regRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         Assert.True(regBody.GetProperty("success").GetBoolean());
-        var regData = regBody.GetProperty("data");
+        Assert.True(regBody.GetProperty("data").GetProperty("requiresEmailVerification").GetBoolean());
+
+        var verifyOtpRes = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new
+        {
+            email = "buyer@jadded.eg",
+            code = factory.EmailSender.CodesByEmail["buyer@jadded.eg"],
+        });
+        Assert.Equal(HttpStatusCode.OK, verifyOtpRes.StatusCode);
+
+        var verifyOtpBody = await verifyOtpRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.True(verifyOtpBody.GetProperty("success").GetBoolean());
+        var regData = verifyOtpBody.GetProperty("data");
         var userId = regData.GetProperty("user").GetProperty("id").GetGuid();
         Assert.Equal(UserRoles.User, regData.GetProperty("user").GetProperty("role").GetString());
         Assert.Equal("+201012345678", regData.GetProperty("user").GetProperty("phoneNumber").GetString());
@@ -128,7 +140,13 @@ public sealed class AuthEndToEndHttpTests
             phoneNumber = "01112345678",
         });
         Assert.Equal(HttpStatusCode.Created, reg2Res.StatusCode);
-        var reg2Data = (await reg2Res.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).GetProperty("data");
+        var verify2Res = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new
+        {
+            email = "deleteme@jadded.eg",
+            code = factory.EmailSender.CodesByEmail["deleteme@jadded.eg"],
+        });
+        Assert.Equal(HttpStatusCode.OK, verify2Res.StatusCode);
+        var reg2Data = (await verify2Res.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).GetProperty("data");
         var delToken = reg2Data.GetProperty("accessToken").GetString();
 
         using var delReq = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me");
@@ -140,6 +158,7 @@ public sealed class AuthEndToEndHttpTests
     private sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
     {
         private readonly string _dbName = $"jadded-http-auth-{Guid.NewGuid():N}";
+        public CapturingEmailSender EmailSender { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -170,7 +189,22 @@ public sealed class AuthEndToEndHttpTests
                     options.UseInMemoryDatabase(_dbName));
                 services.AddScoped<IApplicationDBContext>(sp =>
                     sp.GetRequiredService<ApplicationDBContext>());
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(EmailSender);
             });
+        }
+    }
+
+    private sealed class CapturingEmailSender : IEmailSender
+    {
+        public Dictionary<string, string> CodesByEmail { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default)
+        {
+            CodesByEmail[toEmail] = code;
+            return Task.CompletedTask;
         }
     }
 }

@@ -27,6 +27,8 @@ vi.mock("@/config/env", () => ({
     API_TIMEOUT_MS: 20_000,
     AUTH_LOGIN_PATH: "/auth/login",
     AUTH_REGISTER_PATH: "/auth/register",
+    AUTH_EMAIL_OTP_VERIFY_PATH: "/auth/email-otp/verify",
+    AUTH_EMAIL_OTP_RESEND_PATH: "/auth/email-otp/resend",
     AUTH_LOGOUT_PATH: "/auth/logout",
     AUTH_REFRESH_PATH: "/auth/refresh",
     AUTH_ME_PATH: "/auth/me",
@@ -46,22 +48,16 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
     vi.clearAllMocks();
   });
 
-  it("POST /api/auth/register forwards to API, sets HttpOnly cookies, and returns User", async () => {
+  it("POST /api/auth/register forwards to API, does NOT set cookies, and returns RegisterResponse", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           success: true,
           data: {
-            accessToken: "jwt-user-1",
-            refreshToken: "ref-user-1",
-            expiresIn: 3600,
-            user: {
-              id: "u-1",
-              fullName: "Jadded Buyer",
-              email: "buyer@jadded.eg",
-              role: "User",
-              roles: ["User"],
-            },
+            requiresEmailVerification: true,
+            email: "buyer@jadded.eg",
+            expiresInSeconds: 600,
+            resendCooldownSeconds: 60,
           },
         }),
         { status: 201, headers: { "Content-Type": "application/json" } }
@@ -79,16 +75,176 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
     });
 
     const res = await POST(req, { params: Promise.resolve({ action: "register" }) });
-    const json = (await res.json()) as { user: { role: string } };
+    const json = (await res.json()) as {
+      requiresEmailVerification: boolean;
+      email: string;
+      expiresInSeconds: number;
+      resendCooldownSeconds: number;
+    };
 
     expect(res.status).toBe(200);
-    expect(json.user.role).toBe("User");
+    expect(json).toEqual({
+      requiresEmailVerification: true,
+      email: "buyer@jadded.eg",
+      expiresInSeconds: 600,
+      resendCooldownSeconds: 60,
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:5000/api/auth/register",
       expect.objectContaining({ method: "POST" })
     );
-    expect(mockCookieMap.get("app_access_token")).toBe("jwt-user-1");
-    expect(mockCookieMap.get("app_refresh_token")).toBe("ref-user-1");
+    expect(mockCookieMap.get("app_access_token")).toBeUndefined();
+    expect(mockCookieMap.get("app_refresh_token")).toBeUndefined();
+  });
+
+  it("POST /api/auth/register forwards Retry-After and X-Request-Id on 429", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          requestId: "req-register-429",
+          error: {
+            code: "OTP_RATE_LIMITED",
+            message: "Too many OTP requests.",
+          },
+        }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": "30",
+            "X-Request-Id": "req-register-429",
+          },
+        }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("http://localhost:3000/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: "Jadded Buyer",
+        email: "buyer@jadded.eg",
+        password: "StrongPass123!",
+      }),
+    });
+
+    const res = await POST(req, { params: Promise.resolve({ action: "register" }) });
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("30");
+    expect(res.headers.get("X-Request-Id")).toBe("req-register-429");
+  });
+
+  it("POST /api/auth/email-otp-verify forwards code, sets HttpOnly cookies on 200, and returns user", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            accessToken: "jwt-verified-1",
+            refreshToken: "ref-verified-1",
+            expiresIn: 3600,
+            user: {
+              id: "u-1",
+              fullName: "Jadded Buyer",
+              email: "buyer@jadded.eg",
+              role: "User",
+              roles: ["User"],
+              isEmailVerified: true,
+              requiresProfileCompletion: false,
+            },
+          },
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Request-Id": "req-otp-verify-1",
+          },
+        }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest(
+      "http://localhost:3000/api/auth/email-otp-verify",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email: "buyer@jadded.eg",
+          code: "123456",
+        }),
+      }
+    );
+
+    const res = await POST(req, {
+      params: Promise.resolve({ action: "email-otp-verify" }),
+    });
+    const json = (await res.json()) as {
+      user: { email: string; isEmailVerified: boolean };
+    };
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Request-Id")).toBe("req-otp-verify-1");
+    expect(json.user.email).toBe("buyer@jadded.eg");
+    expect(json.user.isEmailVerified).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5000/api/auth/email-otp/verify",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ email: "buyer@jadded.eg", code: "123456" }),
+      })
+    );
+    expect(mockCookieMap.get("app_access_token")).toBe("jwt-verified-1");
+    expect(mockCookieMap.get("app_refresh_token")).toBe("ref-verified-1");
+  });
+
+  it("POST /api/auth/email-otp-resend forwards Retry-After and X-Request-Id on 429", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          requestId: "req-otp-resend-429",
+          error: {
+            code: "OTP_RATE_LIMITED",
+            message: "Too many OTP requests.",
+          },
+        }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": "45",
+            "X-Request-Id": "req-otp-resend-429",
+          },
+        }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest(
+      "http://localhost:3000/api/auth/email-otp-resend",
+      {
+        method: "POST",
+        body: JSON.stringify({ email: "buyer@jadded.eg" }),
+      }
+    );
+
+    const res = await POST(req, {
+      params: Promise.resolve({ action: "email-otp-resend" }),
+    });
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("45");
+    expect(res.headers.get("X-Request-Id")).toBe("req-otp-resend-429");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5000/api/auth/email-otp/resend",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ email: "buyer@jadded.eg" }),
+      })
+    );
   });
 
   it("POST /api/auth/login authenticates Admin and persists Admin role cookie", async () => {

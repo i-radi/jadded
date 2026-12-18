@@ -55,8 +55,8 @@ internal sealed partial class SmtpEmailSender(
 
     public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default)
     {
-        var (subject, text) = EmailTemplates.ForCode(purpose, code, 10, language);
-        return SendAsync(new EmailMessage(toEmail, subject, text), ct);
+        var (subject, text, html) = EmailTemplates.ForCodeWithHtml(purpose, code, 10, language);
+        return SendAsync(new EmailMessage(toEmail, subject, text, html), ct);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sent SMTP email to {To} with subject '{Subject}'")]
@@ -97,8 +97,8 @@ internal sealed partial class ResendEmailSender(
 
     public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default)
     {
-        var (subject, text) = EmailTemplates.ForCode(purpose, code, 10, language);
-        return SendAsync(new EmailMessage(toEmail, subject, text), ct);
+        var (subject, text, html) = EmailTemplates.ForCodeWithHtml(purpose, code, 10, language);
+        return SendAsync(new EmailMessage(toEmail, subject, text, html), ct);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sent Resend email to {To} with subject '{Subject}'")]

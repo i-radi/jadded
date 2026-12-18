@@ -55,6 +55,18 @@ export const ar: Record<WebTranslationKey, string> = {
   "auth.noAccount": "ليس لديك حساب؟",
   "auth.hasAccount": "لديك حساب بالفعل؟",
   "auth.verifiedMerchant": "تاجر موثّق",
+  "auth.verifyEmailTitle": "تأكيد البريد الإلكتروني",
+  "auth.verifyEmailSubtitle":
+    "أدخل رمز التحقق المكون من 6 أرقام المرسل إلى بريدك الإلكتروني.",
+  "auth.verifyEmailSentTo": "تم إرسال رمز التحقق إلى",
+  "auth.otpCode": "رمز التحقق",
+  "auth.otpPlaceholder": "123456",
+  "auth.verifyBtn": "تأكيد البريد الإلكتروني",
+  "auth.verifying": "جارٍ التحقق...",
+  "auth.resendCode": "إعادة إرسال الكود",
+  "auth.resendingCode": "جارٍ الإرسال...",
+  "auth.resendCountdown": "إعادة إرسال الكود خلال {seconds} ث",
+  "auth.backToLogin": "العودة لتسجيل الدخول",
 
   "val.emailInvalid": "يرجى إدخال بريد إلكتروني صحيح.",
   "val.passwordMin6": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
@@ -67,6 +79,8 @@ export const ar: Record<WebTranslationKey, string> = {
   "val.fullNameMax": "الاسم الكامل طويل جداً.",
   "val.phoneInvalid": "يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).",
   "val.showroomRequired": "اسم المعرض مطلوب لحسابات التجار.",
+  "val.otpRequired": "يرجى إدخال رمز التحقق المكون من 6 أرقام.",
+  "val.otpFormat": "رمز التحقق يجب أن يكون 6 أرقام بالضبط.",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -76,11 +90,22 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.forbidden": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "err.network": "خطأ في الاتصال بالشبكة. تحقق من اتصالك بالإنترنت.",
   "err.unavailable": "الخدمة غير متاحة حالياً. يرجى المحاولة بعد قليل.",
+  "err.emailVerificationRequired":
+    "يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول. أدخل رمز التحقق أو اطلب رمزاً جديداً.",
+  "err.otpInvalidOrExpired":
+    "رمز التحقق غير صحيح أو منتهي الصلاحية. يرجى طلب رمز جديد.",
+  "err.otpRateLimited":
+    "تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار {seconds} ثانية قبل المحاولة مرة أخرى.",
+  "err.otpRateLimitedGeneric":
+    "تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار قليلاً قبل المحاولة مرة أخرى.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
   "toast.signedOut": "تم تسجيل الخروج.",
   "toast.accountDeleted": "تم حذف حسابك نهائياً.",
+  "toast.verificationCodeSent": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
+  "toast.emailVerified": "تم تأكيد بريدك الإلكتروني بنجاح! مرحباً بك في جَدِّد.",
+  "toast.emailVerificationRequired": "يرجى تأكيد بريدك الإلكتروني للمتابعة.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",

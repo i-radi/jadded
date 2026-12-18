@@ -7,9 +7,22 @@ import {
   getSessionUser,
   setAuthCookies,
 } from "@/lib/auth/session";
-import type { AuthTokenResponse, AuthUser } from "@/types/common";
+import type {
+  AuthTokenResponse,
+  AuthUser,
+  RegisterResponse,
+  ResendEmailOtpResponse,
+} from "@/types/common";
 
-type AuthAction = "login" | "register" | "logout" | "refresh" | "me" | "delete-account";
+type AuthAction =
+  | "login"
+  | "register"
+  | "email-otp-verify"
+  | "email-otp-resend"
+  | "logout"
+  | "refresh"
+  | "me"
+  | "delete-account";
 
 async function forwardToBackend(
   path: string,
@@ -28,9 +41,22 @@ async function forwardToBackend(
   });
 }
 
-function requestIdHeaders(upstream: Response): Record<string, string> | undefined {
-  const id = upstream.headers.get("x-request-id") ?? upstream.headers.get("x-correlation-id");
-  return id ? { "X-Request-Id": id, "X-Correlation-Id": id } : undefined;
+function requestIdHeaders(
+  upstream: Response
+): Record<string, string> | undefined {
+  const headers: Record<string, string> = {};
+  const id =
+    upstream.headers.get("x-request-id") ??
+    upstream.headers.get("x-correlation-id");
+  if (id) {
+    headers["X-Request-Id"] = id;
+    headers["X-Correlation-Id"] = id;
+  }
+  const retryAfter = upstream.headers.get("retry-after");
+  if (retryAfter) {
+    headers["Retry-After"] = retryAfter;
+  }
+  return Object.keys(headers).length > 0 ? headers : undefined;
 }
 
 function unwrapEnvelope<T>(payload: unknown): T {
@@ -240,7 +266,17 @@ export async function POST(
       const fullName =
         String(body.fullName ?? "").trim() || email.split("@")[0] || "Demo User";
 
-      if (action === "login" && body.password === "wrong") {
+      if (action === "register") {
+        const demoRegister: RegisterResponse = {
+          requiresEmailVerification: true,
+          email,
+          expiresInSeconds: 600,
+          resendCooldownSeconds: 60,
+        };
+        return NextResponse.json(demoRegister, { status: 200 });
+      }
+
+      if (body.password === "wrong") {
         return NextResponse.json(
           {
             title: "Invalid credentials",
@@ -252,11 +288,8 @@ export async function POST(
         );
       }
 
-      const isDemoAdmin =
-        action === "login" && email === "admin@jadded.eg";
+      const isDemoAdmin = email === "admin@jadded.eg";
       const demoRole = isDemoAdmin ? "Admin" : "User";
-      const isDemoMerchant =
-        action === "register" && body.accountType === "Merchant";
       const demoUser: AuthUser = {
         id: crypto.randomUUID(),
         fullName: isDemoAdmin ? "Jadded Admin" : fullName,
@@ -265,11 +298,10 @@ export async function POST(
         roles: [demoRole],
         phoneNumber: typeof body.phoneNumber === "string" ? body.phoneNumber : null,
         isPhoneVerified: false,
-        accountType: isDemoMerchant ? "Merchant" : "Individual",
-        showroomName:
-          isDemoMerchant && typeof body.showroomName === "string"
-            ? body.showroomName
-            : null,
+        isEmailVerified: true,
+        requiresProfileCompletion: false,
+        accountType: "Individual",
+        showroomName: null,
         isVerifiedMerchant: false,
       };
 
@@ -293,7 +325,18 @@ export async function POST(
       const payload = await upstream.json().catch(() => ({}));
 
       if (!upstream.ok) {
-        return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
+        return NextResponse.json(payload, {
+          status: upstream.status,
+          headers: requestIdHeaders(upstream),
+        });
+      }
+
+      if (action === "register") {
+        const registerData = unwrapEnvelope<RegisterResponse>(payload);
+        return NextResponse.json(registerData, {
+          status: 200,
+          headers: requestIdHeaders(upstream),
+        });
       }
 
       const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
@@ -306,7 +349,145 @@ export async function POST(
         });
       }
 
-      return NextResponse.json({ user: tokens.user ?? null }, { status: 200, headers: requestIdHeaders(upstream) });
+      return NextResponse.json(
+        { user: tokens.user ?? null },
+        { status: 200, headers: requestIdHeaders(upstream) }
+      );
+    } catch {
+      return NextResponse.json(
+        {
+          title: "Backend unreachable",
+          detail:
+            "Could not connect to the ASP.NET Core API. Verify API_BASE_URL in .env.local or enable NEXT_PUBLIC_DEMO_MODE=true.",
+          status: 503,
+          traceId: crypto.randomUUID(),
+        },
+        { status: 503 }
+      );
+    }
+  }
+
+  if (action === "email-otp-verify") {
+    const body = (await request.json().catch(() => ({}))) as {
+      email?: unknown;
+      code?: unknown;
+    };
+
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const email = String(body.email ?? "demo@example.com").trim().toLowerCase();
+      const code = String(body.code ?? "").trim();
+      if (code !== "123456") {
+        return NextResponse.json(
+          {
+            success: false,
+            requestId: crypto.randomUUID(),
+            error: {
+              code: "OTP_INVALID_OR_EXPIRED",
+              message: "Invalid or expired verification code.",
+            },
+          },
+          { status: 400 }
+        );
+      }
+
+      const demoUser: AuthUser = {
+        id: crypto.randomUUID(),
+        fullName: email.split("@")[0] || "Demo User",
+        email,
+        role: "User",
+        roles: ["User"],
+        phoneNumber: null,
+        isPhoneVerified: false,
+        isEmailVerified: true,
+        requiresProfileCompletion: false,
+        accountType: "Individual",
+        showroomName: null,
+        isVerifiedMerchant: false,
+      };
+
+      await setAuthCookies({
+        accessToken: `demo-jwt-${crypto.randomUUID()}`,
+        refreshToken: `demo-refresh-${crypto.randomUUID()}`,
+        user: demoUser,
+      });
+
+      return NextResponse.json({ user: demoUser }, { status: 200 });
+    }
+
+    try {
+      const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_VERIFY_PATH, {
+        method: "POST",
+        body: JSON.stringify({ email: body.email, code: body.code }),
+      });
+      const payload = await upstream.json().catch(() => ({}));
+
+      if (!upstream.ok) {
+        return NextResponse.json(payload, {
+          status: upstream.status,
+          headers: requestIdHeaders(upstream),
+        });
+      }
+
+      const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
+      if (tokens.accessToken) {
+        await setAuthCookies({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          user: tokens.user,
+          accessTokenMaxAge: tokens.expiresIn,
+        });
+      }
+
+      return NextResponse.json(
+        { user: tokens.user ?? null },
+        { status: 200, headers: requestIdHeaders(upstream) }
+      );
+    } catch {
+      return NextResponse.json(
+        {
+          title: "Backend unreachable",
+          detail:
+            "Could not connect to the ASP.NET Core API. Verify API_BASE_URL in .env.local or enable NEXT_PUBLIC_DEMO_MODE=true.",
+          status: 503,
+          traceId: crypto.randomUUID(),
+        },
+        { status: 503 }
+      );
+    }
+  }
+
+  if (action === "email-otp-resend") {
+    const body = (await request.json().catch(() => ({}))) as {
+      email?: unknown;
+    };
+
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const demoResend: ResendEmailOtpResponse = {
+        sent: true,
+        cooldownSeconds: 60,
+      };
+      return NextResponse.json(demoResend, { status: 200 });
+    }
+
+    try {
+      const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_RESEND_PATH, {
+        method: "POST",
+        body: JSON.stringify({ email: body.email }),
+      });
+      const payload = await upstream.json().catch(() => ({}));
+
+      if (!upstream.ok) {
+        return NextResponse.json(payload, {
+          status: upstream.status,
+          headers: requestIdHeaders(upstream),
+        });
+      }
+
+      const resendData = unwrapEnvelope<ResendEmailOtpResponse>(payload);
+      return NextResponse.json(resendData, {
+        status: 200,
+        headers: requestIdHeaders(upstream),
+      });
     } catch {
       return NextResponse.json(
         {

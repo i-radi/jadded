@@ -45,6 +45,22 @@ export function getUserFriendlyErrorMessage(
   const t = createTranslator(activeLang);
 
   if (isAppError(error)) {
+    if (error.apiCode === "EMAIL_VERIFICATION_REQUIRED") {
+      return t("err.emailVerificationRequired");
+    }
+    if (error.apiCode === "OTP_INVALID_OR_EXPIRED") {
+      return t("err.otpInvalidOrExpired");
+    }
+    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
+      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
+        return t("err.otpRateLimited").replace(
+          "{seconds}",
+          String(error.retryAfterSeconds)
+        );
+      }
+      return t("err.otpRateLimitedGeneric");
+    }
+
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {
       return t("err.invalidCredentials");

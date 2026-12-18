@@ -16,7 +16,9 @@ export type FieldErrors = Record<string, string[]>;
 export interface AppErrorOptions {
   message: string;
   code: ErrorCode;
+  apiCode?: string;
   status?: number;
+  retryAfterSeconds?: number;
   traceId?: string;
   fieldErrors?: FieldErrors;
   cause?: unknown;
@@ -28,7 +30,9 @@ export interface AppErrorOptions {
  */
 export class AppError extends Error {
   public readonly code: ErrorCode;
+  public readonly apiCode?: string;
   public readonly status: number;
+  public readonly retryAfterSeconds?: number;
   public readonly traceId?: string;
   public readonly fieldErrors?: FieldErrors;
 
@@ -36,7 +40,9 @@ export class AppError extends Error {
     super(options.message, { cause: options.cause });
     this.name = "AppError";
     this.code = options.code;
+    this.apiCode = options.apiCode;
     this.status = options.status ?? 500;
+    this.retryAfterSeconds = options.retryAfterSeconds;
     this.traceId = options.traceId;
     this.fieldErrors = options.fieldErrors;
   }

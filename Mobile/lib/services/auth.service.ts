@@ -1,5 +1,8 @@
 import { callApi } from '@/lib/api/http'
-import type { AuthSession } from '@/lib/api/session'
+import type { AuthSession, AuthUser } from '@/lib/api/session'
+
+export type { AuthUser }
+export type AuthResponse = AuthSession
 
 export type UserAccountType = 'Individual' | 'Merchant'
 
@@ -17,6 +20,27 @@ export interface RegisterPayload {
   showroomName?: string
 }
 
+export interface RegisterResponse {
+  requiresEmailVerification: boolean
+  email: string
+  expiresInSeconds: number
+  resendCooldownSeconds: number
+}
+
+export interface VerifyEmailOtpPayload {
+  email: string
+  code: string
+}
+
+export interface ResendEmailOtpPayload {
+  email: string
+}
+
+export interface ResendEmailOtpResponse {
+  sent: boolean
+  cooldownSeconds: number
+}
+
 export interface AuthUserProfile {
   id: string
   fullName: string
@@ -25,21 +49,39 @@ export interface AuthUserProfile {
   roles: string[]
   phoneNumber?: string | null
   isPhoneVerified?: boolean
+  isEmailVerified?: boolean
+  requiresProfileCompletion?: boolean
   accountType?: UserAccountType
   showroomName?: string | null
   isVerifiedMerchant?: boolean
 }
 
-export async function login(payload: LoginPayload): Promise<AuthSession> {
-  return callApi<AuthSession>('/api/auth/login', {
+export async function login(payload: LoginPayload): Promise<AuthResponse> {
+  return callApi<AuthResponse>('/api/auth/login', {
     method: 'POST',
     auth: false,
     body: payload,
   })
 }
 
-export async function register(payload: RegisterPayload): Promise<AuthSession> {
-  return callApi<AuthSession>('/api/auth/register', {
+export async function register(payload: RegisterPayload): Promise<RegisterResponse> {
+  return callApi<RegisterResponse>('/api/auth/register', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+export async function verifyEmailOtp(payload: VerifyEmailOtpPayload): Promise<AuthResponse> {
+  return callApi<AuthResponse>('/api/auth/email-otp/verify', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+export async function resendEmailOtp(payload: ResendEmailOtpPayload): Promise<ResendEmailOtpResponse> {
+  return callApi<ResendEmailOtpResponse>('/api/auth/email-otp/resend', {
     method: 'POST',
     auth: false,
     body: payload,

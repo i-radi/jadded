@@ -41,7 +41,7 @@ public sealed class LoginHandler(
             .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
 #pragma warning restore CA1304, CA1311, CA1862
 
-        if (user is null)
+        if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash))
         {
             if (passwordHasher is Jadded.Application.Common.IPasswordHasherExtended ext)
             {
@@ -64,6 +64,11 @@ public sealed class LoginHandler(
         if (!user.IsActive)
         {
             return Forbidden<AuthResponse>("This account is inactive.", ApiErrorCodes.AccountInactive);
+        }
+
+        if (!user.IsEmailVerified)
+        {
+            return Forbidden<AuthResponse>("Email verification is required before signing in.", ApiErrorCodes.EmailVerificationRequired);
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
