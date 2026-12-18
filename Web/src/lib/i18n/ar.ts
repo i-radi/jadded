@@ -88,6 +88,9 @@ export const ar: Record<WebTranslationKey, string> = {
   "val.showroomRequired": "اسم المعرض مطلوب لحسابات التجار.",
   "val.otpRequired": "يرجى إدخال رمز التحقق المكون من 6 أرقام.",
   "val.otpFormat": "رمز التحقق يجب أن يكون 6 أرقام بالضبط.",
+  "val.banReasonMin": "سبب الحظر يجب أن يكون 5 أحرف على الأقل.",
+  "val.banReasonMax": "سبب الحظر يجب ألا يتجاوز 500 حرف.",
+  "val.noteMax": "الملاحظة يجب ألا تتجاوز 500 حرف.",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -115,6 +118,10 @@ export const ar: Record<WebTranslationKey, string> = {
     "يجب على حسابات الإدارة تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.",
   "err.profilePhoneRequired":
     "يرجى إدخال رقم موبايل مصري صحيح لإكمال ملفك الشخصي.",
+  "err.cannotBanAdmin": "لا يمكن حظر حسابات الإدارة.",
+  "err.selfRoleChangeNotAllowed": "لا يمكنك تغيير دورك الخاص.",
+  "err.lastAdminProtected":
+    "لا يمكن إزالة صلاحية الإدارة من آخر حساب أدمن متبقٍ.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -124,6 +131,9 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.emailVerified": "تم تأكيد بريدك الإلكتروني بنجاح! مرحباً بك في جَدِّد.",
   "toast.emailVerificationRequired": "يرجى تأكيد بريدك الإلكتروني للمتابعة.",
   "toast.profileCompleted": "تم تحديث ملفك الشخصي بنجاح!",
+  "toast.userBanned": "تم حظر المستخدم بنجاح.",
+  "toast.userUnbanned": "تم فك حظر المستخدم بنجاح.",
+  "toast.userRoleUpdated": "تم تحديث صلاحية المستخدم بنجاح.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -137,4 +147,39 @@ export const ar: Record<WebTranslationKey, string> = {
   "account.deleteBtn": "حذف حسابي نهائياً",
   "account.deleteConfirm": "تأكيد الحذف النهائي",
   "account.cancel": "إلغاء",
+
+  "adminUsers.colRole": "الدور",
+  "adminUsers.roleAdmin": "أدمن",
+  "adminUsers.roleUser": "مستخدم",
+  "adminUsers.colEmailVerified": "البريد",
+  "adminUsers.verified": "مؤكد",
+  "adminUsers.unverified": "غير مؤكد",
+  "adminUsers.colStatus": "الحالة",
+  "adminUsers.statusActive": "نشط",
+  "adminUsers.statusBanned": "محظور",
+  "adminUsers.banAction": "حظر",
+  "adminUsers.unbanAction": "فك الحظر",
+  "adminUsers.promoteAction": "ترقية لأدمن",
+  "adminUsers.demoteAction": "تخفيض لمستخدم",
+  "adminUsers.banTitle": "حظر المستخدم",
+  "adminUsers.banDesc":
+    "حظر هذا المستخدم يؤدي فوراً إلى إلغاء جلساته النشطة وإخفاء إعلاناته.",
+  "adminUsers.banReasonLabel": "سبب الحظر (إلزامي)",
+  "adminUsers.banReasonPlaceholder":
+    "اشرح سبب حظر هذا المستخدم (من 5 إلى 500 حرف)...",
+  "adminUsers.banConfirm": "تأكيد الحظر",
+  "adminUsers.unbanTitle": "فك حظر المستخدم",
+  "adminUsers.unbanDesc": "يعيد تفعيل الحساب ليتمكن المستخدم من تسجيل الدخول مجدداً.",
+  "adminUsers.unbanNoteLabel": "ملاحظة (اختياري)",
+  "adminUsers.unbanNotePlaceholder": "ملاحظة اختيارية لسجل المراجعة...",
+  "adminUsers.unbanConfirm": "تأكيد فك الحظر",
+  "adminUsers.roleTitlePromote": "ترقية إلى أدمن",
+  "adminUsers.roleTitleDemote": "تخفيض إلى مستخدم",
+  "adminUsers.roleDescPromote": "منح صلاحيات لوحة الإدارة الكاملة لهذا المستخدم.",
+  "adminUsers.roleDescDemote":
+    "إزالة صلاحيات الإدارة وإرجاع الحساب إلى مستخدم عادي.",
+  "adminUsers.roleReasonLabel": "السبب (اختياري)",
+  "adminUsers.roleReasonPlaceholder": "سبب اختياري لتغيير الصلاحية...",
+  "adminUsers.roleConfirm": "تأكيد تغيير الصلاحية",
+  "adminUsers.saving": "جارٍ الحفظ...",
 };

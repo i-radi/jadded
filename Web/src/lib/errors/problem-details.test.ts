@@ -140,6 +140,9 @@ describe("RFC 7807 ProblemDetails parser", () => {
       "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN",
       "USER_BANNED",
       "PROFILE_PHONE_REQUIRED",
+      "CANNOT_BAN_ADMIN",
+      "SELF_ROLE_CHANGE_NOT_ALLOWED",
+      "LAST_ADMIN_PROTECTED",
     ] as const;
 
     for (const code of codes) {

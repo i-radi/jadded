@@ -86,6 +86,9 @@ export const en = {
   "val.showroomRequired": "Showroom name is required for Merchant accounts.",
   "val.otpRequired": "Please enter the 6-digit verification code.",
   "val.otpFormat": "Verification code must be exactly 6 digits.",
+  "val.banReasonMin": "Ban reason must be at least 5 characters.",
+  "val.banReasonMax": "Ban reason must be at most 500 characters.",
+  "val.noteMax": "Note must be at most 500 characters.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -113,6 +116,10 @@ export const en = {
     "Admin accounts must sign in using email and password.",
   "err.profilePhoneRequired":
     "Please enter a valid Egyptian mobile number to complete your profile.",
+  "err.cannotBanAdmin": "Admin accounts cannot be banned.",
+  "err.selfRoleChangeNotAllowed": "You cannot change your own role.",
+  "err.lastAdminProtected":
+    "Cannot remove Admin role from the last remaining Admin.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -122,6 +129,9 @@ export const en = {
   "toast.emailVerified": "Email verified successfully! Welcome to Jadded.",
   "toast.emailVerificationRequired": "Please verify your email to continue.",
   "toast.profileCompleted": "Profile updated successfully!",
+  "toast.userBanned": "User has been banned.",
+  "toast.userUnbanned": "User has been unbanned.",
+  "toast.userRoleUpdated": "User role updated successfully.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -135,6 +145,43 @@ export const en = {
   "account.deleteBtn": "Delete My Account",
   "account.deleteConfirm": "Confirm Permanent Deletion",
   "account.cancel": "Cancel",
+
+  "adminUsers.colRole": "Role",
+  "adminUsers.roleAdmin": "Admin",
+  "adminUsers.roleUser": "User",
+  "adminUsers.colEmailVerified": "Email",
+  "adminUsers.verified": "Verified",
+  "adminUsers.unverified": "Unverified",
+  "adminUsers.colStatus": "Status",
+  "adminUsers.statusActive": "Active",
+  "adminUsers.statusBanned": "Banned",
+  "adminUsers.banAction": "Ban",
+  "adminUsers.unbanAction": "Unban",
+  "adminUsers.promoteAction": "Promote to Admin",
+  "adminUsers.demoteAction": "Demote to User",
+  "adminUsers.banTitle": "Ban User",
+  "adminUsers.banDesc":
+    "Banning this user immediately revokes their active sessions and hides their listings.",
+  "adminUsers.banReasonLabel": "Ban reason (required)",
+  "adminUsers.banReasonPlaceholder":
+    "Explain why this user is being banned (5–500 characters)...",
+  "adminUsers.banConfirm": "Confirm Ban",
+  "adminUsers.unbanTitle": "Unban User",
+  "adminUsers.unbanDesc":
+    "Restores account access so the user can sign in again.",
+  "adminUsers.unbanNoteLabel": "Note (optional)",
+  "adminUsers.unbanNotePlaceholder": "Optional note for audit trail...",
+  "adminUsers.unbanConfirm": "Confirm Unban",
+  "adminUsers.roleTitlePromote": "Promote to Admin",
+  "adminUsers.roleTitleDemote": "Demote to User",
+  "adminUsers.roleDescPromote":
+    "Grant full Admin portal permissions to this user.",
+  "adminUsers.roleDescDemote":
+    "Remove Admin permissions and revert this account to standard User.",
+  "adminUsers.roleReasonLabel": "Reason (optional)",
+  "adminUsers.roleReasonPlaceholder": "Optional reason for role change...",
+  "adminUsers.roleConfirm": "Confirm Role Change",
+  "adminUsers.saving": "Saving...",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

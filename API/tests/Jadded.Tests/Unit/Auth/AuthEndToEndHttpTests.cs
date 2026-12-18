@@ -155,6 +155,73 @@ public sealed class AuthEndToEndHttpTests
         Assert.Equal(HttpStatusCode.NoContent, delRes.StatusCode);
     }
 
+    [Fact]
+    public async Task HttpAuthPipeline_BanUserImmediatelyBlocksJwtWith403UserBanned()
+    {
+        await using var factory = new InMemoryAuthApiFactory();
+        using var client = factory.CreateClient();
+
+        // Admin login
+        var adminLoginRes = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            email = "admin@jadded.eg",
+            password = "Admin@123456",
+        });
+        Assert.Equal(HttpStatusCode.OK, adminLoginRes.StatusCode);
+        var adminToken = (await adminLoginRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions))
+            .GetProperty("data").GetProperty("accessToken").GetString();
+
+        // Register & verify regular user
+        var regRes = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            fullName = "Ban Target",
+            email = "bantarget@jadded.eg",
+            password = "StrongPass123!",
+            phoneNumber = "01099999999",
+        });
+        Assert.Equal(HttpStatusCode.Created, regRes.StatusCode);
+
+        var verifyRes = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new
+        {
+            email = "bantarget@jadded.eg",
+            code = factory.EmailSender.CodesByEmail["bantarget@jadded.eg"],
+        });
+        Assert.Equal(HttpStatusCode.OK, verifyRes.StatusCode);
+        var userData = (await verifyRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).GetProperty("data");
+        var userId = userData.GetProperty("user").GetProperty("id").GetGuid();
+        var userJwt = userData.GetProperty("accessToken").GetString();
+        var userRefresh = userData.GetProperty("refreshToken").GetString();
+
+        // Warm CachedAccessTokenStateCheck with a valid /api/auth/me call
+        using var meBeforeReq = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        meBeforeReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
+        var meBeforeRes = await client.SendAsync(meBeforeReq);
+        Assert.Equal(HttpStatusCode.OK, meBeforeRes.StatusCode);
+
+        // Admin bans the user
+        using var banReq = new HttpRequestMessage(HttpMethod.Post, $"/api/admin/users/{userId}/ban")
+        {
+            Content = JsonContent.Create(new { reason = "Policy violation during QA" }),
+        };
+        banReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var banRes = await client.SendAsync(banReq);
+        Assert.Equal(HttpStatusCode.OK, banRes.StatusCode);
+
+        // Immediately calling /api/auth/me with the previously valid JWT returns 403 USER_BANNED (NOT 401)
+        using var meAfterReq = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        meAfterReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
+        var meAfterRes = await client.SendAsync(meAfterReq);
+        Assert.Equal(HttpStatusCode.Forbidden, meAfterRes.StatusCode);
+        var meAfterBody = await meAfterRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal("USER_BANNED", meAfterBody.GetProperty("error").GetProperty("code").GetString());
+
+        // Calling /api/auth/refresh also returns 403 USER_BANNED
+        var refreshRes = await client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = userRefresh });
+        Assert.Equal(HttpStatusCode.Forbidden, refreshRes.StatusCode);
+        var refreshBody = await refreshRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal("USER_BANNED", refreshBody.GetProperty("error").GetProperty("code").GetString());
+    }
+
     private sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
     {
         private readonly string _dbName = $"jadded-http-auth-{Guid.NewGuid():N}";

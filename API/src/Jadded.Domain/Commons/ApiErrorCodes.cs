@@ -40,6 +40,9 @@ public static class ApiErrorCodes
     public const string AccountInactive = "ACCOUNT_INACTIVE";
     public const string UserNotFound = "USER_NOT_FOUND";
     public const string UserBanned = "USER_BANNED";
+    public const string CannotBanAdmin = "CANNOT_BAN_ADMIN";
+    public const string SelfRoleChangeNotAllowed = "SELF_ROLE_CHANGE_NOT_ALLOWED";
+    public const string LastAdminProtected = "LAST_ADMIN_PROTECTED";
     public const string InvalidPhoneNumber = "INVALID_PHONE_NUMBER";
     public const string ShowroomNameRequired = "SHOWROOM_NAME_REQUIRED";
     public const string MerchantAccountRequired = "MERCHANT_ACCOUNT_REQUIRED";

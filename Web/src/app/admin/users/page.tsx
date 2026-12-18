@@ -18,7 +18,7 @@ async function AdminUsersGuard() {
     redirect("/");
   }
 
-  return <AdminUsersTable />;
+  return <AdminUsersTable currentUserId={user.id} />;
 }
 
 export default function AdminUsersPage() {

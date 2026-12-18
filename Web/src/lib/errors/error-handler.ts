@@ -78,6 +78,15 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "PROFILE_PHONE_REQUIRED") {
       return t("err.profilePhoneRequired");
     }
+    if (error.apiCode === "CANNOT_BAN_ADMIN") {
+      return t("err.cannotBanAdmin");
+    }
+    if (error.apiCode === "SELF_ROLE_CHANGE_NOT_ALLOWED") {
+      return t("err.selfRoleChangeNotAllowed");
+    }
+    if (error.apiCode === "LAST_ADMIN_PROTECTED") {
+      return t("err.lastAdminProtected");
+    }
 
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {

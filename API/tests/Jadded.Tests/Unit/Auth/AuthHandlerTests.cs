@@ -417,6 +417,7 @@ public sealed class AuthHandlerTests
 
     private sealed class NoOpAccessTokenStateCheck : IAccessTokenStateCheck
     {
+        public Task<AccessTokenState> CheckAsync(Guid userId, Guid? sessionId, CancellationToken ct = default) => Task.FromResult(AccessTokenState.Active);
         public Task<bool> IsActiveAsync(Guid userId, Guid? sessionId, CancellationToken ct = default) => Task.FromResult(true);
         public void InvalidateUser(Guid userId) { }
     }
