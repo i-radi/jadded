@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
@@ -31,6 +32,9 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
     public DbSet<UserExternalLogin> UserExternalLogins => Set<UserExternalLogin>();
+    public DbSet<Governorate> Governorates => Set<Governorate>();
+    public DbSet<District> Districts => Set<District>();
+    public DbSet<GeoWaitlistEntry> GeoWaitlist => Set<GeoWaitlistEntry>();
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

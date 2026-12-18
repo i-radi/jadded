@@ -57,4 +57,10 @@ public static class ApiErrorCodes
 
     public const string ProductNotFound = "PRODUCT_NOT_FOUND";
     public const string ProductDuplicateSku = "PRODUCT_DUPLICATE_SKU";
+
+    public const string GovernorateNotFound = "GOVERNORATE_NOT_FOUND";
+    public const string DistrictNotFound = "DISTRICT_NOT_FOUND";
+    public const string GeoAreaInactive = "GEO_AREA_INACTIVE";
+    public const string GeoAreaAlreadyActive = "GEO_AREA_ALREADY_ACTIVE";
+    public const string LastActiveGovernorateProtected = "LAST_ACTIVE_GOVERNORATE_PROTECTED";
 }
