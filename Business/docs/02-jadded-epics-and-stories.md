@@ -3,7 +3,7 @@
 - **Source BRD:** [02-jadded-marketplace-brd.md](./02-jadded-marketplace-brd.md) (`BRD-002` — Approved)
 - **Total Epics:** 8 (`EPIC-00` – `EPIC-07`)
 - **Total Stories:** 34 (`STORY-001` – `STORY-034`)
-- **Total Story Points:** 147
+- **Total Story Points:** 149
 - **Planned Sprints:** 7
 
 ---
@@ -14,7 +14,7 @@
 | --- | --- | :---: | --- |
 | **Sprint 1 (Done)** | `EPIC-00` (`STORY-001`–`003`) + `STORY-004`, `STORY-005`, `STORY-030` | 22 | Full `Jadded` rename & branding across API/Web/Mobile/CI + user profiles, merchant verification, account deletion & legal pages |
 | **Sprint 2** | `STORY-031`, `STORY-032`, `STORY-033`, `STORY-034` + `STORY-007` | 21 | Primary Google & Apple Sign-In, mandatory Email OTP for email/password registration, phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
-| **Sprint 3** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 17 | Egypt geo rollout (Greater Cairo active), 6-parent/24-sub category tree & pricing rules |
+| **Sprint 3** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 19 | Egypt geo rollout (Alexandria active with ~30 neighborhoods + Coming Soon waitlist), 6-parent/24-sub category tree & pricing rules |
 | **Sprint 4** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
 | **Sprint 5** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
 | **Sprint 6** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
@@ -221,46 +221,51 @@
 ---
 
 ## `EPIC-02`: Egypt Geo Catalog & Hyper-Local Rollout Controls
-**Business Goal:** Seed Egyptian governorates and districts with coordinates and `IsActive` flags so Jadded launches in Greater Cairo and expands dynamically with Haversine proximity sorting.
+**Business Goal:** Seed all 27 Egyptian governorates and major districts with coordinates and `IsActive` flags so Jadded launches in **Alexandria (`الإسكندرية`, ~30 neighborhoods)** first, shows "قريباً" + Waitlist for inactive governorates, and expands smoothly in phases (**Phase 2: Greater Cairo → Phase 3: Delta → Phase 4: Upper Egypt, Sinai, Canal & Red Sea**) with Haversine proximity sorting.
 
-### `STORY-008`: Egypt Governorates & Districts Schema + Greater Cairo Seed
+### `STORY-008`: Egypt Governorates & Districts Schema + Full Alexandria Seed & Geo Waitlist Table
 - **As a** Platform Architect
-- **I want to** store all Egyptian governorates and major districts with `Latitude`, `Longitude`, and `IsActive` flags
-- **So that** proximity calculations and controlled geographic rollout work from PostgreSQL
+- **I want to** store all 27 Egyptian governorates and major districts with `Latitude`, `Longitude`, and `IsActive` flags, plus a `geo_waitlist` table
+- **So that** Jadded launches with complete Alexandria neighborhood coverage while recording user demand for upcoming governorates
 - **Story Points:** 3
 - **Labels:** `db`, `api`
 - **Acceptance Criteria:**
-  1. **Given** the SQL migration runs, **When** seed data is applied, **Then** Cairo, Giza, and Qalyubia (and their major districts) have `IsActive = true`, while other governorates have `IsActive = false`.
-  2. **Given** a district row, **When** inspected, **Then** it includes `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, and `GovernorateId`.
+  1. **Given** the SQL migration runs, **When** seed data is applied, **Then** **Alexandria (`الإسكندرية`)** and all ~30 major neighborhoods (المنتزه، المعمورة، أبو قير، المندرة، العصافرة، ميامي، سيدي بشر، فيكتوريا، السيوف، لوران، سان ستيفانو، جليم، زيزينيا، باكوس، فلمنج، رشدي، كفر عبده، سيدي جابر، سموحة، سبورتنج، الإبراهيمية، كامب شيزار، الشاطبي، الأزاريطة، محطة الرمل، المنشية، محرم بك، كرموز، الورديان، العجمي / البيطاش / الهانوفيل، العامرية، كينج مريوط، برج العرب الجديدة) have `IsActive = true`, while all other 26 governorates (Greater Cairo, Delta, Upper Egypt, Sinai, Canal, Red Sea) and their major districts have `IsActive = false`.
+  2. **Given** a district row, **When** inspected, **Then** it includes `NameAr`, `NameEn`, `Slug`, `Latitude`, `Longitude`, `GovernorateId`, and `IsActive`.
+  3. **Given** `geo_waitlist` table, **When** created, **Then** it stores `GovernorateId`, optional `DistrictId`, optional `UserId`, `Email`/`PhoneNumber`, and standard audit/soft-delete columns.
 - **Technical Tasks:**
-  - [ ] DB: Migration for `governorates` and `districts` + comprehensive Egypt seed script
+  - [ ] DB: Migration for `governorates`, `districts`, and `geo_waitlist` + comprehensive Egypt seed script (Alexandria active)
   - [ ] API: EF Core entities and configurations
 
-### `STORY-009`: Admin Geo Rollout Management (`IsActive` Toggle)
+### `STORY-009`: Admin Geo Rollout Management (`IsActive` Toggle + Waitlist Demand Insights)
 - **As a** Platform Admin
-- **I want to** enable or disable governorates and districts from the Admin Portal
-- **So that** we can expand to Alexandria or Delta cities live without code deployments
+- **I want to** enable or disable governorates and districts from the Admin Portal and see waitlist demand counts per governorate
+- **So that** we can expand in phases (**Greater Cairo → Delta → Upper Egypt & Sinai**) live without code deployments based on real demand
 - **Story Points:** 3
 - **Labels:** `api`, `web`
 - **Acceptance Criteria:**
-  1. **Given** Admin toggles Alexandria `IsActive = true` via `PATCH /api/v1/admin/geo/governorates/{id}`, **When** saved, **Then** Alexandria districts immediately appear in `GET /api/v1/geo/active`.
-  2. **Given** a governorate has `IsActive = false`, **When** a seller submits a listing in its district, **Then** API returns HTTP `422` `GEO_AREA_INACTIVE`.
+  1. **Given** Admin toggles Cairo (`القاهرة`) `IsActive = true` via `PATCH /api/v1/admin/geo/governorates/{id}`, **When** saved, **Then** Cairo districts immediately flip to active in `GET /api/v1/geo/catalog` and `GET /api/v1/geo/active`.
+  2. **Given** Admin opens the Geo Rollout `DataTable`, **When** rendered, **Then** each governorate displays its `IsActive` status and `waitlistCount` so Marketing can prioritize upcoming launches.
+  3. **Given** a governorate or district has `IsActive = false`, **When** a seller submits a listing in its district, **Then** API returns HTTP `422` `GEO_AREA_INACTIVE`.
 - **Technical Tasks:**
-  - [ ] API: Admin Geo DataTable query + toggle endpoints
+  - [ ] API: Admin Geo DataTable query (with `waitlistCount`) + toggle endpoints
   - [ ] Web: Admin Geo Rollout `DataTable` page
 
-### `STORY-010`: Public Active Geo Selector & Haversine Proximity Utility
+### `STORY-010`: Public Geo Catalog Selector (`قريباً` + Waitlist), Default Alexandria Landing & Haversine Proximity Utility
 - **As a** buyer or seller
-- **I want to** pick my governorate and district from active areas and have listings ranked by real distance (km)
-- **So that** I find items within a 15–60 minute drive first
-- **Story Points:** 3
+- **I want to** land directly on active Alexandria listings, pick my neighborhood (or see a "قريباً" Coming Soon + Notify-Me option if I pick another governorate), and rank listings by real distance (km)
+- **So that** campaign visitors browse immediately without friction while users in other governorates can join the launch waitlist
+- **Story Points:** 5
 - **Labels:** `api`, `web`, `mobile`
 - **Acceptance Criteria:**
-  1. **Given** `GET /api/v1/geo/active`, **When** called, **Then** only `IsActive = true` governorates and their active districts are returned with AR/EN names and coordinates.
-  2. **Given** a buyer selects Maadi (`lat/lng`), **When** Haversine distance is computed, **Then** Maadi = `0 km`, nearby Cairo/Giza districts are ordered by ascending km, and districts > 35–40 km are excluded unless radius is widened.
+  1. **Given** `GET /api/v1/geo/catalog`, **When** called, **Then** all 27 governorates return (active first — Alexandria at top with `isActive = true` — followed by inactive governorates with `isActive = false`), while `GET /api/v1/geo/active` returns active governorates/districts only.
+  2. **Given** a first-time guest visits Web or Mobile (including from a marketing campaign), **When** no location is saved yet, **Then** the app defaults automatically to **Alexandria (`الإسكندرية`, `Full Governorate`)** with zero blocking popups so live listings display immediately.
+  3. **Given** a user selects an inactive governorate/district (e.g., Cairo or Mansoura), **When** selected in the geo selector, **Then** UI shows a localized AR/EN **"قريباً" (Coming Soon)** card with a **"بلّغني لما نفتح" (Notify Me)** form (`POST /api/v1/geo/waitlist`) plus a quick button to browse Alexandria listings.
+  4. **Given** a seller opens "Create Listing" (`STORY-014`) and picks an inactive governorate, **When** selected, **Then** UI shows a friendly Coming Soon warning + Notify-Me option before submit (while API enforces `422 GEO_AREA_INACTIVE`).
+  5. **Given** a buyer selects Smouha (`سموحة`, `lat/lng`), **When** Haversine distance is computed, **Then** Smouha = `0 km`, nearby Alexandria districts (Sidi Gaber, Kafr Abdo, Roushdy, etc.) order by ascending km, and radius presets support `Same District (0 km)`, `10 km`, `25 km`, and `Full Governorate`.
 - **Technical Tasks:**
-  - [ ] API: `GET /api/v1/geo/active` + SQL/EF Haversine distance helper + unit tests
-  - [ ] Web & Mobile: Cascading Governorate → District selector component
+  - [ ] API: `GET /api/v1/geo/catalog`, `GET /api/v1/geo/active`, `POST /api/v1/geo/waitlist` + SQL/EF Haversine distance helper + unit tests
+  - [ ] Web & Mobile: Cascading Governorate → District selector with `قريباً` badge, Coming Soon + Notify-Me card, and zero-friction Alexandria default
 
 ---
 
@@ -425,8 +430,8 @@
 - **Story Points:** 8
 - **Labels:** `api`, `web`, `mobile`
 - **Acceptance Criteria:**
-  1. **Given** a buyer selects Maadi with `35 km` radius, **When** `GET /api/v1/listings` runs, **Then** only active listings within 35 km are returned (Alexandria excluded even if `سوبر بيت`).
-  2. **Given** two listings within the buyer's 35 km scope, **When** one belongs to `سوبر بيت` (`PriorityWeight` highest) or has an active 7-day `Boost` (`IsFeatured = true`), **Then** it ranks above standard listings, and ties break by ascending Haversine km distance then `CreatedAt DESC`.
+  1. **Given** a buyer selects Smouha (Alexandria) with `25 km` (or `Full Governorate`) radius, **When** `GET /api/v1/listings` runs, **Then** only active listings within that scope are returned (Cairo/other governorates excluded even if `سوبر بيت`).
+  2. **Given** two listings within the buyer's active scope, **When** one belongs to `سوبر بيت` (`PriorityWeight` highest) or has an active 7-day `Boost` (`IsFeatured = true`), **Then** it ranks above standard listings, and ties break by ascending Haversine km distance then `CreatedAt DESC`.
   3. **Given** a non-`Approved` listing (`PendingReview`, `Sold`, `SuspendedByReports`), **When** queried publicly, **Then** it is never returned.
 - **Technical Tasks:**
   - [ ] API: Keyset/offset public discovery query with bounding-box + Haversine + priority sort + tests
@@ -434,7 +439,7 @@
 
 ### `STORY-022`: Advanced Filtering (`IndividualsOnly`, Category, Condition, Price, Radius)
 - **As a** buyer
-- **I want to** filter listings by "Individuals Only (من بيت لبيت)", category, condition grade, price range, and distance radius
+- **I want to** filter listings by "Individuals Only (من بيت لبيت)", category, condition grade, price range, and coastal-friendly distance radius (`Same District`, `10 km`, `25 km`, `Full Governorate`)
 - **So that** whether I am furnishing a flat or a technician looking for repairable items, I find exact matches fast
 - **Story Points:** 5
 - **Labels:** `api`, `web`, `mobile`
