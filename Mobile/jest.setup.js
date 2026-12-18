@@ -35,3 +35,54 @@ jest.mock('expo-linking', () => ({
   getInitialURL: jest.fn().mockResolvedValue(null),
   openURL: jest.fn().mockResolvedValue(true),
 }))
+
+jest.mock('expo-apple-authentication', () => {
+  const React = require('react')
+  const { TouchableOpacity, Text } = require('react-native')
+  return {
+    isAvailableAsync: jest.fn().mockResolvedValue(false),
+    signInAsync: jest.fn().mockResolvedValue({
+      identityToken: 'mock-apple-id-token',
+      fullName: { givenName: 'Jadded', familyName: 'User' },
+      email: 'user@example.com',
+    }),
+    AppleAuthenticationScope: {
+      FULL_NAME: 0,
+      EMAIL: 1,
+    },
+    AppleAuthenticationButtonType: {
+      SIGN_IN: 0,
+      CONTINUE: 1,
+      SIGN_UP: 2,
+    },
+    AppleAuthenticationButtonStyle: {
+      WHITE: 0,
+      WHITE_OUTLINE: 1,
+      BLACK: 2,
+    },
+    AppleAuthenticationButton: ({ onPress }: { onPress?: () => void }) =>
+      React.createElement(
+        TouchableOpacity,
+        { onPress, testID: 'apple-signin-button' },
+        React.createElement(Text, null, 'Sign in with Apple'),
+      ),
+  }
+})
+
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn().mockResolvedValue(true),
+    signIn: jest.fn().mockResolvedValue({
+      type: 'success',
+      data: { idToken: 'mock-google-id-token' },
+    }),
+    signOut: jest.fn().mockResolvedValue(null),
+  },
+  isErrorWithCode: jest.fn((err: unknown) => typeof err === 'object' && err !== null && 'code' in err),
+  statusCodes: {
+    SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
+    IN_PROGRESS: 'IN_PROGRESS',
+    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+  },
+}))

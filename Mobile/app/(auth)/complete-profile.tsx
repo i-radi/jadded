@@ -1,0 +1,170 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
+import { Card } from '@/components/ui/Primitives'
+import { useAuth } from '@/contexts/AuthContext'
+import { useI18n } from '@/contexts/I18nContext'
+import { rtlText } from '@/lib/i18n/rtl-style'
+import { updateProfile, type UserAccountType } from '@/lib/services/auth.service'
+import { colors, fonts, spacing } from '@/lib/theme'
+
+const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
+
+export default function CompleteProfileScreen() {
+  const router = useRouter()
+  const { user, updateUser } = useAuth()
+  const { t, lang, setLang, isRTL } = useI18n()
+
+  const [fullName, setFullName] = useState(user?.fullName ?? '')
+  const didPrefillRef = useRef(Boolean(user?.fullName))
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [accountType, setAccountType] = useState<UserAccountType>('Individual')
+  const [showroomName, setShowroomName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!didPrefillRef.current && user?.fullName) {
+      didPrefillRef.current = true
+      setFullName(user.fullName)
+    }
+  }, [user?.fullName])
+
+  const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
+  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
+
+  const canSubmit = fullName.trim().length >= 2 && phoneValid && showroomValid && !busy
+
+  const handleSave = async () => {
+    if (!canSubmit) return
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      const updatedUser = await updateProfile({
+        fullName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        accountType,
+        showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
+      })
+      await updateUser(updatedUser)
+      router.replace('/(tabs)')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <KeyboardSafeView hasBottomSafeArea>
+        <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
+          <View style={s.topBar}>
+            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+              <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={s.brandHeader}>
+            <Text style={[s.brandTitle, rtlText(isRTL)]}>{t('brand.name')}</Text>
+            <Text style={[s.brandTagline, rtlText(isRTL)]}>{t('brand.tagline')}</Text>
+          </View>
+
+          <Card style={{ gap: spacing.sm }}>
+            <Text style={[s.title, rtlText(isRTL)]}>{t('auth.completeProfileTitle')}</Text>
+            <Text style={[s.subtitle, rtlText(isRTL)]}>{t('auth.completeProfileSubtitle')}</Text>
+            {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+
+            <Input label={t('auth.fullName')} value={fullName} onChangeText={setFullName} />
+            <Input
+              label={t('auth.phone')}
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+              error={phoneError}
+              keyboardType="phone-pad"
+            />
+
+            <Text style={[s.label, rtlText(isRTL)]}>{t('auth.accountType')}</Text>
+            <View style={s.chipRow}>
+              <TouchableOpacity
+                style={[s.chip, accountType === 'Individual' && s.chipActive]}
+                onPress={() => setAccountType('Individual')}
+              >
+                <Text style={[s.chipTxt, accountType === 'Individual' && s.chipTxtActive]}>
+                  {t('auth.individual')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[s.chip, accountType === 'Merchant' && s.chipActive]}
+                onPress={() => setAccountType('Merchant')}
+              >
+                <Text style={[s.chipTxt, accountType === 'Merchant' && s.chipTxtActive]}>
+                  {t('auth.merchant')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {accountType === 'Merchant' ? (
+              <Input label={t('auth.showroomName')} value={showroomName} onChangeText={setShowroomName} />
+            ) : null}
+
+            <Button
+              label={t('auth.saveProfile')}
+              onPress={handleSave}
+              disabled={!canSubmit}
+              loading={busy}
+              testID="save-profile-button"
+            />
+            <Button
+              label={t('auth.skipForNow')}
+              tone="plain"
+              onPress={() => router.replace('/(tabs)')}
+              disabled={busy}
+              testID="skip-profile-button"
+            />
+          </Card>
+        </KeyboardSafeScrollView>
+      </KeyboardSafeView>
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.lg },
+  topBar: { flexDirection: 'row', justifyContent: 'flex-end' },
+  langBtn: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14 },
+  brandHeader: {
+    backgroundColor: '#CCFBF1',
+    borderRadius: 14,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    gap: 4,
+  },
+  brandTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.primary },
+  brandTagline: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
+  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.xs },
+  subtitle: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted, marginBottom: spacing.xs },
+  label: { fontFamily: fonts.medium, fontSize: 13, color: colors.text, marginTop: spacing.xs },
+  chipRow: { flexDirection: 'row', gap: spacing.sm },
+  chip: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+  },
+  chipActive: { borderColor: colors.primary, backgroundColor: '#CCFBF1' },
+  chipTxt: { fontSize: 12, color: colors.text, textAlign: 'center' },
+  chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
+  error: { color: colors.danger, fontSize: 13 },
+})

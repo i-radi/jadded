@@ -1,6 +1,7 @@
 import {
   register,
   resendEmailOtp,
+  updateProfile,
   verifyEmailOtp,
 } from '@/lib/services/auth.service'
 
@@ -90,6 +91,37 @@ describe('auth.service email OTP endpoints', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/auth/email-otp/resend'),
       expect.objectContaining({ method: 'POST' })
+    )
+  })
+
+  it('updateProfile sends PUT /api/auth/profile and returns updated AuthUser', async () => {
+    const updatedUser = {
+      id: 'u-1',
+      fullName: 'Updated Buyer',
+      email: 'buyer@jadded.eg',
+      role: 'User',
+      roles: ['User'],
+      phoneNumber: '+201012345678',
+      requiresProfileCompletion: false,
+    }
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data: updatedUser }),
+    } as unknown as Response)
+
+    const result = await updateProfile({
+      fullName: 'Updated Buyer',
+      phoneNumber: '01012345678',
+      accountType: 'Individual',
+    })
+
+    expect(result.fullName).toBe('Updated Buyer')
+    expect(result.requiresProfileCompletion).toBe(false)
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/auth/profile'),
+      expect.objectContaining({ method: 'PUT' })
     )
   })
 })

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
@@ -90,6 +91,7 @@ export default function RegisterScreen() {
 
           <Card style={{ gap: spacing.sm }}>
             <Text style={[s.title, rtlText(isRTL)]}>{t('auth.registerTitle')}</Text>
+            <SocialAuthButtons />
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
             <Input
               label={t('auth.fullName')}

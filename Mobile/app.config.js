@@ -10,6 +10,7 @@ module.exports = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.jadded.app',
+      usesAppleSignIn: true,
     },
     android: {
       package: 'com.jadded.app',
@@ -18,7 +19,15 @@ module.exports = {
       bundler: 'metro',
       output: 'static',
     },
-    plugins: ['expo-router', 'expo-localization', 'expo-secure-store'],
+    plugins: [
+      'expo-router',
+      'expo-localization',
+      'expo-secure-store',
+      'expo-apple-authentication',
+      ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
+        ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]
+        : []),
+    ],
     experiments: {
       typedRoutes: true,
     },

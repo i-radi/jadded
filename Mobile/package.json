@@ -14,8 +14,10 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "babel-preset-expo": "~54.0.10",
     "expo": "~54.0.34",
+    "expo-apple-authentication": "~8.0.8",
     "expo-constants": "~18.0.13",
     "expo-crypto": "~15.0.9",
     "expo-linking": "~8.0.12",

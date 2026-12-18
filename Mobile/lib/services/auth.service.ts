@@ -95,6 +95,20 @@ export async function logout(refreshToken?: string): Promise<void> {
   })
 }
 
+export interface UpdateProfilePayload {
+  fullName: string
+  phoneNumber: string
+  accountType: UserAccountType
+  showroomName?: string
+}
+
+export async function updateProfile(payload: UpdateProfilePayload): Promise<AuthUser> {
+  return callApi<AuthUser>('/api/auth/profile', {
+    method: 'PUT',
+    body: payload,
+  })
+}
+
 export async function getMe(): Promise<AuthUserProfile> {
   return callApi<AuthUserProfile>('/api/auth/me')
 }
