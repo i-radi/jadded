@@ -143,6 +143,11 @@ describe("RFC 7807 ProblemDetails parser", () => {
       "CANNOT_BAN_ADMIN",
       "SELF_ROLE_CHANGE_NOT_ALLOWED",
       "LAST_ADMIN_PROTECTED",
+      "LAST_ACTIVE_GOVERNORATE_PROTECTED",
+      "GOVERNORATE_NOT_FOUND",
+      "DISTRICT_NOT_FOUND",
+      "GEO_AREA_INACTIVE",
+      "GEO_AREA_ALREADY_ACTIVE",
     ] as const;
 
     for (const code of codes) {

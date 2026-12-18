@@ -120,6 +120,13 @@ export const en = {
   "err.selfRoleChangeNotAllowed": "You cannot change your own role.",
   "err.lastAdminProtected":
     "Cannot remove Admin role from the last remaining Admin.",
+  "err.lastActiveGovernorateProtected":
+    "Cannot deactivate the last remaining active governorate.",
+  "err.governorateNotFound": "Governorate not found.",
+  "err.districtNotFound": "District not found.",
+  "err.geoAreaInactive":
+    "This area is not active yet. You can join the waitlist.",
+  "err.geoAreaAlreadyActive": "This area is already active.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -132,6 +139,10 @@ export const en = {
   "toast.userBanned": "User has been banned.",
   "toast.userUnbanned": "User has been unbanned.",
   "toast.userRoleUpdated": "User role updated successfully.",
+  "toast.geoGovernorateActivated": "Governorate activated.",
+  "toast.geoGovernorateDeactivated": "Governorate set to Coming Soon.",
+  "toast.geoDistrictActivated": "District activated.",
+  "toast.geoDistrictDeactivated": "District set to Coming Soon.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -182,6 +193,32 @@ export const en = {
   "adminUsers.roleReasonPlaceholder": "Optional reason for role change...",
   "adminUsers.roleConfirm": "Confirm Role Change",
   "adminUsers.saving": "Saving...",
+
+  "adminGeo.pageTitle": "Geo Rollout & Waitlist Demand",
+  "adminGeo.pageSubtitle":
+    "Activate or pause governorates and districts, and monitor waitlist demand across Egypt.",
+  "adminGeo.backToAdmin": "Back to Admin Portal",
+  "adminGeo.searchPlaceholder": "Search governorate name or slug...",
+  "adminGeo.colName": "Governorate",
+  "adminGeo.colSlug": "Slug",
+  "adminGeo.colStatus": "Status",
+  "adminGeo.colDistricts": "Districts",
+  "adminGeo.colWaitlist": "Waitlist Demand",
+  "adminGeo.colActions": "Actions",
+  "adminGeo.statusActive": "Active",
+  "adminGeo.statusComingSoon": "Coming Soon",
+  "adminGeo.activate": "Activate",
+  "adminGeo.deactivate": "Deactivate",
+  "adminGeo.districtsBtn": "Districts",
+  "adminGeo.drawerTitle": "Districts",
+  "adminGeo.drawerSubtitle":
+    "Toggle district availability and review local waitlist demand.",
+  "adminGeo.close": "Close",
+  "adminGeo.loadingDistricts": "Loading districts...",
+  "adminGeo.errorDistricts": "Failed to load districts.",
+  "adminGeo.retry": "Retry",
+  "adminGeo.emptyDistricts": "No districts found for this governorate.",
+  "adminGeo.waitlistRequests": "waitlist",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

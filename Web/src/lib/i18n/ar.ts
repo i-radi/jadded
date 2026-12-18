@@ -122,6 +122,12 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.selfRoleChangeNotAllowed": "لا يمكنك تغيير دورك الخاص.",
   "err.lastAdminProtected":
     "لا يمكن إزالة صلاحية الإدارة من آخر حساب أدمن متبقٍ.",
+  "err.lastActiveGovernorateProtected": "لا يمكن إيقاف آخر محافظة نشطة متبقية.",
+  "err.governorateNotFound": "المحافظة غير موجودة.",
+  "err.districtNotFound": "المنطقة غير موجودة.",
+  "err.geoAreaInactive":
+    "هذه المنطقة غير نشطة حالياً. يمكنك الانضمام لقائمة الانتظار.",
+  "err.geoAreaAlreadyActive": "هذه المنطقة نشطة بالفعل.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -134,6 +140,10 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.userBanned": "تم حظر المستخدم بنجاح.",
   "toast.userUnbanned": "تم فك حظر المستخدم بنجاح.",
   "toast.userRoleUpdated": "تم تحديث صلاحية المستخدم بنجاح.",
+  "toast.geoGovernorateActivated": "تم تفعيل المحافظة.",
+  "toast.geoGovernorateDeactivated": "تم تحويل المحافظة إلى قريباً.",
+  "toast.geoDistrictActivated": "تم تفعيل المنطقة.",
+  "toast.geoDistrictDeactivated": "تم تحويل المنطقة إلى قريباً.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -182,4 +192,30 @@ export const ar: Record<WebTranslationKey, string> = {
   "adminUsers.roleReasonPlaceholder": "سبب اختياري لتغيير الصلاحية...",
   "adminUsers.roleConfirm": "تأكيد تغيير الصلاحية",
   "adminUsers.saving": "جارٍ الحفظ...",
+
+  "adminGeo.pageTitle": "التغطية الجغرافية وقوائم الانتظار",
+  "adminGeo.pageSubtitle":
+    "تفعيل أو إيقاف المحافظات والمناطق ومتابعة حجم الطلب في قوائم الانتظار.",
+  "adminGeo.backToAdmin": "العودة للوحة الإدارة",
+  "adminGeo.searchPlaceholder": "ابحث باسم المحافظة أو المعرف...",
+  "adminGeo.colName": "المحافظة",
+  "adminGeo.colSlug": "المعرّف",
+  "adminGeo.colStatus": "الحالة",
+  "adminGeo.colDistricts": "المناطق",
+  "adminGeo.colWaitlist": "قائمة الانتظار",
+  "adminGeo.colActions": "إجراءات",
+  "adminGeo.statusActive": "نشطة",
+  "adminGeo.statusComingSoon": "قريباً",
+  "adminGeo.activate": "تفعيل",
+  "adminGeo.deactivate": "إيقاف",
+  "adminGeo.districtsBtn": "المناطق",
+  "adminGeo.drawerTitle": "مناطق المحافظة",
+  "adminGeo.drawerSubtitle":
+    "تحكم في تفعيل كل منطقة وتابع عدد المسجلين في قائمة الانتظار.",
+  "adminGeo.close": "إغلاق",
+  "adminGeo.loadingDistricts": "جارٍ تحميل المناطق...",
+  "adminGeo.errorDistricts": "تعذر تحميل المناطق.",
+  "adminGeo.retry": "إعادة المحاولة",
+  "adminGeo.emptyDistricts": "لا توجد مناطق مسجلة لهذه المحافظة.",
+  "adminGeo.waitlistRequests": "طلب انتظار",
 };
