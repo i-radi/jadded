@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Jadded.Domain.Categories;
+using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
@@ -244,5 +246,83 @@ internal sealed class JobHealthRecordConfiguration : IEntityTypeConfiguration<Ja
         builder.Property(x => x.IsHealthy).HasColumnName("is_healthy");
         builder.Property(x => x.Detail).HasColumnName("detail").HasMaxLength(512);
         builder.Property(x => x.RecordedAt).HasColumnName("recorded_at");
+    }
+}
+
+internal sealed class GovernorateConfiguration : IEntityTypeConfiguration<Governorate>
+{
+    public void Configure(EntityTypeBuilder<Governorate> builder)
+    {
+        builder.ToTable("governorates", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120);
+        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120);
+        builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(120);
+        builder.Property(x => x.Latitude).HasColumnName("latitude").HasPrecision(9, 6);
+        builder.Property(x => x.Longitude).HasColumnName("longitude").HasPrecision(9, 6);
+        builder.Property(x => x.IsActive).HasColumnName("is_active");
+        builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
+        builder.HasMany(x => x.Districts).WithOne().HasForeignKey(x => x.GovernorateId);
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class DistrictConfiguration : IEntityTypeConfiguration<District>
+{
+    public void Configure(EntityTypeBuilder<District> builder)
+    {
+        builder.ToTable("districts", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.GovernorateId).HasColumnName("governorate_id");
+        builder.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120);
+        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120);
+        builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(120);
+        builder.Property(x => x.Latitude).HasColumnName("latitude").HasPrecision(9, 6);
+        builder.Property(x => x.Longitude).HasColumnName("longitude").HasPrecision(9, 6);
+        builder.Property(x => x.IsActive).HasColumnName("is_active");
+        builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
+        builder.HasIndex(x => new { x.GovernorateId, x.Slug }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.GovernorateId, x.IsActive }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class GeoWaitlistEntryConfiguration : IEntityTypeConfiguration<GeoWaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<GeoWaitlistEntry> builder)
+    {
+        builder.ToTable("geo_waitlist", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.GovernorateId).HasColumnName("governorate_id");
+        builder.Property(x => x.DistrictId).HasColumnName("district_id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
+        builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(256);
+        builder.HasIndex(x => x.GovernorateId).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
+{
+    public void Configure(EntityTypeBuilder<Category> builder)
+    {
+        builder.ToTable("categories", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ParentId).HasColumnName("parent_id");
+        builder.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120);
+        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120);
+        builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(120);
+        builder.Property(x => x.Icon).HasColumnName("icon").HasMaxLength(64);
+        builder.Property(x => x.AttributeSchemaJson).HasColumnName("attribute_schema_json").HasColumnType("jsonb");
+        builder.Property(x => x.MinAllowedPriceEgp).HasColumnName("min_allowed_price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.AutoApproveMaxPriceEgp).HasColumnName("auto_approve_max_price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.ForceAdminReview).HasColumnName("force_admin_review");
+        builder.Property(x => x.IsActive).HasColumnName("is_active");
+        builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.ParentId, x.DisplayOrder }).HasFilter("is_deleted = false");
     }
 }

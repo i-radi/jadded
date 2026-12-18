@@ -91,7 +91,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
    - **Pricing:** Fixed `PriceEgp` + `IsNegotiable` boolean toggle.
 7. **Dynamic Per-Category Moderation & Anti-Fraud Engine (DB-Driven):**
    - **First-Listing Rule:** Every newly registered user's first listing **always** enters Admin Pre-Moderation (`PendingReview`) regardless of price.
-   - **Per-Category Rules & Seed Tree (6 Parent / 24 Subcategories):** `MinAllowedPriceEgp` (blocks fake-low-price bait), `AutoApproveMaxPriceEgp` (listings `<=` threshold auto-approve for established users; above threshold require Admin Pre-Moderation), `ForceAdminReview` boolean override.
+   - **Per-Category Rules & Seed Tree (6 Parent / 37 Subcategories):** `MinAllowedPriceEgp` (blocks fake-low-price bait), `AutoApproveMaxPriceEgp` (listings `<=` threshold auto-approve for established users; above threshold require Admin Pre-Moderation; `0` means no auto-approve; `0 < AutoApproveMaxPriceEgp < MinAllowedPriceEgp` is rejected with `422 INVALID_CATEGORY_PRICE_RANGE`), `ForceAdminReview` boolean override. Hierarchy is strictly 2 levels (`422 CATEGORY_DEPTH_EXCEEDED`), and deactivation uses `IsActive = false` (`409 CATEGORY_HAS_ACTIVE_CHILDREN` if parent has active children).
      - **`NeedsMaintenance` Price Floor Exception:** When `Condition == NeedsMaintenance`, listings are permitted down to `30%` of the category's `MinAllowedPriceEgp` (with a `250 EGP` absolute floor for Large Appliances) so sellers offering broken items to technicians are not blocked.
    - **Moderation State Machine:** `Draft` → `PendingReview` → `NeedsRevision` (Admin attaches structured comment; seller edits & resubmits in place) → `Approved` (Active) / `Rejected` / `Sold` / `Expired` / `SuspendedByReports`.
    - **Abuse Reporting & Auto-Hide:** Authenticated buyers can report listings (`FakePrice`, `MisleadingCondition`, `DisguisedMerchant`, `AlreadySold`, `Scam`, `Inappropriate`). Configurable `Moderation.AutoHideReportThreshold` (default `3`) auto-suspends the listing to `SuspendedByReports` for Admin review.
@@ -181,7 +181,7 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `FR-33` | Primary/default Google (Web & Mobile) and Apple (iOS) Social Sign-In + always-on Email OTP verification for Email/Password registration | Must | DB, API, Web, Mobile |
 
 ### 5.1 Seed Category Tree & Moderation Thresholds (Configurable in Admin Portal)
-| Parent Category | Subcategories (24 total) | `MinAllowedPriceEgp` | `AutoApproveMaxPriceEgp` | Custom Attributes |
+| Parent Category | Subcategories (37 total) | `MinAllowedPriceEgp` | `AutoApproveMaxPriceEgp` | Custom Attributes |
 | --- | --- | --- | --- | --- |
 | **1. أجهزة كهربائية كبيرة** (Large Appliances) | ثلاجات، ديب فريزر، غسالات ملابس، غسالات أطباق، بوتاجازات، أفران بلت إن، تكييفات، سخانات (غاز/كهرباء)، شاشات وتلفزيونات | `1,500` (سخانات/شاشات: `800`) | `3,000` | `Brand` (req), `ApproxAgeYears`, `RepairedBefore`, plus subtype (`HP` & `CoolHeat` for AC; `Capacity` for fridge/washer; `Inches` for TV) |
 | **2. أجهزة كهربائية صغيرة** (Small Appliances) | ميكروويف، مكانس، مراوح، دفايات، خلاطات وكبّة، كاتل وماكينات قهوة، مكواة، إير فراير | `150` | `1,500` | `Brand`, `ApproxAgeYears`, `RepairedBefore` |
@@ -256,6 +256,15 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `CANNOT_BAN_ADMIN` | `400` | Admin attempts to ban self or another `Admin` account |
 | `SELF_ROLE_CHANGE_NOT_ALLOWED` | `400` | Admin attempts to promote/demote their own account |
 | `LAST_ADMIN_PROTECTED` | `409` | Admin attempts to demote the last active non-banned `Admin` |
+| `GOVERNORATE_NOT_FOUND` | `404` | Requested governorate ID does not exist |
+| `DISTRICT_NOT_FOUND` | `404` | Requested district ID does not exist (or does not belong to specified governorate) |
+| `GEO_AREA_ALREADY_ACTIVE` | `422` | Waitlist signup targets an already-active governorate or district |
+| `LAST_ACTIVE_GOVERNORATE_PROTECTED` | `409` | Admin attempts to disable the last remaining active governorate |
+| `CATEGORY_NOT_FOUND` | `404` | Requested category or parent category ID does not exist |
+| `CATEGORY_SLUG_DUPLICATE` | `409` | Category slug already exists among non-deleted categories |
+| `CATEGORY_DEPTH_EXCEEDED` | `422` | Category hierarchy exceeds 2 levels (Parent -> Subcategory only) |
+| `INVALID_CATEGORY_PRICE_RANGE` | `422` | `AutoApproveMaxPriceEgp > 0` and `< MinAllowedPriceEgp` |
+| `CATEGORY_HAS_ACTIVE_CHILDREN` | `409` | Admin attempts to deactivate a parent category that still has active subcategories |
 
 ---
 

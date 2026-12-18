@@ -274,15 +274,15 @@
 
 ### `STORY-011`: Home Goods Category Hierarchy, Attributes & Pricing Rules Seed
 - **As a** Product Owner
-- **I want to** seed the 6 parent categories and 24 subcategories (Large Appliances, Small Appliances, Furniture, Carpets & Furnishings, Kitchen & Homeware, Decor & Lighting) with attribute schemas and moderation thresholds
+- **I want to** seed the 6 parent categories and 37 subcategories (Large Appliances, Small Appliances, Furniture, Carpets & Furnishings, Kitchen & Homeware, Decor & Lighting) with attribute schemas and moderation thresholds
 - **So that** sellers enter structured details and spam prices are blocked per category
 - **Story Points:** 5
 - **Labels:** `db`, `api`
 - **Acceptance Criteria:**
-  1. **Given** the category migration & seed run, **When** `GET /api/v1/categories` is called, **Then** all 6 parent categories and 24 subcategories return with `NameAr`, `NameEn`, `AttributeSchemaJson`, `MinAllowedPriceEgp`, `AutoApproveMaxPriceEgp`, and `ForceAdminReview`.
+  1. **Given** the category migration & seed run, **When** `GET /api/categories` is called, **Then** all 6 parent categories and 37 subcategories return with `NameAr`, `NameEn`, `AttributeSchemaJson`, `MinAllowedPriceEgp`, `AutoApproveMaxPriceEgp`, and `ForceAdminReview`.
   2. **Given** "Refrigerators" (`ثلاجات`), **When** seeded, **Then** `AttributeSchemaJson` defines `brand` (required), `approxAgeYears`, `repairedBefore`, and `capacity`, with `MinAllowedPriceEgp = 1500` and `AutoApproveMaxPriceEgp = 3000`.
 - **Technical Tasks:**
-  - [ ] DB: Migration for `categories` + seed script for 6 parent / 24 subcategories
+  - [ ] DB: Migration for `categories` + seed script for 6 parent / 37 subcategories
   - [ ] API: Category entity, EF config, and `GET /api/v1/categories` endpoint
 
 ### `STORY-012`: Admin Category & Per-Category Moderation Rules CRUD
@@ -293,7 +293,7 @@
 - **Labels:** `api`, `web`
 - **Acceptance Criteria:**
   1. **Given** Admin updates "Refrigerators" `MinAllowedPriceEgp` to `2000` and `AutoApproveMaxPriceEgp` to `1000`, **When** saved, **Then** subsequent listing submissions immediately enforce the new thresholds.
-  2. **Given** `MinAllowedPriceEgp > AutoApproveMaxPriceEgp` (when `AutoApproveMaxPriceEgp > 0`), **When** validated, **Then** Admin UI/API handles it cleanly (`ForceAdminReview` or valid range).
+  2. **Given** `AutoApproveMaxPriceEgp > 0 && AutoApproveMaxPriceEgp < MinAllowedPriceEgp`, **When** validated, **Then** API rejects with HTTP `422 INVALID_CATEGORY_PRICE_RANGE` (`AutoApproveMaxPriceEgp = 0` disables auto-approve). Strictly 2 levels (`422 CATEGORY_DEPTH_EXCEEDED`), soft deactivation via `IsActive` (`409 CATEGORY_HAS_ACTIVE_CHILDREN`), and validated JSON editor in Admin UI.
 - **Technical Tasks:**
   - [ ] API: Admin Category CRUD endpoints + FluentValidation
   - [ ] Web: Admin Categories `DataTable` + Edit Rule modal
