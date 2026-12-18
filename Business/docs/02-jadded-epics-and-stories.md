@@ -62,7 +62,7 @@
 - **Story Points:** 3
 - **Labels:** `mobile`
 - **Acceptance Criteria:**
-  1. **Given** `Mobile/app.config.js` and `Mobile/lib/theme.ts`, **When** updated to `Jadded` (`com.raditech.jadded`) and `#0D9488` / `#0F172A` / `#F59E0B` palette, **Then** the app renders Jadded branding in both light and dark themes (Mobile is buyer/seller-only in MVP; Admin Portal is Web-only).
+  1. **Given** `Mobile/app.config.js` and `Mobile/lib/theme.ts`, **When** updated to `Jadded` (`com.jadded.app`) and `#0D9488` / `#0F172A` / `#F59E0B` palette, **Then** the app renders Jadded branding in both light and dark themes (Mobile is buyer/seller-only in MVP; Admin Portal is Web-only).
   2. **Given** `cd Mobile`, **When** `npm run typecheck && npm test` runs, **Then** `app-wide-i18n-rtl.test.ts` and all Jest tests pass with 100% EN/AR key parity.
 - **Technical Tasks:**
   - [ ] Mobile: Update `app.config.js`, `package.json`, `lib/theme.ts`, and icon/splash assets
@@ -124,9 +124,9 @@
 - **Story Points:** 3
 - **Labels:** `api`, `web`
 - **Acceptance Criteria:**
-  1. **Given** `BootstrapAdmin__Email` and `BootstrapAdmin__Password` environment variables are set, **When** the API starts, **Then** the initial Admin is seeded idempotently with `role = 'Admin'`.
-  2. **Given** an Admin promotes or demotes a user via `POST /api/v1/admin/users/{id}/role`, **When** not targeting self or the last remaining Admin, **Then** the role updates and writes an audit log entry.
-  3. **Given** an Admin bans user `U1` with a reason, **When** committed, **Then** `IsBanned = true`, all `Approved`/`PendingReview` listings of `U1` are hidden, all refresh tokens for `U1` are revoked, and API calls return HTTP `403` `USER_BANNED`.
+  1. **Given** `BootstrapAdmin__Email` and `BootstrapAdmin__Password` environment variables are set, **When** the API starts, **Then** the initial Admin is seeded idempotently with `role = 'Admin'` and `IsEmailVerified = true`.
+  2. **Given** an Admin promotes or demotes a user via `POST /api/admin/users/{id}/role`, **When** not targeting self (`400 SELF_ROLE_CHANGE_NOT_ALLOWED`) or the last remaining Admin (`409 LAST_ADMIN_PROTECTED`), **Then** the role updates, writes an audit log entry, and immediately revokes refresh/access tokens on demotion.
+  3. **Given** an Admin bans non-Admin user `U1` with a mandatory reason (`400 CANNOT_BAN_ADMIN` for self/Admin), **When** committed, **Then** `IsBanned = true`, all `Approved`/`PendingReview` listings of `U1` are hidden (Sprint 4+), all refresh tokens for `U1` are revoked, localized Ban email is sent, and active/subsequent API calls return HTTP `403` `USER_BANNED`. Unbanning clears ban state with optional note and audit log.
 - **Technical Tasks:**
   - [ ] API: `BootstrapAdmin` startup seeder + `Promote/Demote` role endpoint + Ban/Unban endpoints + auth/token middleware check + xUnit tests
   - [ ] Web: Admin Users `DataTable` Role & Ban/Unban modals + `/admin/*` Admin-role route guard
@@ -152,7 +152,7 @@
 - **Labels:** `db`, `api`, `devops`
 - **Acceptance Criteria:**
   1. **Given** a valid Google or Apple `idToken`, **When** `POST /api/v1/auth/oauth/google` or `POST /api/v1/auth/oauth/apple` verifies it via `IExternalIdentityVerifier` (JWKS), **Then** the API returns HTTP `200` with Jadded JWT + refresh token pair, `User` (`role = 'User'`, `IsEmailVerified = true` when provider email is verified — bypassing Email OTP), and `requiresProfileCompletion = true` if `PhoneNumber` is null.
-  2. **Given** a first-time social user whose verified email matches an existing non-deleted `User`, **When** verified (`email_verified = true`), **Then** the external login is linked in `user_external_logins` without creating a duplicate user; unverified emails never auto-link.
+  2. **Given** a first-time social user whose verified email matches an existing non-deleted `User`, **When** verified (`email_verified = true`), **Then** the external login is linked in `user_external_logins` without creating a duplicate user (and clears `PasswordHash` if the existing account was unverified); unverified emails are rejected with `403 OAUTH_EMAIL_UNVERIFIED` and never auto-link. `Admin` accounts are blocked from social login with `403 SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN`. `DELETE /api/auth/me` also soft-deletes `user_external_logins` and `otp_codes`.
   3. **Given** an Apple first-time sign-in where `fullName` is only sent once by iOS (and email may be an Apple Private Relay address), **When** `fullName` is passed in the request body, **Then** the API persists it on the newly created `User` (falling back cleanly if omitted).
   4. **Given** an invalid/expired token, **When** submitted, **Then** API returns HTTP `401` `OAUTH_TOKEN_INVALID`; **When** the provider has no configured `ClientIds`, **Then** API returns HTTP `503` `OAUTH_PROVIDER_UNCONFIGURED`; **When** the linked user is banned (`IsBanned = true`), **Then** API returns HTTP `403` `USER_BANNED`.
   5. **Given** a social-login user with `PhoneNumber = null`, **When** they browse or favorite listings, **Then** requests succeed; **When** they attempt to create a listing, **Then** API returns HTTP `403` `PROFILE_PHONE_REQUIRED` until they complete their Egyptian mobile/WhatsApp number via profile update.
@@ -163,7 +163,7 @@
   - [ ] API Tests: xUnit unit + HTTP tests mocking `IExternalIdentityVerifier` (new user, verified-email linking, Apple private relay + `fullName`, invalid token `401`, unconfigured `503`, banned `403`)
 - **Integration Prerequisites (Backend / Cloud Run):**
   - `OAuth__Google__ClientIds__0..2`: Google Web Client ID, iOS Client ID, and Android Client ID
-  - `OAuth__Apple__ClientIds__0..1`: iOS Bundle ID (`com.raditech.jadded`) + optional Apple Services ID
+  - `OAuth__Apple__ClientIds__0..1`: iOS Bundle ID (`com.jadded.app`) + optional Apple Services ID
 
 ### `STORY-032`: Web Google Sign-In Integration (GIS Button, BFF HttpOnly Cookies & Profile Completion)
 - **As a** Web user
@@ -173,7 +173,7 @@
 - **Labels:** `web`
 - **Acceptance Criteria:**
   1. **Given** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is configured, **When** a user visits `/login` or `/register`, **Then** a localized AR/EN "Continue with Google" button renders prominently as the **primary / default** auth option above the email/password form in light and dark modes (and hides gracefully when unset).
-  2. **Given** the user completes Google Sign-In, **When** the Web client posts the `idToken` to BFF `POST /api/auth/oauth-google`, **Then** BFF forwards to `POST /api/v1/auth/oauth/google`, sets HttpOnly auth cookies, forwards `X-Request-Id`, and redirects to `/complete-profile` if `requiresProfileCompletion = true` (or `/` otherwise).
+  2. **Given** the user completes Google Sign-In, **When** the Web client posts the `idToken` to BFF `POST /api/auth/oauth-google`, **Then** BFF forwards to `POST /api/auth/oauth/google`, sets HttpOnly auth cookies, forwards `X-Request-Id`, and redirects to `/complete-profile` if `requiresProfileCompletion = true` (with a "Skip for now / تخطي الآن" option) or `/` otherwise.
   3. **Given** `USER_BANNED` or `OAUTH_TOKEN_INVALID` is returned, **When** displayed, **Then** localized Arabic/English error messages render with no raw English leaks.
 - **Technical Tasks:**
   - [ ] Web: Add `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to `Web/src/config/env.ts` and `production-cd.yml`
@@ -192,14 +192,14 @@
 - **Acceptance Criteria:**
   1. **Given** a Mobile user on `/login` or `/register` (Android or iOS), **When** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is configured, **Then** a localized AR/EN "Continue with Google" button renders as the **primary / default** sign-in option (alongside Apple Sign-In on iOS), triggers native Google Sign-In, exchanges `idToken` with `POST /api/v1/auth/oauth/google`, and persists the session in `expo-secure-store`.
   2. **Given** an iOS device where `AppleAuthentication.isAvailableAsync()` is `true`, **When** the user taps the native Apple Sign-In button, **Then** `expo-apple-authentication` requests `FULL_NAME` + `EMAIL` scopes, exchanges `identityToken` (+ first-time `fullName`) with `POST /api/v1/auth/oauth/apple`, and persists the session in `expo-secure-store`.
-  3. **Given** `requiresProfileCompletion = true`, **When** authentication succeeds, **Then** Mobile navigates to `/(auth)/complete-profile` to collect Egyptian mobile/WhatsApp number and `AccountType`.
+  3. **Given** `requiresProfileCompletion = true`, **When** authentication succeeds, **Then** Mobile navigates to `/(auth)/complete-profile` to collect Egyptian mobile/WhatsApp number and `AccountType` (with a "Skip for now / تخطي الآن" option).
   4. **Given** `cd Mobile`, **When** `npm run typecheck && npm test` runs, **Then** `app-wide-i18n-rtl.test.ts` and all Jest tests pass with 100% EN/AR key parity.
 - **Technical Tasks:**
   - [ ] Mobile: Install `expo-apple-authentication` and `@react-native-google-signin/google-signin`; update `Mobile/app.config.js` (`ios.usesAppleSignIn: true`, Google URL scheme plugin)
   - [ ] Mobile: Add `lib/api/social-auth.ts`, `SocialAuthButtons` component, `/(auth)/complete-profile.tsx`, and EN/AR i18n keys + Jest mocks/tests
 - **Integration Prerequisites (Google Cloud Console & Apple Developer Portal):**
-  - **Google Cloud Console:** Android OAuth Client ID (with debug & EAS release SHA-1 fingerprints), iOS OAuth Client ID (`com.raditech.jadded` + reversed client ID URL scheme), and Web Client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`)
-  - **Apple Developer Portal:** Enable **Sign in with Apple** capability on App ID `com.raditech.jadded` (requires paid Apple Developer Program account for EAS iOS build)
+  - **Google Cloud Console:** Android OAuth Client ID (with debug & EAS release SHA-1 fingerprints), iOS OAuth Client ID (`com.jadded.app` + reversed client ID URL scheme), and Web Client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`)
+  - **Apple Developer Portal:** Enable **Sign in with Apple** capability on App ID `com.jadded.app` (requires paid Apple Developer Program account for EAS iOS build)
 
 ### `STORY-034`: Mandatory Email OTP Verification for Email/Password Registration (Always-On)
 - **As a** user registering with Email & Password
@@ -208,10 +208,10 @@
 - **Story Points:** 5
 - **Labels:** `db`, `api`, `web`, `mobile`
 - **Acceptance Criteria:**
-  1. **Given** a user submits valid Email + Password registration, **When** created, **Then** `User.IsEmailVerified = false`, the API always sends a 6-digit Email OTP via existing Dual Email (`Resend` / `SMTP`, **no feature flag**, always enabled), stores the SHA-256 hashed code in `otp_codes` (`channel = 'email'`, 10-min TTL, max 5 attempts), and returns `requiresEmailVerification = true`.
-  2. **Given** an unverified email/password user attempts to sign in (`POST /api/v1/auth/login`), **When** credentials match, **Then** API blocks token issuance with HTTP `403 EMAIL_VERIFICATION_REQUIRED` and triggers the Email OTP screen.
-  3. **Given** the user submits a valid 6-digit code to `POST /api/v1/auth/email-otp/verify`, **When** verified within TTL and attempt limit, **Then** `User.IsEmailVerified` becomes `true`, the OTP row is marked `ConsumedAt = now`, and API returns JWT + refresh tokens.
-  4. **Given** an invalid, expired, or >5-attempt OTP, **When** submitted, **Then** API returns HTTP `400 OTP_INVALID_OR_EXPIRED`; **When** `POST /api/v1/auth/email-otp/resend` is called before the 60-second cooldown or over rate limit, **Then** API returns HTTP `429 OTP_RATE_LIMITED`.
+  1. **Given** a user submits valid Email + Password registration, **When** created, **Then** `User.IsEmailVerified = false`, the API always sends a 6-digit Email OTP via existing Dual Email (`Resend` / `SMTP`, **no feature flag**, always enabled), stores the SHA-256 hashed code in `otp_codes` (`channel = 'email'`, 10-min TTL, max 5 attempts), and returns `requiresEmailVerification = true`. Re-registering an unverified Email+Password account refreshes pending details and sends a new OTP (respecting 60s cooldown). Existing dev rows are backfilled `is_email_verified = true` and `BootstrapAdminSeeder` sets `IsEmailVerified = true`.
+  2. **Given** an unverified email/password user attempts to sign in (`POST /api/auth/login`), **When** credentials match, **Then** API blocks token issuance with HTTP `403 EMAIL_VERIFICATION_REQUIRED` (without auto-sending OTP) and triggers the Email OTP screen.
+  3. **Given** the user submits a valid 6-digit code to `POST /api/auth/email-otp/verify`, **When** verified within TTL and attempt limit, **Then** `User.IsEmailVerified` becomes `true`, the OTP row is marked `ConsumedAt = now`, and API returns JWT + refresh tokens.
+  4. **Given** an invalid, expired, or >5-attempt OTP, **When** submitted, **Then** API returns HTTP `400 OTP_INVALID_OR_EXPIRED`; **When** `POST /api/auth/email-otp/resend` is called before the 60-second cooldown or over 5/hour rate limit, **Then** API returns HTTP `429 OTP_RATE_LIMITED` (invalidating prior unused OTPs on valid resend, and returning generic `200 OK` for unknown/already-verified emails).
   5. **Given** a user signs in via Google or Apple (`STORY-031`), **When** provider email is verified, **Then** `IsEmailVerified = true` is set automatically and Email OTP is skipped.
 - **Technical Tasks:**
   - [ ] DB: Migration adding `users.is_email_verified` (`boolean NOT NULL DEFAULT false`) and `public.otp_codes` table (shared by Email & WhatsApp channels)

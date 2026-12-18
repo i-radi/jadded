@@ -49,7 +49,7 @@ Launch **Jadded (جَدِّد)** — *"جدّد بيتك.. من بيت لبيت"
 Per stakeholder decision, the entire boilerplate codebase (while keeping the Git repository name unchanged) must be renamed to **Jadded**:
 - **`.NET 10` (`API/`):** Rename the legacy starter solution (`*.slnx`) → `Jadded.slnx`, all `.csproj` files (`Jadded.Api`, `Jadded.Application`, `Jadded.Domain`, `Jadded.Infrastructure`, `Jadded.Persistence`, `Jadded.BackgroundJobs`, `Jadded.Tests`), all C# namespaces (`Jadded.*`), `Dockerfile`, `appsettings*.json`, and `docs/swagger/`.
 - **`Next.js 16` (`Web/`):** Update `Web/src/config/brand.ts`, `Web/src/app/globals.css`, `package.json`, metadata/titles, default locale to `ar` (`dir="rtl"`), and Jadded SVG/icon assets.
-- **`Expo` (`Mobile/`):** Update `Mobile/app.config.js` (app name, slug, bundleId/package `com.raditech.jadded`), `Mobile/lib/theme.ts`, EN/AR i18n strings, and app icon/splash assets.
+- **`Expo` (`Mobile/`):** Update `Mobile/app.config.js` (app name, slug, bundleId/package `com.jadded.app`), `Mobile/lib/theme.ts`, EN/AR i18n strings, and app icon/splash assets.
 - **CI/CD & Docs:** Update `.github/workflows/ci.yml`, `production-cd.yml`, `deploy-mobile-eas.yml` project/solution references.
 
 ---
@@ -60,13 +60,13 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 1. **Full Codebase Rename & Jadded Design System** across API, Web, Mobile, and CI/CD.
 2. **Authentication, Profiles & Account Types:**
    - **Primary / Default Authentication (Google & Apple):** **Google Sign-In** (Web + Mobile) and **Sign in with Apple** (iOS Mobile, mandatory under App Store Guideline 4.8) are the primary/default sign-in and registration options, leveraging existing boilerplate JWKS verification (`IExternalIdentityVerifier`), JWT + refresh token rotation, and HttpOnly Web BFF cookies.
-     - **Verified-Email Account Linking:** External logins are persisted in `user_external_logins`; auto-linking to an existing email account occurs **only** when the provider token reports `email_verified = true` (Apple Private Relay addresses and first-time `fullName` are supported). Verified social logins automatically mark `IsEmailVerified = true` (skipping Email OTP) and strictly receive `role = 'User'`.
-     - **Phone Onboarding Gate:** Social sign-in users without a saved `PhoneNumber` receive `requiresProfileCompletion = true` and can browse/favorite immediately, while creating a listing requires completing their Egyptian mobile/WhatsApp number + `AccountType` (`403 PROFILE_PHONE_REQUIRED` until completed).
-   - **Secondary Email + Password Registration (Always-On Email OTP — No Feature Flag):** Users registering via Email + Password must confirm a 6-digit **Email OTP** sent via the existing Dual Email service (`Resend` / `SMTP`, stored SHA-256 hashed in `otp_codes`, 10-min TTL, max 5 attempts, 60s resend cooldown) before login/token issuance. Email OTP is always required for email/password signups and has no disable flag.
+     - **Verified-Email Account Linking:** External logins are persisted in `user_external_logins`; auto-linking to an existing email account occurs **only** when the provider token reports `email_verified = true` (Apple Private Relay addresses and first-time `fullName` are supported). Verified social logins automatically mark `IsEmailVerified = true` (skipping Email OTP), clear any unverified `PasswordHash` if linking to an unverified Email+Password account, and strictly receive `role = 'User'` (`Admin` accounts are blocked from social login with `403 SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN`). `DELETE /api/auth/me` soft-deletes `user_external_logins` and `otp_codes` to enable clean social re-signup.
+     - **Phone Onboarding Gate:** Social sign-in users without a saved `PhoneNumber` receive `requiresProfileCompletion = true` and are redirected to `/complete-profile` with a "Skip for now / تخطي الآن" option so buyers can browse/favorite immediately, while creating a listing or upgrading to Merchant requires completing their Egyptian mobile/WhatsApp number + `AccountType` (`403 PROFILE_PHONE_REQUIRED` until completed).
+   - **Secondary Email + Password Registration (Always-On Email OTP — No Feature Flag):** Users registering via Email + Password must confirm a 6-digit **Email OTP** sent via the existing Dual Email service (`Resend` / `SMTP`, stored SHA-256 hashed in `otp_codes`, 10-min TTL, max 5 attempts, 60s resend cooldown, max 5 resends/hour) before login/token issuance. Email OTP is always required for email/password signups and has no disable flag. Re-registering an unverified Email+Password account refreshes the pending account and sends a new OTP (respecting cooldown); `login` returns `403 EMAIL_VERIFICATION_REQUIRED` without auto-sending OTP; `BootstrapAdminSeeder` sets `IsEmailVerified = true`.
    - **Mandatory Seller Contact Phone / WhatsApp number** on profile.
    - **DB Feature-Flagged Meta WhatsApp OTP (Zero SMS OTP):** Jadded **never uses SMS OTP**. Any phone or business OTP verification (e.g., before first listing via `Auth.RequireWhatsAppOtpOnFirstListing = false` in `feature_flags`, or future business flows) is sent exclusively via **Meta WhatsApp (`IWhatsappGateway`)** and toggled via DB Feature Flags without redeploying.
    - **Account Types:** `Individual` ("فرد — من بيت لبيت") vs `Merchant` ("تاجر / معرض مستعمل"). Merchants submit showroom details for an Admin-approved **Verified Merchant** badge (`تاجر موثّق`). Admins can forcefully reclassify disguised commercial accounts from `Individual` to `Merchant`.
-   - **Account Governance:** Admin can warn, suspend, or permanently ban users with reason; banning immediately hides all active listings and revokes active refresh/access tokens.
+   - **Account Governance:** Admin can ban (mandatory reason, sends localized email via `IEmailSender`) or unban (optional note) non-Admin users; banning immediately hides all active listings (Sprint 4+) and revokes active refresh/access tokens (`403 USER_BANNED`). Timed suspensions and warning counters are deferred to Phase 2. Banning self or any `Admin` is blocked (`400 CANNOT_BAN_ADMIN`). Demoting an `Admin` to `User` immediately revokes refresh tokens and invalidates cached access tokens.
 3. **Egypt Geo Catalog & Controlled Rollout:**
    - Seed all Egyptian governorates and major districts with central `Latitude` / `Longitude` and `IsActive` flags.
    - Initial seed activates **Greater Cairo** (Cairo, Giza, Qalyubia = `IsActive = true`); all other governorates start `IsActive = false` and can be enabled live from the Admin Portal.
@@ -245,7 +245,12 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `DUPLICATE_PAYMENT_REFERENCE` | `409` | Manual payment `ReferenceNumber` already exists on a pending or approved proof |
 | `OAUTH_TOKEN_INVALID` | `401` | Google or Apple ID token failed JWKS signature, issuer, audience, or expiry validation |
 | `OAUTH_PROVIDER_UNCONFIGURED` | `503` | Requested OAuth provider has no configured Client IDs in runtime configuration |
-| `PROFILE_PHONE_REQUIRED` | `403` | Social-login user without a phone number attempts to create a listing before completing profile |
+| `OAUTH_EMAIL_UNVERIFIED` | `403` | Unlinked/new social sign-in whose provider token lacks a verified email |
+| `SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN` | `403` | Social sign-in attempted for an account with `role = 'Admin'` |
+| `PROFILE_PHONE_REQUIRED` | `403` | Social-login user without a phone number attempts to create a listing or upgrade to Merchant before completing profile |
+| `CANNOT_BAN_ADMIN` | `400` | Admin attempts to ban self or another `Admin` account |
+| `SELF_ROLE_CHANGE_NOT_ALLOWED` | `400` | Admin attempts to promote/demote their own account |
+| `LAST_ADMIN_PROTECTED` | `409` | Admin attempts to demote the last active non-banned `Admin` |
 
 ---
 
