@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
@@ -35,6 +36,7 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<Governorate> Governorates => Set<Governorate>();
     public DbSet<District> Districts => Set<District>();
     public DbSet<GeoWaitlistEntry> GeoWaitlist => Set<GeoWaitlistEntry>();
+    public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

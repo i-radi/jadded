@@ -1945,6 +1945,35 @@
         }
       }
     },
+    "/api/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListOfCategoryTreeDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListOfCategoryTreeDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListOfCategoryTreeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/geo/catalog": {
       "get": {
         "tags": [
@@ -3442,6 +3471,30 @@
           }
         }
       },
+      "ApiResponseOfListOfCategoryTreeDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CategoryTreeDto"
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiResponseOfListOfItemSummaryResponse": {
         "required": [
           "data"
@@ -3792,6 +3845,158 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "CategorySubcategoryDto": {
+        "required": [
+          "id",
+          "parentId",
+          "nameAr",
+          "nameEn",
+          "slug",
+          "icon",
+          "attributeSchemaJson",
+          "minAllowedPriceEgp",
+          "autoApproveMaxPriceEgp",
+          "forceAdminReview",
+          "displayOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attributeSchemaJson": {
+            "type": "string"
+          },
+          "minAllowedPriceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "autoApproveMaxPriceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "forceAdminReview": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CategoryTreeDto": {
+        "required": [
+          "id",
+          "parentId",
+          "nameAr",
+          "nameEn",
+          "slug",
+          "icon",
+          "attributeSchemaJson",
+          "minAllowedPriceEgp",
+          "autoApproveMaxPriceEgp",
+          "forceAdminReview",
+          "displayOrder",
+          "subcategories"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attributeSchemaJson": {
+            "type": "string"
+          },
+          "minAllowedPriceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "autoApproveMaxPriceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "forceAdminReview": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subcategories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySubcategoryDto"
+            }
           }
         }
       },
@@ -4999,6 +5204,9 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "Categories"
     },
     {
       "name": "Geo"

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
 using Jadded.Domain.Logging;
@@ -300,5 +301,28 @@ internal sealed class GeoWaitlistEntryConfiguration : IEntityTypeConfiguration<G
         builder.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
         builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(256);
         builder.HasIndex(x => x.GovernorateId).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
+{
+    public void Configure(EntityTypeBuilder<Category> builder)
+    {
+        builder.ToTable("categories", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ParentId).HasColumnName("parent_id");
+        builder.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120);
+        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120);
+        builder.Property(x => x.Slug).HasColumnName("slug").HasMaxLength(120);
+        builder.Property(x => x.Icon).HasColumnName("icon").HasMaxLength(64);
+        builder.Property(x => x.AttributeSchemaJson).HasColumnName("attribute_schema_json").HasColumnType("jsonb");
+        builder.Property(x => x.MinAllowedPriceEgp).HasColumnName("min_allowed_price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.AutoApproveMaxPriceEgp).HasColumnName("auto_approve_max_price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.ForceAdminReview).HasColumnName("force_admin_review");
+        builder.Property(x => x.IsActive).HasColumnName("is_active");
+        builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.ParentId, x.DisplayOrder }).HasFilter("is_deleted = false");
     }
 }

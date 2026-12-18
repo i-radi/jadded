@@ -63,4 +63,10 @@ public static class ApiErrorCodes
     public const string GeoAreaInactive = "GEO_AREA_INACTIVE";
     public const string GeoAreaAlreadyActive = "GEO_AREA_ALREADY_ACTIVE";
     public const string LastActiveGovernorateProtected = "LAST_ACTIVE_GOVERNORATE_PROTECTED";
+
+    public const string CategoryNotFound = "CATEGORY_NOT_FOUND";
+    public const string CategorySlugDuplicate = "CATEGORY_SLUG_DUPLICATE";
+    public const string CategoryDepthExceeded = "CATEGORY_DEPTH_EXCEEDED";
+    public const string InvalidCategoryPriceRange = "INVALID_CATEGORY_PRICE_RANGE";
+    public const string CategoryHasActiveChildren = "CATEGORY_HAS_ACTIVE_CHILDREN";
 }
