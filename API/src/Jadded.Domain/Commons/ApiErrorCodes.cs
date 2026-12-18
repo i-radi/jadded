@@ -31,6 +31,11 @@ public static class ApiErrorCodes
     public const string EmailVerificationRequired = "EMAIL_VERIFICATION_REQUIRED";
     public const string OtpInvalidOrExpired = "OTP_INVALID_OR_EXPIRED";
     public const string OtpRateLimited = "OTP_RATE_LIMITED";
+    public const string OauthTokenInvalid = "OAUTH_TOKEN_INVALID";
+    public const string OauthProviderUnconfigured = "OAUTH_PROVIDER_UNCONFIGURED";
+    public const string OauthEmailUnverified = "OAUTH_EMAIL_UNVERIFIED";
+    public const string SocialLoginNotAllowedForAdmin = "SOCIAL_LOGIN_NOT_ALLOWED_FOR_ADMIN";
+    public const string ProfilePhoneRequired = "PROFILE_PHONE_REQUIRED";
     public const string InvalidRefreshToken = "INVALID_REFRESH_TOKEN";
     public const string AccountInactive = "ACCOUNT_INACTIVE";
     public const string UserNotFound = "USER_NOT_FOUND";

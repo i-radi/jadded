@@ -14,6 +14,7 @@ public sealed record DeleteMyAccountRequest : IRequest<Response<Unit>>, ITransac
 public sealed class DeleteMyAccountHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IAccessTokenStateCheck accessTokenStateCheck,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<DeleteMyAccountRequest, Response<Unit>>
 {
@@ -50,6 +51,31 @@ public sealed class DeleteMyAccountHandler(
             token.UpdatedAt = now;
         }
 
+        var externalLogins = await db.UserExternalLogins
+            .Where(x => x.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var login in externalLogins)
+        {
+            login.IsDeleted = true;
+            login.DeletedAt = now;
+            login.DeletedBy = user.Id;
+            login.UpdatedAt = now;
+        }
+
+        var activeOtps = await db.OtpCodes
+            .Where(x => x.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var otp in activeOtps)
+        {
+            otp.ConsumedAt ??= now;
+            otp.IsDeleted = true;
+            otp.DeletedAt = now;
+            otp.DeletedBy = user.Id;
+            otp.UpdatedAt = now;
+        }
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),
@@ -62,6 +88,7 @@ public sealed class DeleteMyAccountHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        accessTokenStateCheck.InvalidateUser(user.Id);
         return NoContent();
     }
 }

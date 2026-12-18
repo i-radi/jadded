@@ -183,6 +183,23 @@ internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<Jadded.Dom
     }
 }
 
+internal sealed class UserExternalLoginConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.UserExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.UserExternalLogin> builder)
+    {
+        builder.ToTable("user_external_logins", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
+        builder.Property(x => x.ProviderSubject).HasColumnName("provider_subject").HasMaxLength(256);
+        builder.Property(x => x.ProviderEmail).HasColumnName("provider_email").HasMaxLength(256);
+        builder.HasIndex(x => new { x.Provider, x.ProviderSubject }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.UserId, x.Provider }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.UserId).HasFilter("is_deleted = false");
+    }
+}
+
 internal sealed class ProductConfiguration : IEntityTypeConfiguration<Jadded.Domain.Products.Product>
 {
     public void Configure(EntityTypeBuilder<Jadded.Domain.Products.Product> builder)

@@ -35,6 +35,15 @@ public sealed record ResendEmailOtpResponse(
     bool Sent,
     int CooldownSeconds);
 
+public sealed record SocialAuthResponse(
+    string AccessToken,
+    string RefreshToken,
+    long ExpiresAt,
+    int ExpiresIn,
+    AuthUserDto User,
+    bool RequiresProfileCompletion,
+    bool IsNewUser);
+
 internal static partial class EgyptianPhoneHelper
 {
     [GeneratedRegex(@"^(\+20|0)?1[0125]\d{8}$", RegexOptions.CultureInvariant)]

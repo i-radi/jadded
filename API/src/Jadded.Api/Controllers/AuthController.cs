@@ -48,6 +48,28 @@ public sealed class AuthController : AppControllerBase
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
+    [HttpPost("oauth/google")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<SocialAuthResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> GoogleOAuth(GoogleOAuthLoginRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
+    [HttpPost("oauth/apple")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<SocialAuthResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> AppleOAuth(AppleOAuthLoginRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]

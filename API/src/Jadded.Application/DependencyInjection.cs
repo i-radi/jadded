@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IdempotencyCompletion>();
         services.AddScoped<IPostCommitActions, PostCommitActions>();
         services.AddScoped<EmailOtpService>();
+        services.AddScoped<SocialLoginService>();
 
         return services;
     }

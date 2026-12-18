@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,10 +12,12 @@ internal sealed class CachedAccessTokenStateCheck(
     TimeProvider timeProvider) : IAccessTokenStateCheck
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(30);
+    private readonly ConcurrentDictionary<Guid, long> _userVersions = new();
 
     public async Task<bool> IsActiveAsync(Guid userId, Guid? sessionId, CancellationToken ct = default)
     {
-        var key = $"token-state:{userId:N}:{(sessionId.HasValue ? sessionId.Value.ToString("N") : "none")}";
+        var version = _userVersions.GetValueOrDefault(userId);
+        var key = $"token-state:{userId:N}:v{version}:{(sessionId.HasValue ? sessionId.Value.ToString("N") : "none")}";
         if (cache.TryGetValue<bool>(key, out var cached))
         {
             return cached;
@@ -47,6 +50,10 @@ internal sealed class CachedAccessTokenStateCheck(
                 AbsoluteExpirationRelativeToNow = CacheTtl,
                 Size = 1,
             });
+
         return isActive;
     }
+
+    public void InvalidateUser(Guid userId) =>
+        _userVersions.AddOrUpdate(userId, 1L, static (_, current) => current + 1);
 }

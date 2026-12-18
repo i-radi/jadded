@@ -169,7 +169,7 @@ public sealed class AuthHandlerTests
 
         // Self-service account deletion anonymizes PII, revokes tokens, and logs audit
         var userCtx = new TestCurrentUser(userId, "ali@jadded.eg");
-        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, clock);
+        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), clock);
         var deleteResult = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(deleteResult.Succeeded);
         Assert.Equal(HttpStatusCode.NoContent, deleteResult.StatusCode);
@@ -413,5 +413,11 @@ public sealed class AuthHandlerTests
             SendCodeCount++;
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class NoOpAccessTokenStateCheck : IAccessTokenStateCheck
+    {
+        public Task<bool> IsActiveAsync(Guid userId, Guid? sessionId, CancellationToken ct = default) => Task.FromResult(true);
+        public void InvalidateUser(Guid userId) { }
     }
 }

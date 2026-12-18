@@ -134,4 +134,13 @@ public class ResponseHandler
             Message = message ?? "Too Many Requests",
             RetryAfter = retryAfter.HasValue ? Math.Max(1, (int)Math.Ceiling(retryAfter.Value.TotalSeconds)) : null
         };
+
+    public Response<T> ServiceUnavailable<T>(string? message = null, string? code = null) =>
+        new()
+        {
+            StatusCode = HttpStatusCode.ServiceUnavailable,
+            Succeeded = false,
+            ErrorCode = string.IsNullOrWhiteSpace(code) ? ApiErrorCodes.ExternalProviderError : code,
+            Message = message ?? "Service Unavailable"
+        };
 }
