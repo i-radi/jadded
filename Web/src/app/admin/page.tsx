@@ -10,7 +10,7 @@ const ADMIN_MODULES = [
   { title: "طابور مراجعة الإعلانات", subtitle: "Moderation Queue (Sprint 4)", href: null },
   { title: "تأكيد تحويلات إنستاباي وفودافون كاش", subtitle: "Manual Payments (Sprint 6)", href: null },
   { title: "المحافظات والمناطق النشطة", subtitle: "Geo Rollout & Waitlist Demand", href: "/admin/geo" },
-  { title: "التصنيفات وحدود الأسعار", subtitle: "Categories & Rules (Sprint 2)", href: null },
+  { title: "التصنيفات وحدود الأسعار", subtitle: "Categories & Moderation Rules", href: "/admin/categories" },
   { title: "البلاغات والإخفاء التلقائي", subtitle: "Abuse Reports (Sprint 4)", href: null },
 ] as const;
 

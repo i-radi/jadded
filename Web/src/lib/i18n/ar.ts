@@ -93,6 +93,14 @@ export const ar: Record<WebTranslationKey, string> = {
   "val.noteMax": "الملاحظة يجب ألا تتجاوز 500 حرف.",
   "val.waitlistContactRequired":
     "يرجى إدخال رقم الموبايل / واتساب أو البريد الإلكتروني.",
+  "val.categoryNameMin": "اسم التصنيف يجب أن يكون حرفين على الأقل.",
+  "val.categorySlugInvalid":
+    "المعرّف (Slug) يجب أن يحتوي على أحرف إنجليزية صغيرة وأرقام وشرطات فقط (مثال: home-appliances).",
+  "val.categoryMinPrice": "الحد الأدنى للسعر يجب أن يكون 0 أو أكبر.",
+  "val.categoryAutoApproveRange":
+    "الحد الأقصى للموافقة التلقائية يجب أن يكون 0 (معطّل) أو >= الحد الأدنى للسعر.",
+  "val.categorySchemaJsonInvalid":
+    "مخطط الخصائص يجب أن يكون JSON صحيحاً ويحتوي على مصفوفة \"fields\".",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -130,6 +138,14 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.geoAreaInactive":
     "هذه المنطقة غير نشطة حالياً. يمكنك الانضمام لقائمة الانتظار.",
   "err.geoAreaAlreadyActive": "هذه المنطقة نشطة بالفعل.",
+  "err.categoryNotFound": "التصنيف غير موجود.",
+  "err.categorySlugDuplicate": "يوجد تصنيف مسجل بهذا المعرّف (Slug) بالفعل.",
+  "err.categoryDepthExceeded":
+    "لا يمكن إنشاء تصنيفات فرعية داخل تصنيف فرعي (الحد الأقصى مستويان).",
+  "err.invalidCategoryPriceRange":
+    "الحد الأقصى للموافقة التلقائية يجب أن يكون 0 (معطّل) أو أكبر من أو يساوي الحد الأدنى للسعر.",
+  "err.categoryHasActiveChildren":
+    "لا يمكن إيقاف تصنيف رئيسي طالما لديه تصنيفات فرعية نشطة.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -149,6 +165,10 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.waitlistJoined": "تم تسجيلك! سنبلغك فور الافتتاح في هذه المنطقة.",
   "toast.waitlistAlreadyJoined":
     "أنت مسجل بالفعل في قائمة الانتظار لهذه المنطقة.",
+  "toast.categoryCreated": "تم إنشاء التصنيف بنجاح.",
+  "toast.categoryUpdated": "تم تحديث التصنيف بنجاح.",
+  "toast.categoryActivated": "تم تفعيل التصنيف.",
+  "toast.categoryDeactivated": "تم إيقاف التصنيف.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -245,4 +265,46 @@ export const ar: Record<WebTranslationKey, string> = {
   "geo.waitlistSubmitBtn": "بلّغني لما نفتح",
   "geo.waitlistSubmitting": "جارٍ التسجيل...",
   "geo.browseAlexandriaBtn": "تصفح إعلانات الإسكندرية الآن",
+
+  "adminCategories.pageTitle": "التصنيفات وقواعد المراجعة",
+  "adminCategories.pageSubtitle":
+    "إدارة التصنيفات ومخططات الخصائص وحدود الأسعار وقواعد الموافقة التلقائية.",
+  "adminCategories.backToAdmin": "العودة للوحة الإدارة",
+  "adminCategories.searchPlaceholder": "ابحث باسم التصنيف أو المعرّف...",
+  "adminCategories.createBtn": "إضافة تصنيف",
+  "adminCategories.colName": "التصنيف",
+  "adminCategories.colType": "النوع",
+  "adminCategories.typeParent": "رئيسي",
+  "adminCategories.typeSubcategory": "فرعي",
+  "adminCategories.colMinPrice": "الحد الأدنى",
+  "adminCategories.colAutoApprove": "سقف الموافقة التلقائية",
+  "adminCategories.disabled": "معطّل",
+  "adminCategories.colForceReview": "مراجعة إلزامية",
+  "adminCategories.yes": "نعم",
+  "adminCategories.no": "لا",
+  "adminCategories.colStatus": "الحالة",
+  "adminCategories.active": "نشط",
+  "adminCategories.inactive": "متوقف",
+  "adminCategories.colActions": "إجراءات",
+  "adminCategories.editBtn": "تعديل",
+  "adminCategories.activateBtn": "تفعيل",
+  "adminCategories.deactivateBtn": "إيقاف",
+  "adminCategories.createTitle": "إضافة تصنيف جديد",
+  "adminCategories.editTitle": "تعديل التصنيف",
+  "adminCategories.parentLabel": "التصنيف الرئيسي (اختياري)",
+  "adminCategories.noParent": "بدون (تصنيف رئيسي)",
+  "adminCategories.nameArLabel": "الاسم بالعربية",
+  "adminCategories.nameEnLabel": "الاسم بالإنجليزية",
+  "adminCategories.slugLabel": "المعرّف (Slug)",
+  "adminCategories.iconLabel": "الأيقونة (اختياري)",
+  "adminCategories.displayOrderLabel": "ترتيب العرض",
+  "adminCategories.minPriceLabel": "الحد الأدنى للسعر (ج.م)",
+  "adminCategories.autoApproveLabel": "الحد الأقصى للموافقة التلقائية (ج.م)",
+  "adminCategories.autoApproveHint":
+    "اضبط القيمة على 0 لتعطيل الموافقة التلقائية لهذا التصنيف (جميع الإعلانات تحتاج مراجعة).",
+  "adminCategories.forceReviewLabel": "إلزام مراجعة الإدارة لجميع الإعلانات",
+  "adminCategories.schemaJsonLabel": "مخطط الخصائص (JSON)",
+  "adminCategories.saveBtn": "حفظ التصنيف",
+  "adminCategories.saving": "جارٍ الحفظ...",
+  "adminCategories.egp": "ج.م",
 };

@@ -102,6 +102,21 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "GEO_AREA_ALREADY_ACTIVE") {
       return t("err.geoAreaAlreadyActive");
     }
+    if (error.apiCode === "CATEGORY_NOT_FOUND") {
+      return t("err.categoryNotFound");
+    }
+    if (error.apiCode === "CATEGORY_SLUG_DUPLICATE") {
+      return t("err.categorySlugDuplicate");
+    }
+    if (error.apiCode === "CATEGORY_DEPTH_EXCEEDED") {
+      return t("err.categoryDepthExceeded");
+    }
+    if (error.apiCode === "INVALID_CATEGORY_PRICE_RANGE") {
+      return t("err.invalidCategoryPriceRange");
+    }
+    if (error.apiCode === "CATEGORY_HAS_ACTIVE_CHILDREN") {
+      return t("err.categoryHasActiveChildren");
+    }
 
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {

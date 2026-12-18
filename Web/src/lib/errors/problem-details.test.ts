@@ -148,6 +148,11 @@ describe("RFC 7807 ProblemDetails parser", () => {
       "DISTRICT_NOT_FOUND",
       "GEO_AREA_INACTIVE",
       "GEO_AREA_ALREADY_ACTIVE",
+      "CATEGORY_NOT_FOUND",
+      "CATEGORY_SLUG_DUPLICATE",
+      "CATEGORY_DEPTH_EXCEEDED",
+      "INVALID_CATEGORY_PRICE_RANGE",
+      "CATEGORY_HAS_ACTIVE_CHILDREN",
     ] as const;
 
     for (const code of codes) {

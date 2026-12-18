@@ -91,6 +91,14 @@ export const en = {
   "val.noteMax": "Note must be at most 500 characters.",
   "val.waitlistContactRequired":
     "Please enter your mobile/WhatsApp number or email address.",
+  "val.categoryNameMin": "Category name must be at least 2 characters.",
+  "val.categorySlugInvalid":
+    "Slug must be lowercase letters, numbers, and hyphens only (e.g. home-appliances).",
+  "val.categoryMinPrice": "Minimum price must be 0 or greater.",
+  "val.categoryAutoApproveRange":
+    "Auto-approve cap must be 0 (disabled) or >= minimum allowed price.",
+  "val.categorySchemaJsonInvalid":
+    "Attribute schema must be valid JSON containing a \"fields\" array.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -129,6 +137,14 @@ export const en = {
   "err.geoAreaInactive":
     "This area is not active yet. You can join the waitlist.",
   "err.geoAreaAlreadyActive": "This area is already active.",
+  "err.categoryNotFound": "Category not found.",
+  "err.categorySlugDuplicate": "A category with this slug already exists.",
+  "err.categoryDepthExceeded":
+    "Subcategories cannot have child categories (max 2 levels).",
+  "err.invalidCategoryPriceRange":
+    "Auto-approve max price must be 0 (disabled) or >= minimum allowed price.",
+  "err.categoryHasActiveChildren":
+    "Cannot deactivate a parent category while it has active subcategories.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -148,6 +164,10 @@ export const en = {
   "toast.waitlistJoined": "You're on the list! We'll notify you as soon as we launch there.",
   "toast.waitlistAlreadyJoined":
     "You're already registered on the waitlist for this area.",
+  "toast.categoryCreated": "Category created successfully.",
+  "toast.categoryUpdated": "Category updated successfully.",
+  "toast.categoryActivated": "Category activated.",
+  "toast.categoryDeactivated": "Category deactivated.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -246,6 +266,48 @@ export const en = {
   "geo.waitlistSubmitBtn": "Notify Me",
   "geo.waitlistSubmitting": "Submitting...",
   "geo.browseAlexandriaBtn": "Browse Alexandria Listings",
+
+  "adminCategories.pageTitle": "Categories & Moderation Rules",
+  "adminCategories.pageSubtitle":
+    "Manage marketplace categories, attribute schemas, price thresholds, and auto-approve limits.",
+  "adminCategories.backToAdmin": "Back to Admin Portal",
+  "adminCategories.searchPlaceholder": "Search category name or slug...",
+  "adminCategories.createBtn": "Create Category",
+  "adminCategories.colName": "Category",
+  "adminCategories.colType": "Type",
+  "adminCategories.typeParent": "Parent",
+  "adminCategories.typeSubcategory": "Subcategory",
+  "adminCategories.colMinPrice": "Min Price",
+  "adminCategories.colAutoApprove": "Auto-Approve Cap",
+  "adminCategories.disabled": "Disabled",
+  "adminCategories.colForceReview": "Force Review",
+  "adminCategories.yes": "Yes",
+  "adminCategories.no": "No",
+  "adminCategories.colStatus": "Status",
+  "adminCategories.active": "Active",
+  "adminCategories.inactive": "Inactive",
+  "adminCategories.colActions": "Actions",
+  "adminCategories.editBtn": "Edit",
+  "adminCategories.activateBtn": "Activate",
+  "adminCategories.deactivateBtn": "Deactivate",
+  "adminCategories.createTitle": "Create Category",
+  "adminCategories.editTitle": "Edit Category",
+  "adminCategories.parentLabel": "Parent Category (optional)",
+  "adminCategories.noParent": "None (Root Category)",
+  "adminCategories.nameArLabel": "Arabic Name",
+  "adminCategories.nameEnLabel": "English Name",
+  "adminCategories.slugLabel": "Slug",
+  "adminCategories.iconLabel": "Icon (optional)",
+  "adminCategories.displayOrderLabel": "Display Order",
+  "adminCategories.minPriceLabel": "Min Allowed Price (EGP)",
+  "adminCategories.autoApproveLabel": "Auto-Approve Max Price (EGP)",
+  "adminCategories.autoApproveHint":
+    "Set to 0 to disable auto-approve for this category (all listings require review).",
+  "adminCategories.forceReviewLabel": "Force Admin Review for all listings",
+  "adminCategories.schemaJsonLabel": "Attribute Schema JSON",
+  "adminCategories.saveBtn": "Save Category",
+  "adminCategories.saving": "Saving...",
+  "adminCategories.egp": "EGP",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;
