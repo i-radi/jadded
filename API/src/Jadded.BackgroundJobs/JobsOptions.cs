@@ -10,4 +10,6 @@ public sealed class JobsOptions
     public string HousekeepingPurgeCron { get; set; } = "30 2 * * *";
     public string ListingExpirationCron { get; set; } = "0 3 * * *";
     public int ErrorLogRetentionDays { get; set; } = 7;
+    public int WorkerCount { get; set; } = 2;
+    public int QueuePollIntervalSeconds { get; set; } = 15;
 }

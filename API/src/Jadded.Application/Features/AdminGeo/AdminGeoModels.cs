@@ -31,10 +31,39 @@ public sealed record ToggleGovernorateBody(bool IsActive);
 
 public sealed record ToggleDistrictBody(bool IsActive);
 
+internal sealed class AdminGovernorateQueryRow
+{
+    public Guid Id { get; init; }
+    public string NameAr { get; init; } = string.Empty;
+    public string NameEn { get; init; } = string.Empty;
+    public string Slug { get; init; } = string.Empty;
+    public decimal Latitude { get; init; }
+    public decimal Longitude { get; init; }
+    public bool IsActive { get; init; }
+    public int DisplayOrder { get; init; }
+    public int DistrictCount { get; init; }
+    public int ActiveDistrictCount { get; init; }
+    public int WaitlistCount { get; init; }
+
+    public AdminGovernorateSummaryDto ToDto() =>
+        new(
+            Id,
+            NameAr,
+            NameEn,
+            Slug,
+            Latitude,
+            Longitude,
+            IsActive,
+            DisplayOrder,
+            DistrictCount,
+            ActiveDistrictCount,
+            WaitlistCount);
+}
+
 internal static class AdminGovernorateDataTableMap
 {
-    public static readonly DataTableFieldMap<AdminGovernorateSummaryDto> Instance =
-        new DataTableFieldMap<AdminGovernorateSummaryDto>()
+    public static readonly DataTableFieldMap<AdminGovernorateQueryRow> Instance =
+        new DataTableFieldMap<AdminGovernorateQueryRow>()
             .AddString("nameAr", x => x.NameAr, searchable: true)
             .AddString("nameEn", x => x.NameEn, searchable: true)
             .AddString("slug", x => x.Slug, searchable: true)

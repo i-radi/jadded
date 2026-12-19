@@ -1,4 +1,5 @@
 using Jadded.Application.Common;
+using Jadded.Domain.Listings;
 
 namespace Jadded.Application.Features.AdminReports;
 
@@ -31,8 +32,8 @@ public sealed record ResolveReportsResponse(
 
 internal static class AdminReportDataTableMap
 {
-    public static readonly DataTableFieldMap<AdminReportSummaryDto> Instance =
-        new DataTableFieldMap<AdminReportSummaryDto>()
+    public static readonly DataTableFieldMap<ListingReport> Instance =
+        new DataTableFieldMap<ListingReport>()
             .AddDateTime("createdAt", x => x.CreatedAt)
             .AddString("status", x => x.Status)
             .AddString("reason", x => x.Reason)

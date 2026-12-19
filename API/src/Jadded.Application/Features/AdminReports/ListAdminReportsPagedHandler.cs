@@ -32,41 +32,57 @@ public sealed class ListAdminReportsPagedHandler(IApplicationDBContext db)
         ListAdminReportsPagedRequest request,
         CancellationToken cancellationToken)
     {
-        var projected = from r in db.ListingReports.AsNoTracking()
-                        join l in db.Listings.AsNoTracking() on r.ListingId equals l.Id
-                        select new AdminReportSummaryDto(
-                            r.Id,
-                            r.ListingId,
-                            l.Title,
-                            l.Status,
-                            l.PriceEgp,
-                            l.SellerId,
-                            db.Users.Where(u => u.Id == l.SellerId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
-                            r.ReporterId,
-                            db.Users.Where(u => u.Id == r.ReporterId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
-                            r.Reason,
-                            r.Details,
-                            r.Status,
-                            db.ListingReports.Count(o => o.ListingId == r.ListingId && o.Status == ListingReportStatuses.Open),
-                            r.ResolvedBy,
-                            r.ResolvedAt,
-                            r.ResolutionNote,
-                            r.CreatedAt);
+        var query = BuildFilteredQuery(db, request);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await BuildPageQuery(db, query, request).ToListAsync(cancellationToken);
 
-        var query = AdminReportDataTableMap.Instance.Apply(projected, request);
+        return Success(new PagedResult<AdminReportSummaryDto>(items, request.Page, request.PageSize, totalCount));
+    }
+
+    internal static IQueryable<ListingReport> BuildFilteredQuery(
+        IApplicationDBContext db,
+        ListAdminReportsPagedRequest request)
+    {
+        var baseReports = db.ListingReports
+            .AsNoTracking()
+            .Where(r => db.Listings.Any(l => l.Id == r.ListingId));
+
+        var query = AdminReportDataTableMap.Instance.Apply(baseReports, request);
 
         if (string.IsNullOrWhiteSpace(request.SortBy))
         {
             query = query.OrderByDescending(x => x.CreatedAt);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        return query;
+    }
 
-        var items = await query
+    internal static IQueryable<AdminReportSummaryDto> BuildPageQuery(
+        IApplicationDBContext db,
+        IQueryable<ListingReport> query,
+        ListAdminReportsPagedRequest request) =>
+        query
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .ToListAsync(cancellationToken);
-
-        return Success(new PagedResult<AdminReportSummaryDto>(items, request.Page, request.PageSize, totalCount));
-    }
+            .Select(r => new AdminReportSummaryDto(
+                r.Id,
+                r.ListingId,
+                db.Listings.Where(l => l.Id == r.ListingId).Select(l => l.Title).FirstOrDefault() ?? string.Empty,
+                db.Listings.Where(l => l.Id == r.ListingId).Select(l => l.Status).FirstOrDefault() ?? string.Empty,
+                db.Listings.Where(l => l.Id == r.ListingId).Select(l => l.PriceEgp).FirstOrDefault(),
+                db.Listings.Where(l => l.Id == r.ListingId).Select(l => l.SellerId).FirstOrDefault(),
+                db.Listings
+                    .Where(l => l.Id == r.ListingId)
+                    .Join(db.Users, l => l.SellerId, u => u.Id, (_, u) => u.FullName)
+                    .FirstOrDefault() ?? string.Empty,
+                r.ReporterId,
+                db.Users.Where(u => u.Id == r.ReporterId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
+                r.Reason,
+                r.Details,
+                r.Status,
+                db.ListingReports.Count(o => o.ListingId == r.ListingId && o.Status == ListingReportStatuses.Open),
+                r.ResolvedBy,
+                r.ResolvedAt,
+                r.ResolutionNote,
+                r.CreatedAt));
 }

@@ -32,33 +32,52 @@ public sealed class ListAdminCategoriesPagedHandler(IApplicationDBContext db)
         ListAdminCategoriesPagedRequest request,
         CancellationToken cancellationToken)
     {
+        var query = BuildQuery(db, request);
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var rows = await query
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        var items = rows.Select(r => r.ToDto()).ToList();
+
+        return Success(new PagedResult<AdminCategorySummaryDto>(items, request.Page, request.PageSize, totalCount));
+    }
+
+    internal static IQueryable<AdminCategoryQueryRow> BuildQuery(
+        IApplicationDBContext db,
+        ListAdminCategoriesPagedRequest request)
+    {
         var baseQuery = db.Categories.AsNoTracking();
         if (request.ParentId.HasValue)
         {
             baseQuery = baseQuery.Where(c => c.ParentId == request.ParentId.Value);
         }
 
-        var projected = baseQuery.Select(c => new AdminCategorySummaryDto(
-            c.Id,
-            c.ParentId,
-            c.ParentId.HasValue
+        var projected = baseQuery.Select(c => new AdminCategoryQueryRow
+        {
+            Id = c.Id,
+            ParentId = c.ParentId,
+            ParentNameAr = c.ParentId.HasValue
                 ? db.Categories.Where(p => p.Id == c.ParentId.Value).Select(p => p.NameAr).FirstOrDefault()
                 : null,
-            c.ParentId.HasValue
+            ParentNameEn = c.ParentId.HasValue
                 ? db.Categories.Where(p => p.Id == c.ParentId.Value).Select(p => p.NameEn).FirstOrDefault()
                 : null,
-            c.ParentId == null,
-            c.NameAr,
-            c.NameEn,
-            c.Slug,
-            c.Icon,
-            c.AttributeSchemaJson,
-            c.MinAllowedPriceEgp,
-            c.AutoApproveMaxPriceEgp,
-            c.ForceAdminReview,
-            c.IsActive,
-            c.DisplayOrder,
-            db.Categories.Count(child => child.ParentId == c.Id)));
+            IsParent = c.ParentId == null,
+            NameAr = c.NameAr,
+            NameEn = c.NameEn,
+            Slug = c.Slug,
+            Icon = c.Icon,
+            AttributeSchemaJson = c.AttributeSchemaJson,
+            MinAllowedPriceEgp = c.MinAllowedPriceEgp,
+            AutoApproveMaxPriceEgp = c.AutoApproveMaxPriceEgp,
+            ForceAdminReview = c.ForceAdminReview,
+            IsActive = c.IsActive,
+            DisplayOrder = c.DisplayOrder,
+            ChildCount = db.Categories.Count(child => child.ParentId == c.Id),
+        });
 
         var query = AdminCategoryDataTableMap.Instance.Apply(projected, request);
 
@@ -70,13 +89,6 @@ public sealed class ListAdminCategoriesPagedHandler(IApplicationDBContext db)
                 .ThenBy(x => x.NameEn);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
-
-        var items = await query
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToListAsync(cancellationToken);
-
-        return Success(new PagedResult<AdminCategorySummaryDto>(items, request.Page, request.PageSize, totalCount));
+        return query;
     }
 }

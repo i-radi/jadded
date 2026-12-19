@@ -163,6 +163,7 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Jadde
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         builder.Property(x => x.RevokedAt).HasColumnName("revoked_at");
         builder.Property(x => x.ReplacedByTokenHash).HasColumnName("replaced_by_token_hash").HasMaxLength(128);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.TokenHash).IsUnique().HasFilter("is_deleted = false");
     }
 }
@@ -183,6 +184,7 @@ internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<Jadded.Dom
         builder.Property(x => x.AttemptCount).HasColumnName("attempt_count");
         builder.Property(x => x.MaxAttempts).HasColumnName("max_attempts");
         builder.Property(x => x.ConsumedAt).HasColumnName("consumed_at");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -197,6 +199,7 @@ internal sealed class UserExternalLoginConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
         builder.Property(x => x.ProviderSubject).HasColumnName("provider_subject").HasMaxLength(256);
         builder.Property(x => x.ProviderEmail).HasColumnName("provider_email").HasMaxLength(256);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.Provider, x.ProviderSubject }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.UserId, x.Provider }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => x.UserId).HasFilter("is_deleted = false");
@@ -301,6 +304,9 @@ internal sealed class GeoWaitlistEntryConfiguration : IEntityTypeConfiguration<G
         builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20);
         builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(256);
+        builder.HasOne<Governorate>().WithMany().HasForeignKey(x => x.GovernorateId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<District>().WithMany().HasForeignKey(x => x.DistrictId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.GovernorateId).HasFilter("is_deleted = false");
     }
 }
@@ -323,6 +329,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(x => x.ForceAdminReview).HasColumnName("force_admin_review");
         builder.Property(x => x.IsActive).HasColumnName("is_active");
         builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
+        builder.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ParentId, x.DisplayOrder }).HasFilter("is_deleted = false");
     }
@@ -354,6 +361,10 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
         builder.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Governorate>().WithMany().HasForeignKey(x => x.GovernorateId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<District>().WithMany().HasForeignKey(x => x.DistrictId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(x => x.Photos).WithOne().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(x => new { x.SellerId, x.IdempotencyKey }).IsUnique().HasFilter("idempotency_key IS NOT NULL AND is_deleted = false");
         builder.HasIndex(x => new { x.SellerId, x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
@@ -393,6 +404,9 @@ internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<List
         builder.Property(x => x.ResolvedBy).HasColumnName("resolved_by");
         builder.Property(x => x.ResolvedAt).HasColumnName("resolved_at");
         builder.Property(x => x.ResolutionNote).HasColumnName("resolution_note").HasMaxLength(1000);
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.ResolvedBy).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.ListingId, x.ReporterId }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ListingId, x.Status }).HasFilter("is_deleted = false");
