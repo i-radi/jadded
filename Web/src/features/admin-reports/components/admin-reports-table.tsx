@@ -1,0 +1,83 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DataTable, useUrlDataTableState } from "@/components/shared/data-table";
+import {
+  useAdminReportsPaged,
+  useDismissReports,
+  useUpholdReports,
+} from "@/features/admin-reports/hooks/use-admin-reports";
+import { getAdminReportColumns } from "@/features/admin-reports/components/admin-report-columns";
+import { UpholdReportsModal } from "@/features/admin-reports/components/uphold-reports-modal";
+import type { AdminReportSummary } from "@/features/admin-reports/types";
+import { useI18n } from "@/hooks/use-i18n";
+
+export function AdminReportsTable() {
+  const { queryState, setQueryState } = useUrlDataTableState({
+    pageSize: 20,
+    sortBy: "createdAt",
+    sortDir: "desc",
+  });
+  const { data, isLoading, isFetching, isError, refetch } =
+    useAdminReportsPaged(queryState);
+  const upholdMutation = useUpholdReports();
+  const dismissMutation = useDismissReports();
+  const { t } = useI18n();
+
+  const [upholdTarget, setUpholdTarget] = useState<AdminReportSummary | null>(
+    null
+  );
+
+  const isBusy = upholdMutation.isPending || dismissMutation.isPending;
+
+  const columns = useMemo(
+    () =>
+      getAdminReportColumns({
+        t,
+        isBusy,
+        onUphold: (report) => setUpholdTarget(report),
+        onDismiss: (report) => {
+          dismissMutation.mutate({ listingId: report.listingId });
+        },
+      }),
+    [dismissMutation, isBusy, t]
+  );
+
+  return (
+    <>
+      <DataTable<AdminReportSummary, unknown>
+        mode="server"
+        columns={columns}
+        data={data?.items ?? []}
+        totalCount={data?.totalCount ?? 0}
+        queryState={queryState}
+        onQueryChange={setQueryState}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        isError={isError}
+        onRetry={() => refetch()}
+        pageSizeOptions={[10, 20, 50]}
+        defaultPageSize={20}
+        globalSearchPlaceholder={t("adminReports.searchPlaceholder")}
+        getRowId={(row) => row.id}
+      />
+
+      {upholdTarget ? (
+        <UpholdReportsModal
+          report={upholdTarget}
+          isPending={upholdMutation.isPending}
+          onClose={() => setUpholdTarget(null)}
+          onConfirm={async ({ note, banSeller, reclassifyMerchant }) => {
+            await upholdMutation.mutateAsync({
+              listingId: upholdTarget.listingId,
+              sellerId: upholdTarget.sellerId,
+              note,
+              banSeller,
+              reclassifyMerchant,
+            });
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

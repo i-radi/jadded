@@ -223,6 +223,8 @@ export const en = {
   "toast.moderationRevisionRequested": "Revision requested from seller.",
   "toast.moderationRejected": "Listing rejected.",
   "toast.reportSubmitted": "Report submitted. Thank you for keeping Jadded safe.",
+  "toast.reportsUpheld": "Reports upheld and listing hidden.",
+  "toast.reportsDismissed": "Reports dismissed and listing restored.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -500,6 +502,37 @@ export const en = {
   "adminModeration.needsRevisionBtn": "Needs Revision",
   "adminModeration.rejectBtn": "Reject",
   "adminModeration.processing": "Processing...",
+
+  "adminReports.pageTitle": "Abuse Reports Queue",
+  "adminReports.pageSubtitle":
+    "Review buyer abuse reports, uphold violations or dismiss false reports, and apply seller penalties.",
+  "adminReports.backToAdmin": "Back to Admin Portal",
+  "adminReports.searchPlaceholder": "Search listing, seller, or reporter...",
+  "adminReports.colListing": "Listing",
+  "adminReports.colSeller": "Seller",
+  "adminReports.colReporter": "Reporter",
+  "adminReports.colReason": "Reason",
+  "adminReports.colDetails": "Details",
+  "adminReports.colOpenCount": "Open Reports",
+  "adminReports.colStatus": "Report Status",
+  "adminReports.colCreatedAt": "Reported",
+  "adminReports.colActions": "Actions",
+  "adminReports.statusOpen": "Open",
+  "adminReports.statusUpheld": "Upheld",
+  "adminReports.statusDismissed": "Dismissed",
+  "adminReports.upholdBtn": "Uphold",
+  "adminReports.dismissBtn": "Dismiss",
+  "adminReports.upholdTitle": "Uphold Abuse Reports",
+  "adminReports.upholdDesc":
+    "Keeps the listing rejected/hidden and resolves all open reports for this listing.",
+  "adminReports.noteLabel": "Resolution note (required, min. 5 chars)",
+  "adminReports.notePlaceholder":
+    "Explain the violation or resolution decision...",
+  "adminReports.banSellerLabel": "Ban seller account (uses this note as ban reason)",
+  "adminReports.reclassifySellerLabel":
+    "Reclassify seller account to Merchant",
+  "adminReports.confirmUphold": "Confirm Uphold",
+  "adminReports.processing": "Processing...",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;
