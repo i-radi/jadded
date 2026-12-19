@@ -2,6 +2,7 @@
 
 **Jadded (جَدِّد)** — *«جدّد بيتك.. من بيت لبيت»* — is an Egyptian peer-to-peer and verified-merchant marketplace for home appliances and household goods, built on a **.NET 10 Clean Architecture API**, **PostgreSQL / Neon Postgres**, **Next.js 16 (App Router) Web & Admin Portal**, **Expo v54 React Native Mobile App**, and a **6-Stage Multi-Agent Delivery Pipeline**.
 
+
 ## Monorepo Structure
 
 ```text
