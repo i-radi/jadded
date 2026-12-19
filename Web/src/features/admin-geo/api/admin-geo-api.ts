@@ -133,9 +133,9 @@ export const adminGeoApi = {
       ]);
     }
 
-    const qs = serializeTableQueryParams(params);
     return apiClient.get<PaginatedResponse<AdminGovernorate>>(
-      `/admin/geo/governorates/paged?${qs}`
+      "/admin/geo/governorates/paged",
+      { query: serializeTableQueryParams(params) }
     );
   },
 

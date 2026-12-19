@@ -35,6 +35,7 @@ async function forwardToBackend(
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   return fetch(`${base}${cleanPath}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(env.API_TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json, application/problem+json",
@@ -254,10 +255,18 @@ export async function POST(
       return NextResponse.json({ refreshed: true }, { status: 200 });
     }
 
-    const upstream = await forwardToBackend(env.AUTH_REFRESH_PATH, {
-      method: "POST",
-      body: JSON.stringify({ refreshToken }),
-    });
+    let upstream: Response;
+    try {
+      upstream = await forwardToBackend(env.AUTH_REFRESH_PATH, {
+        method: "POST",
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      return NextResponse.json(
+        { title: "Backend unreachable", status: 503 },
+        { status: 503 }
+      );
+    }
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       await clearAuthCookies();

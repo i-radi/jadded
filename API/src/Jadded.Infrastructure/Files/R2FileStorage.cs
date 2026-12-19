@@ -43,6 +43,8 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
             ServiceURL = $"https://{r2.AccountId.Trim()}.r2.cloudflarestorage.com",
             ForcePathStyle = true,
             AuthenticationRegion = "auto",
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
         };
         var credentials = new BasicAWSCredentials(r2.AccessKeyId, r2.SecretAccessKey);
         _client = new AmazonS3Client(credentials, config);
@@ -63,6 +65,7 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
             InputStream = content,
             ContentType = contentType,
             DisablePayloadSigning = true,
+            DisableDefaultChecksumValidation = true,
         };
         await _client.PutObjectAsync(request, cancellationToken);
         return cleanKey;

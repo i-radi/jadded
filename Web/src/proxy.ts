@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const ACCESS_TOKEN_COOKIE = "app_access_token";
+const REFRESH_TOKEN_COOKIE = "app_refresh_token";
 const SESSION_USER_COOKIE = "app_session_user";
 const PROTECTED_PREFIXES = [
   "/account",
@@ -29,7 +30,9 @@ function isAdminCookie(rawUser?: string): boolean {
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSession = request.cookies.has(ACCESS_TOKEN_COOKIE);
+  const hasSession =
+    request.cookies.has(ACCESS_TOKEN_COOKIE) ||
+    request.cookies.has(REFRESH_TOKEN_COOKIE);
 
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)

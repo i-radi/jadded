@@ -71,9 +71,9 @@ export const adminModerationApi = {
       ]);
     }
 
-    const qs = serializeTableQueryParams(params);
     return apiClient.get<PaginatedResponse<ModerationQueueItem>>(
-      `/admin/listings/moderation/paged?${qs}`
+      "/admin/listings/moderation/paged",
+      { query: serializeTableQueryParams(params) }
     );
   },
 

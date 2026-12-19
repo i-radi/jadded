@@ -5,9 +5,15 @@ module.exports = {
     owner: 'radialprofs-team',
     version: '1.0.0',
     orientation: 'portrait',
+    icon: './assets/icon.png',
     scheme: 'jadded',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
+    splash: {
+      image: './assets/splash-icon.png',
+      resizeMode: 'contain',
+      backgroundColor: '#FFFFFF',
+    },
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.jadded.app',
@@ -15,6 +21,10 @@ module.exports = {
     },
     android: {
       package: 'com.jadded.app',
+      adaptiveIcon: {
+        foregroundImage: './assets/adaptive-icon.png',
+        backgroundColor: '#E2F2F1',
+      },
     },
     web: {
       bundler: 'metro',
@@ -22,10 +32,9 @@ module.exports = {
     },
     plugins: [
       'expo-router',
-      'expo-localization',
       'expo-secure-store',
       'expo-apple-authentication',
-      'expo-image-picker',
+      ['expo-image-picker', { microphonePermission: false }],
       ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]
         : []),

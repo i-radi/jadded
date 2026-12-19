@@ -3,7 +3,7 @@ import { clearSession, getSession, loadSession, saveSession, type AuthSession } 
 
 export const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '')
 
-const DEFAULT_TIMEOUT_MS = 8_000
+const DEFAULT_TIMEOUT_MS = 20_000
 const RENEW_MARGIN_MS = 30_000
 
 export interface ApiFetchOptions {

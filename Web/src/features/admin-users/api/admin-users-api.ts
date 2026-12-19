@@ -69,10 +69,9 @@ export const adminUsersApi = {
       ]);
     }
 
-    const qs = serializeTableQueryParams(params);
-    return apiClient.get<PaginatedResponse<AdminUser>>(
-      `/admin/users/paged?${qs}`
-    );
+    return apiClient.get<PaginatedResponse<AdminUser>>("/admin/users/paged", {
+      query: serializeTableQueryParams(params),
+    });
   },
 
   verifyMerchant: async ({

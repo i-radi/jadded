@@ -44,7 +44,7 @@ export function HomeHero() {
       </div>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Link href="/register" className={buttonVariants({ size: "lg" })}>
+        <Link href="/sell" className={buttonVariants({ size: "lg" })}>
           {t("home.ctaSell")}
         </Link>
         <a
