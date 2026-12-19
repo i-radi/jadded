@@ -123,6 +123,7 @@ public sealed class ListingsController : AppControllerBase
     [ProducesResponseType<ApiResponse<UploadListingMediaResponse>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> UploadMedia([FromForm] List<IFormFile>? files, CancellationToken ct)
     {
         var fileList = files ?? [];

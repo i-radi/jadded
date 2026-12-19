@@ -1,14 +1,19 @@
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Files;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Listings;
 
 public sealed class UploadListingMediaHandler(
     IFileStorage fileStorage,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IApplicationDBContext db,
+    IOptions<FileStorageOptions> storageOptions)
     : ResponseHandler, IRequestHandler<UploadListingMediaRequest, Response<UploadListingMediaResponse>>
 {
     public const int MaxFiles = 8;
@@ -26,9 +31,7 @@ public sealed class UploadListingMediaHandler(
                 ApiErrorCodes.ListingMinPhotosRequired);
         }
 
-        var ownerKey = currentUser.Id.ToString("N");
-        var uploaded = new List<UploadedListingMediaItemDto>(files.Count);
-
+        long incomingBytes = 0;
         foreach (var file in files)
         {
             if (file.Length <= 0 || file.Length > MaxFileSizeBytes)
@@ -38,6 +41,30 @@ public sealed class UploadListingMediaHandler(
                     ApiErrorCodes.FileTooLarge);
             }
 
+            incomingBytes += file.Length;
+        }
+
+        var maxTotalBytes = storageOptions.Value.MaxTotalStorageBytes;
+        if (maxTotalBytes > 0)
+        {
+            var usedBytes = await db.ListingPhotos
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .SumAsync(p => (long?)p.SizeBytes, cancellationToken) ?? 0L;
+
+            if (usedBytes + incomingBytes > maxTotalBytes)
+            {
+                return ServiceUnavailable<UploadListingMediaResponse>(
+                    "Media storage capacity limit reached. Uploads are temporarily paused.",
+                    ApiErrorCodes.StorageQuotaExceeded);
+            }
+        }
+
+        var ownerKey = currentUser.Id.ToString("N");
+        var uploaded = new List<UploadedListingMediaItemDto>(files.Count);
+
+        foreach (var file in files)
+        {
             Stream uploadStream = file.Content;
             MemoryStream? buffered = null;
 
