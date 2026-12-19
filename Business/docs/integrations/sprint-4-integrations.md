@@ -12,7 +12,7 @@
 An audit of `.github/workflows/production-cd.yml`, `API/src/Jadded.Api/appsettings*.json`, `API/src/Jadded.Infrastructure/Files/R2FileStorage.cs`, `API/src/Jadded.BackgroundJobs/JobsOptions.cs`, `API/src/Jadded.BackgroundJobs/HangfireJobScheduler.cs`, `API/src/Jadded.Application/Features/Listings/SellerQuotaProvider.cs`, and `Mobile/app.config.js` confirms:
 
 1. **Production defaults to R2 (`appsettings.Production.json`):** `FileStorage:Provider` is `"r2"`, and `R2FileStorage` throws `InvalidOperationException` at startup/resolution if `AccountId`, `Bucket`, `AccessKeyId`, or `SecretAccessKey` are empty. You **must** add the R2 variables/secrets before deploying Sprint 4 to Production.
-2. **Hangfire Jobs disabled in CD (`production-cd.yml` line 165):** `API_ENV_VARS` currently sets `Jobs__Enabled=false`. To run `ListingExpirationJob` (`jadded-listing-expiration`, default `0 * * * *`) in Production, flip `Jobs__Enabled=true` (and ensure `min-instances >= 1` or use an external Cloud Scheduler trigger if scaling to zero).
+2. **Hangfire Jobs disabled in CD (`production-cd.yml` line 165):** `API_ENV_VARS` currently sets `Jobs__Enabled=false`. To run `ListingExpirationJob` (`jadded-listing-expiration`, default `0 3 * * *` — daily every 24 hours) in Production, flip `Jobs__Enabled=true` (and ensure `min-instances >= 1` or use an external Cloud Scheduler trigger if scaling to zero).
 3. **Mobile native rebuild required:** `Mobile/app.config.js` now includes `'expo-image-picker'`. An OTA update (`eas update`) cannot add native permissions (`NSPhotoLibraryUsageDescription` / `NSCameraUsageDescription` / Android media permissions) — a fresh EAS Build is required.
 
 ---
@@ -99,10 +99,10 @@ Official docs: [Cloudflare R2 S3 API & Tokens](https://developers.cloudflare.com
 ### 2.2 Audit & Configuration
 - `API/src/Jadded.BackgroundJobs/JobsOptions.cs` defines:
   - `Jobs__Enabled` (default `true` in C#, overridden to `false` in `appsettings.Production.json` and `.github/workflows/production-cd.yml` line 165).
-  - `Jobs__ListingExpirationCron` (default `"0 * * * *"` — hourly at minute 0).
+  - `Jobs__ListingExpirationCron` (default `"0 3 * * *"` — daily every 24 hours at 03:00 UTC / 05:00 Cairo to minimize server resources).
 - **When to enable (`Jobs__Enabled=true`):**
   - `.github/workflows/production-cd.yml` currently deploys `jadded-api` with `--min-instances=0` and `Jobs__Enabled=false`.
-  - When ready for automatic hourly listing expiration in Production, update `Jobs__Enabled=true` in `.github/workflows/production-cd.yml` (and optionally set `Jobs__ListingExpirationCron=0 * * * *`).
+  - When ready for automatic daily listing expiration in Production, update `Jobs__Enabled=true` in `.github/workflows/production-cd.yml` (and optionally set `Jobs__ListingExpirationCron=0 3 * * *`).
   - **Scale-to-Zero Note:** With `--min-instances=0`, Hangfire only runs while a Cloud Run instance is warm. Either set `--min-instances=1` (adds ~$10–$15/mo on Cloud Run) or configure a free **Google Cloud Scheduler** job (3 free jobs/month per GCP billing account) to hit an authenticated health/keep-alive endpoint hourly so Hangfire executes reliably.
 
 ---
