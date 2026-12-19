@@ -12,6 +12,8 @@ public sealed class FileStorageOptions
     public string LocalRoot { get; set; } = "uploads";
     public string PublicBaseUrl { get; set; } = string.Empty;
     public long MaxUploadBytes { get; set; } = 104_857_600;
+    /// <summary>Hard total media storage cap in bytes (default 9 GB decimal, leaving 1 GB buffer under Cloudflare R2's 10 GB free tier). Set to 0 or negative to disable.</summary>
+    public long MaxTotalStorageBytes { get; set; } = 9_000_000_000;
 
     public R2StorageOptions R2 { get; set; } = new();
     public S3StorageOptions S3 { get; set; } = new();

@@ -72,6 +72,7 @@ public static class ApiErrorCodes
 
     public const string FileTooLarge = "FILE_TOO_LARGE";
     public const string InvalidFileType = "INVALID_FILE_TYPE";
+    public const string StorageQuotaExceeded = "STORAGE_QUOTA_EXCEEDED";
     public const string ListingQuotaExceeded = "LISTING_QUOTA_EXCEEDED";
     public const string CategoryPriceBelowMinimum = "CATEGORY_PRICE_BELOW_MINIMUM";
     public const string DefectDescriptionRequired = "DEFECT_DESCRIPTION_REQUIRED";
