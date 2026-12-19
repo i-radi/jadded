@@ -55,6 +55,17 @@ public sealed class GeoDistanceAndSeedTests
     }
 
     [Fact]
+    public void Migration0009_Exists_PrioritizesNewBorgElArabFirst()
+    {
+        var migrationPath = FindRepoFile("db", "migrations", "0009_prioritize_borg_el_arab.sql");
+        Assert.True(File.Exists(migrationPath), $"Expected migration at {migrationPath}");
+
+        var sql = File.ReadAllText(migrationPath);
+        Assert.Contains("SET display_order = 0", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("new-borg-el-arab", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task ApplicationDbContext_CanAddAndQueryGovernorateDistrictAndWaitlistEntry()
     {
         var options = new DbContextOptionsBuilder<ApplicationDBContext>()
