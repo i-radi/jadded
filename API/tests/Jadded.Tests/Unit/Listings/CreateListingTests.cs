@@ -26,7 +26,7 @@ public sealed class CreateListingTests
         await using var db = CreateInMemoryDb();
         var (seller, _, leafCat, _, activeDist, _) = await SeedBaseAsync(db);
 
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new EmptyHeaderAccessor(), clock);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var res = await handler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
 
         Assert.True(res.Succeeded);
@@ -50,7 +50,7 @@ public sealed class CreateListingTests
         seller.PhoneNumber = null;
         await db.SaveChangesAsync();
 
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new EmptyHeaderAccessor(), clock);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var noPhone = await handler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
         Assert.False(noPhone.Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, noPhone.StatusCode);
@@ -73,7 +73,7 @@ public sealed class CreateListingTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
         await using var db = CreateInMemoryDb();
         var (seller, _, leafCat, _, activeDist, _) = await SeedBaseAsync(db);
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new EmptyHeaderAccessor(), clock);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
 
         // < 3 photos -> 422 LISTING_MIN_PHOTOS_REQUIRED
         var tooFew = BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id) with
@@ -127,7 +127,7 @@ public sealed class CreateListingTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
         await using var db = CreateInMemoryDb();
         var (seller, parentCat, leafCat, inactiveCat, activeDist, inactiveDist) = await SeedBaseAsync(db);
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new EmptyHeaderAccessor(), clock);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
 
         // Parent category -> 422 CATEGORY_LEAF_REQUIRED
         var parentRes = await handler.Handle(BuildValidRequest(seller.Id, parentCat.Id, activeDist.Id), CancellationToken.None);
@@ -181,7 +181,7 @@ public sealed class CreateListingTests
         Assert.Equal(1, beforeQuota.Data.RemainingSlots);
         Assert.Equal(30, beforeQuota.Data.ListingDurationDays);
 
-        var createHandler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new EmptyHeaderAccessor(), clock);
+        var createHandler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var created = await createHandler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
         Assert.True(created.Succeeded);
 
@@ -349,5 +349,14 @@ public sealed class CreateListingTests
     {
         public Task SendAsync(EmailMessage message, CancellationToken ct = default) => Task.CompletedTask;
         public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private sealed class NoOpListingNotificationDispatcher : IListingNotificationDispatcher
+    {
+        public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRejectedAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingSuspendedByReportsAsync(Guid sellerId, Guid listingId, string title, int openReportsCount, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

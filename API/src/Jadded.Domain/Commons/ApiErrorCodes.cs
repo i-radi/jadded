@@ -85,4 +85,12 @@ public static class ApiErrorCodes
     public const string ListingNotEditable = "LISTING_NOT_EDITABLE";
     public const string ListingNotMarkableSold = "LISTING_NOT_MARKABLE_SOLD";
     public const string ListingUnderReviewCannotDelete = "LISTING_UNDER_REVIEW_CANNOT_DELETE";
+
+    public const string ModerationNoteRequired = "MODERATION_NOTE_REQUIRED";
+    public const string ListingNotModeratable = "LISTING_NOT_MODERATABLE";
+    public const string CannotReportOwnListing = "CANNOT_REPORT_OWN_LISTING";
+    public const string ListingNotReportable = "LISTING_NOT_REPORTABLE";
+    public const string DuplicateReport = "DUPLICATE_REPORT";
+    public const string ReportNotFound = "REPORT_NOT_FOUND";
+    public const string NoOpenReports = "NO_OPEN_REPORTS";
 }

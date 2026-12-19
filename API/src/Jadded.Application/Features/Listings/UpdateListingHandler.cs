@@ -128,6 +128,8 @@ public sealed class UpdateListingHandler(
 
         var (newPhotoEntities, newPhotoDtos) = ListingMapper.BuildNormalizedPhotos(listing.Id, photos, now);
 
+        var seller = await db.Users.AsNoTracking().FirstAsync(u => u.Id == listing.SellerId, cancellationToken);
+
         var previousStatus = listing.Status;
         if (string.Equals(listing.Status, ListingStatuses.Approved, StringComparison.Ordinal))
         {
@@ -157,10 +159,25 @@ public sealed class UpdateListingHandler(
 
             if (hasSubstantiveChange)
             {
-                listing.Status = ListingStatuses.PendingReview;
-                listing.ApprovedAt = null;
-                listing.ExpiresAt = null;
-                listing.ModerationNote = null;
+                var isEstablishedSeller = await ListingModerationPolicy.IsEstablishedSellerAsync(
+                    db,
+                    seller.Id,
+                    listing.Id,
+                    cancellationToken);
+
+                var decision = ListingModerationPolicy.Evaluate(
+                    deps.Category,
+                    request.PriceEgp,
+                    seller.IsVerifiedMerchant,
+                    isEstablishedSeller);
+
+                if (!decision.AutoApproved)
+                {
+                    listing.Status = ListingStatuses.PendingReview;
+                    listing.ApprovedAt = null;
+                    listing.ExpiresAt = null;
+                    listing.ModerationNote = null;
+                }
             }
         }
 
@@ -204,7 +221,6 @@ public sealed class UpdateListingHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var seller = await db.Users.AsNoTracking().FirstAsync(u => u.Id == listing.SellerId, cancellationToken);
         return Success(ListingMapper.ToDetailDto(
             listing,
             seller,
