@@ -215,3 +215,34 @@ export async function deleteListing(id: string): Promise<void> {
     method: 'DELETE',
   })
 }
+
+export type ListingReportReason =
+  | 'FakePrice'
+  | 'MisleadingCondition'
+  | 'DisguisedMerchant'
+  | 'AlreadySold'
+  | 'Scam'
+  | 'Inappropriate'
+
+export interface CreateListingReportPayload {
+  reason: ListingReportReason
+  details?: string | null
+}
+
+export interface CreateListingReportResponse {
+  id: string
+  listingId: string
+  status: string
+  autoHidden: boolean
+  openReportsCount: number
+}
+
+export async function reportListing(
+  listingId: string,
+  payload: CreateListingReportPayload,
+): Promise<CreateListingReportResponse> {
+  return callApi<CreateListingReportResponse>(`/api/listings/${listingId}/reports`, {
+    method: 'POST',
+    body: payload,
+  })
+}

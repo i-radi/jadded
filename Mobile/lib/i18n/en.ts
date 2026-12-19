@@ -185,6 +185,22 @@ export const en = {
   'listings.status.Sold': 'Sold',
   'listings.status.Expired': 'Expired',
   'listings.status.SuspendedByReports': 'Suspended',
+  'listings.report.title': 'Report Listing',
+  'listings.report.subtitle': 'Select a reason for reporting this listing.',
+  'listings.report.reason.FakePrice': 'Fake or misleading price',
+  'listings.report.reason.MisleadingCondition': 'Misleading item condition',
+  'listings.report.reason.DisguisedMerchant': 'Disguised merchant / showroom',
+  'listings.report.reason.AlreadySold': 'Item already sold',
+  'listings.report.reason.Scam': 'Suspected scam or fraud',
+  'listings.report.reason.Inappropriate': 'Inappropriate content',
+  'listings.report.detailsLabel': 'Additional Details (Optional)',
+  'listings.report.detailsPlaceholder': 'Provide extra details to help our review team (max 500 chars)',
+  'listings.report.submit': 'Submit Report',
+  'listings.report.submitted': 'Thank you. Your report has been submitted for review.',
+  'listings.report.errOwnListing': 'You cannot report your own listing.',
+  'listings.report.errNotReportable': 'This listing can no longer be reported.',
+  'listings.report.errDuplicate': 'You have already reported this listing.',
+  'listings.report.errRateLimited': 'Too many reports submitted. Please wait before trying again.',
 } as const
 
 export type TranslationKey = keyof typeof en

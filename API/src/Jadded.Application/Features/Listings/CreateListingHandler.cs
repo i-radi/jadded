@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
@@ -57,12 +58,14 @@ public sealed class CreateListingRequestValidator : AbstractValidator<CreateList
     }
 }
 
-public sealed class CreateListingHandler(
+public sealed partial class CreateListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     ISellerQuotaProvider quotaProvider,
+    IListingNotificationDispatcher notifier,
     IRequestHeaderAccessor headerAccessor,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<CreateListingHandler> logger)
     : ResponseHandler, IRequestHandler<CreateListingRequest, Response<ListingDetailDto>>
 {
     public const int MinPhotos = 3;
@@ -132,7 +135,20 @@ public sealed class CreateListingHandler(
             ? null
             : request.DefectDescription.Trim();
 
-        // 9. Persist listing + photos + audit log
+        // 9. Hybrid moderation evaluation
+        var isEstablishedSeller = await ListingModerationPolicy.IsEstablishedSellerAsync(
+            db,
+            seller.Id,
+            null,
+            cancellationToken);
+
+        var decision = ListingModerationPolicy.Evaluate(
+            deps.Category,
+            request.PriceEgp,
+            seller.IsVerifiedMerchant,
+            isEstablishedSeller);
+
+        // 10. Persist listing + photos + audit log
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var rawIdempotencyKey = headerAccessor.GetHeader(IIdempotentRequest.IdempotencyKeyHeader);
         var idempotencyKey = string.IsNullOrWhiteSpace(rawIdempotencyKey) ? null : rawIdempotencyKey.Trim();
@@ -140,6 +156,9 @@ public sealed class CreateListingHandler(
         {
             idempotencyKey = idempotencyKey[..128];
         }
+
+        DateTime? approvedAt = decision.AutoApproved ? now : null;
+        DateTime? expiresAt = decision.AutoApproved ? now.AddDays(quota.ListingDurationDays) : null;
 
         var listing = new Listing
         {
@@ -157,9 +176,9 @@ public sealed class CreateListingHandler(
             HasDelivery = request.HasDelivery,
             IsFeatured = false,
             AttributesJson = string.IsNullOrWhiteSpace(request.AttributesJson) ? "{}" : request.AttributesJson.Trim(),
-            Status = ListingStatuses.PendingReview,
-            ApprovedAt = null,
-            ExpiresAt = null,
+            Status = decision.Status,
+            ApprovedAt = approvedAt,
+            ExpiresAt = expiresAt,
             IdempotencyKey = idempotencyKey,
             CreatedAt = now,
             UpdatedAt = now,
@@ -176,14 +195,26 @@ public sealed class CreateListingHandler(
         {
             Id = Guid.NewGuid(),
             ActorId = seller.Id,
-            Action = "LISTING_CREATED",
+            Action = decision.AutoApproved ? "LISTING_AUTO_APPROVED" : "LISTING_CREATED",
             Target = $"listing:{listing.Id}",
-            NewValue = $"{listing.Status}|price={listing.PriceEgp}|condition={listing.Condition}",
+            NewValue = $"{listing.Status}|reason={decision.Reason}|price={listing.PriceEgp}|condition={listing.Condition}",
             CreatedAt = now,
             UpdatedAt = now,
         });
 
         await db.SaveChangesAsync(cancellationToken);
+
+        if (decision.AutoApproved)
+        {
+            try
+            {
+                await notifier.NotifyListingApprovedAsync(seller.Id, listing.Id, listing.Title, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogApprovedNotificationFailed(logger, ex, listing.Id);
+            }
+        }
 
         return Created(ListingMapper.ToDetailDto(
             listing,
@@ -193,4 +224,9 @@ public sealed class CreateListingHandler(
             deps.District,
             photoDtos));
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Failed to dispatch auto-approved listing notification for ListingId={ListingId}")]
+    private static partial void LogApprovedNotificationFailed(ILogger logger, Exception ex, Guid listingId);
 }

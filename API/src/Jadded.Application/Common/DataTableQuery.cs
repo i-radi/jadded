@@ -26,6 +26,7 @@ public sealed class DataTableFieldMap<T>
     private readonly Dictionary<string, Expression<Func<T, int>>> _intFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Expression<Func<T, bool>>> _boolFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Expression<Func<T, DateTime>>> _dateTimeFields = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Expression<Func<T, Guid>>> _guidFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<IQueryable<T>, bool, IOrderedQueryable<T>>> _sorts = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Expression<Func<T, string?>>> _searchFields = [];
     private Func<IQueryable<T>, IOrderedQueryable<T>>? _defaultSort;
@@ -72,6 +73,13 @@ public sealed class DataTableFieldMap<T>
             _defaultSort = q => q.OrderByDescending(selector);
         }
 
+        return this;
+    }
+
+    public DataTableFieldMap<T> AddGuid(string name, Expression<Func<T, Guid>> selector)
+    {
+        _guidFields[name] = selector;
+        _sorts[name] = (q, desc) => desc ? q.OrderByDescending(selector) : q.OrderBy(selector);
         return this;
     }
 
@@ -144,6 +152,10 @@ public sealed class DataTableFieldMap<T>
             else if (_dateTimeFields.TryGetValue(rule.Field, out var dtExpr))
             {
                 query = ApplyDateTimeFilter(query, dtExpr, op, rule.Value, rule.ValueTo);
+            }
+            else if (_guidFields.TryGetValue(rule.Field, out var guidExpr))
+            {
+                query = ApplyGuidFilter(query, guidExpr, op, rule.Value);
             }
         }
 
@@ -237,6 +249,26 @@ public sealed class DataTableFieldMap<T>
                 condition = condition is null ? upper : Expression.AndAlso(condition, upper);
             }
         }
+
+        return condition is null ? query : query.Where(Expression.Lambda<Func<T, bool>>(condition, param));
+    }
+
+    private static IQueryable<T> ApplyGuidFilter(IQueryable<T> query, Expression<Func<T, Guid>> selector, string op, string? value)
+    {
+        if (!Guid.TryParse(value, out var parsed))
+        {
+            return query;
+        }
+
+        var param = Expression.Parameter(typeof(T), "x");
+        var body = ReplaceParameter(selector.Body, selector.Parameters[0], param);
+
+        Expression? condition = op switch
+        {
+            "eq" or "equals" => Expression.Equal(body, Expression.Constant(parsed)),
+            "neq" => Expression.NotEqual(body, Expression.Constant(parsed)),
+            _ => null,
+        };
 
         return condition is null ? query : query.Where(Expression.Lambda<Func<T, bool>>(condition, param));
     }

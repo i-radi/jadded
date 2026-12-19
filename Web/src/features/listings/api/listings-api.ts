@@ -4,6 +4,8 @@ import type { PaginatedResponse } from "@/types/common";
 import type {
   CategoryOption,
   CreateListingPayload,
+  CreateListingReportPayload,
+  CreateListingReportResponse,
   GeoOption,
   ListingDetail,
   ListingStatus,
@@ -317,5 +319,24 @@ export const listingsApi = {
       return;
     }
     await apiClient.delete<void>(`/listings/${id}`);
+  },
+
+  reportListing: async (
+    listingId: string,
+    payload: CreateListingReportPayload
+  ): Promise<CreateListingReportResponse> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return {
+        id: `rep-${crypto.randomUUID().slice(0, 8)}`,
+        listingId,
+        status: "Open",
+        autoHidden: false,
+        openReportsCount: 1,
+      };
+    }
+    return apiClient.post<CreateListingReportResponse>(
+      `/listings/${listingId}/reports`,
+      payload
+    );
   },
 };

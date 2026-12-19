@@ -377,3 +377,24 @@ internal sealed class ListingPhotoConfiguration : IEntityTypeConfiguration<Listi
         builder.HasIndex(x => new { x.ListingId, x.SortOrder }).HasFilter("is_deleted = false");
     }
 }
+
+internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<ListingReport>
+{
+    public void Configure(EntityTypeBuilder<ListingReport> builder)
+    {
+        builder.ToTable("listing_reports", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.Property(x => x.ReporterId).HasColumnName("reporter_id");
+        builder.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(32);
+        builder.Property(x => x.Details).HasColumnName("details").HasMaxLength(500);
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
+        builder.Property(x => x.ResolvedBy).HasColumnName("resolved_by");
+        builder.Property(x => x.ResolvedAt).HasColumnName("resolved_at");
+        builder.Property(x => x.ResolutionNote).HasColumnName("resolution_note").HasMaxLength(1000);
+        builder.HasIndex(x => new { x.ListingId, x.ReporterId }).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.ListingId, x.Status }).HasFilter("is_deleted = false");
+    }
+}

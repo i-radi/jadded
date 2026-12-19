@@ -162,6 +162,27 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "LISTING_UNDER_REVIEW_CANNOT_DELETE") {
       return t("err.listingUnderReviewCannotDelete");
     }
+    if (error.apiCode === "MODERATION_NOTE_REQUIRED") {
+      return t("err.moderationNoteRequired");
+    }
+    if (error.apiCode === "LISTING_NOT_MODERATABLE") {
+      return t("err.listingNotModeratable");
+    }
+    if (error.apiCode === "CANNOT_REPORT_OWN_LISTING") {
+      return t("err.cannotReportOwnListing");
+    }
+    if (error.apiCode === "LISTING_NOT_REPORTABLE") {
+      return t("err.listingNotReportable");
+    }
+    if (error.apiCode === "DUPLICATE_REPORT") {
+      return t("err.duplicateReport");
+    }
+    if (error.apiCode === "REPORT_NOT_FOUND") {
+      return t("err.reportNotFound");
+    }
+    if (error.apiCode === "NO_OPEN_REPORTS") {
+      return t("err.noOpenReports");
+    }
 
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {

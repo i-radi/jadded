@@ -1,0 +1,85 @@
+"use client";
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
+import type { DataTableQueryParams } from "@/lib/table/table-contract";
+import { useI18n } from "@/hooks/use-i18n";
+import { adminModerationApi } from "@/features/admin-moderation/api/admin-moderation-api";
+import { adminModerationKeys } from "@/features/admin-moderation/api/query-keys";
+import type { ModerationActionBody } from "@/features/admin-moderation/types";
+
+export function useModerationQueuePaged(params: DataTableQueryParams) {
+  return useQuery({
+    queryKey: adminModerationKeys.queuePaged(params),
+    queryFn: () => adminModerationApi.listModerationQueuePaged(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useModerationListingDetail(id: string | null) {
+  return useQuery({
+    queryKey: adminModerationKeys.detail(id ?? ""),
+    queryFn: () => adminModerationApi.getManagedListingDetail(id ?? ""),
+    enabled: Boolean(id),
+  });
+}
+
+export function useApproveListing() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body?: ModerationActionBody }) =>
+      adminModerationApi.approveListing(id, body),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all });
+      toast.success(t("toast.moderationApproved"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}
+
+export function useRequestListingRevision() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      adminModerationApi.requestListingRevision(id, { note }),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all });
+      toast.success(t("toast.moderationRevisionRequested"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}
+
+export function useRejectListing() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      adminModerationApi.rejectListing(id, { note }),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all });
+      toast.success(t("toast.moderationRejected"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}

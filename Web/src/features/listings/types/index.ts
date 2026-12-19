@@ -132,3 +132,24 @@ export interface GeoOption {
   isActive: boolean;
   districts: GeoDistrictOption[];
 }
+
+export type ListingReportReason =
+  | "FakePrice"
+  | "MisleadingCondition"
+  | "DisguisedMerchant"
+  | "AlreadySold"
+  | "Scam"
+  | "Inappropriate";
+
+export interface CreateListingReportPayload {
+  reason: ListingReportReason;
+  details?: string | null;
+}
+
+export interface CreateListingReportResponse {
+  id: string;
+  listingId: string;
+  status: string;
+  autoHidden: boolean;
+  openReportsCount: number;
+}
