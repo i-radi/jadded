@@ -265,6 +265,16 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `CATEGORY_DEPTH_EXCEEDED` | `422` | Category hierarchy exceeds 2 levels (Parent -> Subcategory only) |
 | `INVALID_CATEGORY_PRICE_RANGE` | `422` | `AutoApproveMaxPriceEgp > 0` and `< MinAllowedPriceEgp` |
 | `CATEGORY_HAS_ACTIVE_CHILDREN` | `409` | Admin attempts to deactivate a parent category that still has active subcategories |
+| `FILE_TOO_LARGE` | `422` | Uploaded listing photo is empty or exceeds 5 MB |
+| `INVALID_FILE_TYPE` | `422` | Uploaded file magic bytes are not JPEG/PNG/WebP or storage key is not owned by caller |
+| `CATEGORY_LEAF_REQUIRED` | `422` | Listing targets a parent category instead of a leaf subcategory |
+| `CATEGORY_INACTIVE` | `422` | Listing targets an inactive category or inactive parent category |
+| `LISTING_ATTRIBUTES_INVALID` | `422` | Listing `AttributesJson` fails validation against category `AttributeSchemaJson` |
+| `LISTING_NOT_FOUND` | `404` | Requested listing ID does not exist |
+| `LISTING_FORBIDDEN` | `403` | Authenticated user does not own the target listing |
+| `LISTING_NOT_EDITABLE` | `409` | Listing status does not allow editing (`Sold`, `Expired`, `Rejected`, `SuspendedByReports`, `Draft`) |
+| `LISTING_NOT_MARKABLE_SOLD` | `409` | Seller attempts to mark a non-`Approved` listing as `Sold` |
+| `LISTING_UNDER_REVIEW_CANNOT_DELETE` | `409` | Seller attempts to delete a `SuspendedByReports` listing |
 
 ---
 
