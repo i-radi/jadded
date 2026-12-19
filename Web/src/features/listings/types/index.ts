@@ -70,6 +70,8 @@ export interface SellerListingSummary {
   districtNameEn: string;
   coverPhotoUrl: string | null;
   moderationNote?: string | null;
+  expiresAt?: string | null;
+  soldAt?: string | null;
   createdAt: string;
 }
 
@@ -88,6 +90,8 @@ export interface ListingDetail {
   attributesJson: string;
   status: ListingStatus;
   moderationNote?: string | null;
+  expiresAt?: string | null;
+  soldAt?: string | null;
   photos: ListingPhotoDto[];
   createdAt: string;
 }

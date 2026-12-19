@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
 import { ListingPhotoUploader } from '@/components/listings/ListingPhotoUploader'
@@ -15,9 +15,13 @@ import { getActiveGeo, type GovernorateCatalogDto } from '@/lib/services/geo.ser
 import {
   createListing,
   getCategoriesTree,
+  getManagedListing,
   getSellerQuota,
+  resubmitListing,
+  updateListing,
   type CategoryTreeItem,
   type ListingCondition,
+  type ListingDetail,
   type ListingPhotoItem,
   type SellerQuotaStatus,
 } from '@/lib/services/listings.service'
@@ -54,6 +58,8 @@ function parseAttributeSchema(raw?: string | null): AttributeFieldDef[] {
 
 export default function CreateListingScreen() {
   const router = useRouter()
+  const { id: editingIdParam } = useLocalSearchParams<{ id?: string }>()
+  const editingId = typeof editingIdParam === 'string' && editingIdParam.trim() ? editingIdParam.trim() : null
   const { t, lang, isRTL } = useI18n()
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey())
@@ -61,6 +67,7 @@ export default function CreateListingScreen() {
   const [quota, setQuota] = useState<SellerQuotaStatus | null>(null)
   const [categories, setCategories] = useState<CategoryTreeItem[]>([])
   const [governorates, setGovernorates] = useState<GovernorateCatalogDto[]>([])
+  const [editingListing, setEditingListing] = useState<ListingDetail | null>(null)
 
   const [photos, setPhotos] = useState<ListingPhotoItem[]>([])
   const [title, setTitle] = useState('')
@@ -84,11 +91,56 @@ export default function CreateListingScreen() {
       getSellerQuota().catch(() => null),
       getCategoriesTree().catch(() => [] as CategoryTreeItem[]),
       getActiveGeo().catch(() => [] as GovernorateCatalogDto[]),
-    ]).then(([q, cats, geos]) => {
+      editingId ? getManagedListing(editingId).catch(() => null) : Promise.resolve(null),
+    ]).then(([q, cats, geos, existing]) => {
       if (!active) return
       setQuota(q)
       setCategories(cats)
       setGovernorates(geos)
+
+      if (existing) {
+        setEditingListing(existing)
+        setTitle(existing.title)
+        setDescription(existing.description)
+        setPriceText(String(existing.priceEgp))
+        setIsNegotiable(Boolean(existing.isNegotiable))
+        setHasDelivery(Boolean(existing.hasDelivery))
+        setCondition(existing.condition)
+        setDefectDescription(existing.defectDescription ?? '')
+        setPhotos(
+          existing.photos.map((p, idx) => ({
+            storageKey: p.storageKey,
+            url: p.url,
+            contentType: p.contentType,
+            sizeBytes: p.sizeBytes,
+            sortOrder: p.sortOrder ?? idx,
+            isCover: p.isCover,
+          })),
+        )
+        if (existing.attributesJson) {
+          try {
+            const parsedAttrs = JSON.parse(existing.attributesJson) as Record<string, unknown>
+            const stringified: Record<string, string> = {}
+            for (const [k, v] of Object.entries(parsedAttrs)) {
+              if (v !== null && v !== undefined) stringified[k] = String(v)
+            }
+            setAttributes(stringified)
+          } catch {
+            // ignore malformed JSON
+          }
+        }
+        const matchedParent = cats.find((c) => c.subcategories.some((sub) => sub.id === existing.categoryId))
+        if (matchedParent) {
+          setSelectedParentId(matchedParent.id)
+          setSelectedSubcategoryId(existing.categoryId)
+        }
+        const matchedGov = geos.find((g) => g.districts.some((d) => d.id === existing.districtId))
+        if (matchedGov) {
+          setSelectedGovId(matchedGov.id)
+          setSelectedDistrictId(existing.districtId)
+        }
+        return
+      }
 
       if (cats.length > 0) {
         const firstParent = cats[0]
@@ -108,7 +160,7 @@ export default function CreateListingScreen() {
     return () => {
       active = false
     }
-  }, [])
+  }, [editingId])
 
   const selectedParent = useMemo(
     () => categories.find((c) => c.id === selectedParentId) ?? null,
@@ -130,7 +182,7 @@ export default function CreateListingScreen() {
     [governorates, selectedGovId],
   )
 
-  const quotaExceeded = quota !== null && quota.activeListingsCount >= quota.maxActiveListings
+  const quotaExceeded = !editingId && quota !== null && quota.activeListingsCount >= quota.maxActiveListings
   const parsedPrice = Number.parseFloat(priceText)
   const defectRequired = condition === 'NeedsMaintenance'
   const defectError =
@@ -172,7 +224,7 @@ export default function CreateListingScreen() {
     setAttributes({})
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (andResubmit = false) => {
     if (quotaExceeded) {
       setErrorMsg(t('listings.create.errQuotaExceeded'))
       return
@@ -197,27 +249,33 @@ export default function CreateListingScreen() {
       return
     }
 
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      priceEgp: parsedPrice,
+      categoryId: selectedSubcategoryId,
+      districtId: selectedDistrictId,
+      isNegotiable,
+      hasDelivery,
+      condition,
+      defectDescription: defectRequired ? defectDescription.trim() : null,
+      attributesJson: JSON.stringify(attributes),
+      photos,
+    }
+
     setBusy(true)
     setErrorMsg(null)
     try {
-      await createListing(
-        {
-          title: title.trim(),
-          description: description.trim(),
-          priceEgp: parsedPrice,
-          categoryId: selectedSubcategoryId,
-          districtId: selectedDistrictId,
-          isNegotiable,
-          hasDelivery,
-          condition,
-          defectDescription: defectRequired ? defectDescription.trim() : null,
-          attributesJson: JSON.stringify(attributes),
-          photos,
-        },
-        idempotencyKeyRef.current,
-      )
-      idempotencyKeyRef.current = createIdempotencyKey()
-      router.replace('/(tabs)')
+      if (editingId) {
+        await updateListing(editingId, payload)
+        if (andResubmit) {
+          await resubmitListing(editingId)
+        }
+      } else {
+        await createListing(payload, idempotencyKeyRef.current)
+        idempotencyKeyRef.current = createIdempotencyKey()
+      }
+      router.replace('/listings/mine')
     } catch (err) {
       const msg = mapCreateError(err)
       if (msg) setErrorMsg(msg)
@@ -235,7 +293,9 @@ export default function CreateListingScreen() {
               <TouchableOpacity onPress={() => router.back()}>
                 <Text style={s.backTxt}>{t('common.back')}</Text>
               </TouchableOpacity>
-              <Text style={[s.title, rtlText(isRTL)]}>{t('listings.create.title')}</Text>
+              <Text style={[s.title, rtlText(isRTL)]}>
+                {editingId ? t('listings.create.editTitle') : t('listings.create.title')}
+              </Text>
             </View>
 
             {quota ? (
@@ -471,12 +531,22 @@ export default function CreateListingScreen() {
             </Card>
 
             <Button
-              label={t('listings.create.submit')}
-              onPress={handleSubmit}
+              label={editingId ? t('listings.create.saveChanges') : t('listings.create.submit')}
+              onPress={() => handleSubmit(false)}
               loading={busy}
               disabled={busy || quotaExceeded}
               testID="submit-listing-button"
             />
+            {editingId && editingListing?.status === 'NeedsRevision' ? (
+              <Button
+                label={t('listings.create.saveAndResubmit')}
+                tone="plain"
+                onPress={() => handleSubmit(true)}
+                loading={busy}
+                disabled={busy}
+                testID="resubmit-listing-button"
+              />
+            ) : null}
           </KeyboardSafeScrollView>
         </KeyboardSafeView>
       </SafeAreaView>

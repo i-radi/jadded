@@ -1,12 +1,21 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
 import { listingsApi } from "@/features/listings/api/listings-api";
 import { listingsKeys } from "@/features/listings/api/query-keys";
-import type { CreateListingPayload } from "@/features/listings/types";
+import type {
+  CreateListingPayload,
+  ListingStatus,
+} from "@/features/listings/types";
 
 export function useSellerQuota() {
   return useQuery({
@@ -50,6 +59,98 @@ export function useCreateListing() {
       toast.success(t("toast.listingCreated"));
       router.push("/my-listings");
       router.refresh();
+    },
+  });
+}
+
+export function useMyListings(params?: {
+  page?: number;
+  pageSize?: number;
+  status?: ListingStatus;
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: listingsKeys.myPaged(params ?? {}),
+    queryFn: () => listingsApi.listMyListings(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useManagedListing(id: string) {
+  return useQuery({
+    queryKey: listingsKeys.detail(id),
+    queryFn: () => listingsApi.getManagedListing(id),
+    enabled: Boolean(id),
+  });
+}
+
+export function useUpdateListing() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: CreateListingPayload;
+    }) => listingsApi.updateListing(id, payload),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all });
+      toast.success(t("toast.listingUpdated"));
+    },
+  });
+}
+
+export function useMarkListingSold() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: (id: string) => listingsApi.markListingSold(id),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all });
+      toast.success(t("toast.listingMarkedSold"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}
+
+export function useResubmitListing() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: (id: string) => listingsApi.resubmitListing(id),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all });
+      toast.success(t("toast.listingResubmitted"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}
+
+export function useDeleteListing() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: (id: string) => listingsApi.deleteListing(id),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all });
+      toast.success(t("toast.listingDeleted"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
     },
   });
 }

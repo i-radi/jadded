@@ -1,0 +1,216 @@
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Jadded.Application.Common;
+using Jadded.Application.Common.Bases;
+using Jadded.Application.Common.Behaviors;
+using Jadded.Application.Common.Interfaces;
+using Jadded.Domain.Commons;
+using Jadded.Domain.Listings;
+using Jadded.Domain.Logging;
+
+namespace Jadded.Application.Features.Listings;
+
+public sealed record UpdateListingRequest(
+    Guid Id,
+    Guid CategoryId,
+    Guid DistrictId,
+    string Title,
+    string Description,
+    decimal PriceEgp,
+    bool IsNegotiable,
+    string Condition,
+    string? DefectDescription,
+    bool HasDelivery,
+    string AttributesJson,
+    List<ListingPhotoInput> Photos) : IRequest<Response<ListingDetailDto>>, ITransactionalRequest;
+
+public sealed class UpdateListingRequestValidator : AbstractValidator<UpdateListingRequest>
+{
+    public UpdateListingRequestValidator()
+    {
+        RuleFor(x => x.Id).NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError);
+        RuleFor(x => x.CategoryId).NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError);
+        RuleFor(x => x.DistrictId).NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError);
+        RuleFor(x => x.Title)
+            .RequiredText("Title", 120)
+            .MinimumLength(5).WithErrorCode(ApiErrorCodes.ValidationError)
+            .WithMessage("Title must be at least 5 characters.");
+        RuleFor(x => x.Description)
+            .RequiredText("Description", 3000)
+            .MinimumLength(10).WithErrorCode(ApiErrorCodes.ValidationError)
+            .WithMessage("Description must be at least 10 characters.");
+        RuleFor(x => x.PriceEgp)
+            .GreaterThan(0).WithErrorCode(ApiErrorCodes.ValidationError)
+            .WithMessage("PriceEgp must be greater than 0.");
+        RuleFor(x => x.Condition)
+            .Must(ListingConditions.IsValid)
+            .WithErrorCode(ApiErrorCodes.ValidationError)
+            .WithMessage("Condition must be NewSealed, LikeNew, UsedGood, or NeedsMaintenance.");
+        RuleFor(x => x.DefectDescription)
+            .MaximumLength(1000).WithErrorCode(ApiErrorCodes.ValidationError)
+            .When(x => x.DefectDescription is not null);
+    }
+}
+
+public sealed class UpdateListingHandler(
+    IApplicationDBContext db,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider)
+    : ResponseHandler, IRequestHandler<UpdateListingRequest, Response<ListingDetailDto>>
+{
+    private static readonly HashSet<string> EditableStatuses = new(StringComparer.Ordinal)
+    {
+        ListingStatuses.PendingReview,
+        ListingStatuses.NeedsRevision,
+        ListingStatuses.Approved,
+    };
+
+    public async Task<Response<ListingDetailDto>> Handle(
+        UpdateListingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var listing = await db.Listings
+            .Include(l => l.Photos)
+            .FirstOrDefaultAsync(l => l.Id == request.Id, cancellationToken);
+
+        if (listing is null)
+        {
+            return NotFound<ListingDetailDto>("Listing not found.", ApiErrorCodes.ListingNotFound);
+        }
+
+        if (listing.SellerId != currentUser.Id)
+        {
+            return Forbidden<ListingDetailDto>(
+                "You do not have permission to edit this listing.",
+                ApiErrorCodes.ListingForbidden);
+        }
+
+        if (!EditableStatuses.Contains(listing.Status))
+        {
+            return Conflict<ListingDetailDto>(
+                $"Listings in '{listing.Status}' status cannot be edited.",
+                ApiErrorCodes.ListingNotEditable);
+        }
+
+        var photos = request.Photos ?? [];
+        var photoError = ListingMapper.ValidatePhotos<ListingDetailDto>(this, currentUser.Id, photos);
+        if (photoError is not null)
+        {
+            return photoError;
+        }
+
+        var (deps, ruleError) = await ListingMapper.ValidateListingRulesAsync<ListingDetailDto>(
+            db,
+            this,
+            request.CategoryId,
+            request.DistrictId,
+            request.PriceEgp,
+            request.Condition,
+            request.DefectDescription,
+            request.AttributesJson,
+            cancellationToken);
+
+        if (ruleError is not null || deps is null)
+        {
+            return ruleError!;
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var trimmedTitle = request.Title.Trim();
+        var trimmedDescription = request.Description.Trim();
+        var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
+            ? null
+            : request.DefectDescription.Trim();
+        var normalizedAttributes = string.IsNullOrWhiteSpace(request.AttributesJson)
+            ? "{}"
+            : request.AttributesJson.Trim();
+
+        var (newPhotoEntities, newPhotoDtos) = ListingMapper.BuildNormalizedPhotos(listing.Id, photos, now);
+
+        var previousStatus = listing.Status;
+        if (string.Equals(listing.Status, ListingStatuses.Approved, StringComparison.Ordinal))
+        {
+            var oldOrderedPhotos = listing.Photos
+                .OrderBy(p => p.SortOrder)
+                .Select(p => (p.StorageKey, p.IsCover))
+                .ToList();
+
+            var newOrderedPhotos = newPhotoEntities
+                .OrderBy(p => p.SortOrder)
+                .Select(p => (p.StorageKey, p.IsCover))
+                .ToList();
+
+            var photosChanged = oldOrderedPhotos.Count != newOrderedPhotos.Count
+                || !oldOrderedPhotos.SequenceEqual(newOrderedPhotos);
+
+            var hasSubstantiveChange =
+                !string.Equals(listing.Title, trimmedTitle, StringComparison.Ordinal)
+                || !string.Equals(listing.Description, trimmedDescription, StringComparison.Ordinal)
+                || listing.CategoryId != deps.Category.Id
+                || listing.DistrictId != deps.District.Id
+                || !string.Equals(listing.Condition, request.Condition, StringComparison.Ordinal)
+                || !string.Equals(listing.DefectDescription, trimmedDefect, StringComparison.Ordinal)
+                || !string.Equals(listing.AttributesJson, normalizedAttributes, StringComparison.Ordinal)
+                || photosChanged
+                || request.PriceEgp > listing.PriceEgp;
+
+            if (hasSubstantiveChange)
+            {
+                listing.Status = ListingStatuses.PendingReview;
+                listing.ApprovedAt = null;
+                listing.ExpiresAt = null;
+                listing.ModerationNote = null;
+            }
+        }
+
+        listing.CategoryId = deps.Category.Id;
+        listing.GovernorateId = deps.Governorate.Id;
+        listing.DistrictId = deps.District.Id;
+        listing.Title = trimmedTitle;
+        listing.Description = trimmedDescription;
+        listing.PriceEgp = request.PriceEgp;
+        listing.IsNegotiable = request.IsNegotiable;
+        listing.Condition = request.Condition;
+        listing.DefectDescription = trimmedDefect;
+        listing.HasDelivery = request.HasDelivery;
+        listing.AttributesJson = normalizedAttributes;
+        listing.UpdatedAt = now;
+
+        foreach (var oldPhoto in listing.Photos.ToList())
+        {
+            oldPhoto.IsDeleted = true;
+            oldPhoto.DeletedAt = now;
+            oldPhoto.DeletedBy = currentUser.Id;
+            oldPhoto.UpdatedAt = now;
+        }
+
+        foreach (var photo in newPhotoEntities)
+        {
+            db.ListingPhotos.Add(photo);
+        }
+
+        db.AuditLogs.Add(new AuditLogRecord
+        {
+            Id = Guid.NewGuid(),
+            ActorId = currentUser.Id,
+            Action = "LISTING_UPDATED",
+            Target = $"listing:{listing.Id}",
+            OldValue = previousStatus,
+            NewValue = $"{listing.Status}|price={listing.PriceEgp}|condition={listing.Condition}",
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var seller = await db.Users.AsNoTracking().FirstAsync(u => u.Id == listing.SellerId, cancellationToken);
+        return Success(ListingMapper.ToDetailDto(
+            listing,
+            seller,
+            deps.Category,
+            deps.Governorate,
+            deps.District,
+            newPhotoDtos));
+    }
+}

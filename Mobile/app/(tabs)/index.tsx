@@ -26,6 +26,9 @@ export default function ItemsFeedScreen() {
       <View style={s.header}>
         <Text style={[s.title, rtlText(isRTL)]}>{t('brand.name')}</Text>
         <View style={s.headerActions}>
+          <TouchableOpacity onPress={() => router.push('/listings/mine')}>
+            <Text style={s.link}>{t('listings.myListings')}</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={s.sellBtn} onPress={() => router.push('/listings/create')}>
             <Text style={s.sellBtnTxt}>{t('listings.sellItem')}</Text>
           </TouchableOpacity>

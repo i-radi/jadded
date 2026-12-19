@@ -20,6 +20,19 @@ public sealed record CreateListingBody(
     string AttributesJson,
     List<ListingPhotoInput> Photos);
 
+public sealed record UpdateListingBody(
+    Guid CategoryId,
+    Guid DistrictId,
+    string Title,
+    string Description,
+    decimal PriceEgp,
+    bool IsNegotiable,
+    string Condition,
+    string? DefectDescription,
+    bool HasDelivery,
+    string AttributesJson,
+    List<ListingPhotoInput> Photos);
+
 public sealed record ListingPhotoDto(
     Guid Id,
     string StorageKey,
@@ -47,6 +60,7 @@ public sealed record SellerListingSummaryDto(
     string? CoverPhotoUrl,
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
+    DateTime? SoldAt,
     DateTime CreatedAt);
 
 public sealed record ListingDetailDto(

@@ -1,9 +1,15 @@
 import { API_BASE } from '@/lib/api/http'
 import {
   createListing,
+  deleteListing,
   getCategoriesTree,
+  getManagedListing,
   getSellerQuota,
+  listMyListings,
+  markListingSold,
   resolveListingMediaUrl,
+  resubmitListing,
+  updateListing,
   uploadListingMedia,
 } from '@/lib/services/listings.service'
 
@@ -128,5 +134,48 @@ describe('listings.service', () => {
     const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
     expect(url).toContain('/api/categories')
     expect(init.headers.Authorization).toBeUndefined()
+  })
+
+  it('listMyListings, getManagedListing, updateListing, markListingSold, resubmitListing, and deleteListing call expected endpoints', async () => {
+    const mockFetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data: { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 } }),
+    } as unknown as Response)
+    global.fetch = mockFetch
+
+    await listMyListings({ page: 1, pageSize: 10, status: 'Approved', search: 'Fridge' })
+    expect((mockFetch.mock.calls[0][0] as string)).toContain('/api/listings/mine')
+
+    await getManagedListing('l-1')
+    expect((mockFetch.mock.calls[1][0] as string)).toContain('/api/listings/l-1/manage')
+
+    await updateListing('l-1', {
+      title: 'Updated Fridge',
+      description: 'Clean fridge in Smouha',
+      priceEgp: 2200,
+      categoryId: 'cat-1',
+      districtId: 'dist-1',
+      isNegotiable: true,
+      hasDelivery: false,
+      condition: 'UsedGood',
+      attributesJson: '{"brand":"Toshiba"}',
+      photos: [],
+    })
+    expect((mockFetch.mock.calls[2][0] as string)).toContain('/api/listings/l-1')
+    expect(mockFetch.mock.calls[2][1].method).toBe('PUT')
+
+    await markListingSold('l-1')
+    expect((mockFetch.mock.calls[3][0] as string)).toContain('/api/listings/l-1/mark-sold')
+    expect(mockFetch.mock.calls[3][1].method).toBe('POST')
+
+    await resubmitListing('l-1')
+    expect((mockFetch.mock.calls[4][0] as string)).toContain('/api/listings/l-1/resubmit')
+    expect(mockFetch.mock.calls[4][1].method).toBe('POST')
+
+    await deleteListing('l-1')
+    expect((mockFetch.mock.calls[5][0] as string)).toContain('/api/listings/l-1')
+    expect(mockFetch.mock.calls[5][1].method).toBe('DELETE')
   })
 })

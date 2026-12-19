@@ -1,4 +1,5 @@
 import { API_BASE, callApi } from '@/lib/api/http'
+import type { PagedResult } from '@/lib/types/api.types'
 
 export interface UploadedListingMedia {
   storageKey: string
@@ -77,6 +78,7 @@ export interface SellerListingSummary {
   status: ListingStatus
   condition: ListingCondition
   coverPhotoUrl?: string | null
+  moderationNote?: string | null
   createdAt: string
 }
 
@@ -88,6 +90,7 @@ export interface ListingDetail {
   status: ListingStatus
   condition: ListingCondition
   defectDescription?: string | null
+  moderationNote?: string | null
   categoryId: string
   governorateId?: string | null
   districtId: string
@@ -158,5 +161,57 @@ export async function getCategoriesTree(): Promise<CategoryTreeItem[]> {
   return callApi<CategoryTreeItem[]>('/api/categories', {
     method: 'GET',
     auth: false,
+  })
+}
+
+export interface ListMyListingsParams {
+  page?: number
+  pageSize?: number
+  status?: ListingStatus
+  search?: string
+}
+
+export async function listMyListings(
+  params?: ListMyListingsParams,
+): Promise<PagedResult<SellerListingSummary>> {
+  return callApi<PagedResult<SellerListingSummary>>('/api/listings/mine', {
+    method: 'GET',
+    query: {
+      page: params?.page,
+      pageSize: params?.pageSize,
+      status: params?.status,
+      search: params?.search,
+    },
+  })
+}
+
+export async function getManagedListing(id: string): Promise<ListingDetail> {
+  return callApi<ListingDetail>(`/api/listings/${id}/manage`, {
+    method: 'GET',
+  })
+}
+
+export async function updateListing(id: string, payload: CreateListingPayload): Promise<ListingDetail> {
+  return callApi<ListingDetail>(`/api/listings/${id}`, {
+    method: 'PUT',
+    body: payload,
+  })
+}
+
+export async function markListingSold(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}/mark-sold`, {
+    method: 'POST',
+  })
+}
+
+export async function resubmitListing(id: string): Promise<ListingDetail> {
+  return callApi<ListingDetail>(`/api/listings/${id}/resubmit`, {
+    method: 'POST',
+  })
+}
+
+export async function deleteListing(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}`, {
+    method: 'DELETE',
   })
 }

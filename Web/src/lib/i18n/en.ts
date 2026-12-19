@@ -205,6 +205,10 @@ export const en = {
   "toast.categoryActivated": "Category activated.",
   "toast.categoryDeactivated": "Category deactivated.",
   "toast.listingCreated": "Listing submitted successfully!",
+  "toast.listingUpdated": "Listing updated successfully!",
+  "toast.listingMarkedSold": "Listing marked as sold!",
+  "toast.listingResubmitted": "Listing resubmitted for review!",
+  "toast.listingDeleted": "Listing deleted.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -401,6 +405,41 @@ export const en = {
   "listings.submitBtn": "Publish Listing",
   "listings.submitting": "Publishing...",
   "listings.completeProfileCta": "Complete Profile Now",
+  "listings.saveChangesBtn": "Save Changes",
+  "listings.saveAndResubmitBtn": "Save & Resubmit",
+  "listings.editPageTitle": "Edit Listing",
+  "listings.approvedEditNotice":
+    "Note: Substantive edits to an active listing return it to review, while price reductions keep it live.",
+  "listings.myListingsTitle": "My Listings",
+  "listings.myListingsSubtitle":
+    "Manage your active, under-review, revision-needed, and sold listings.",
+  "listings.searchMyPlaceholder": "Search your listings...",
+  "listings.statusAll": "All",
+  "listings.statusDraft": "Draft",
+  "listings.statusPendingReview": "Pending Review",
+  "listings.statusApproved": "Active",
+  "listings.statusNeedsRevision": "Needs Revision",
+  "listings.statusRejected": "Rejected",
+  "listings.statusSold": "Sold",
+  "listings.statusExpired": "Expired",
+  "listings.statusSuspended": "Suspended",
+  "listings.editBtn": "Edit",
+  "listings.resubmitBtn": "Resubmit",
+  "listings.markSoldBtn": "Mark Sold",
+  "listings.deleteBtn": "Delete",
+  "listings.confirmMarkSoldTitle": "Mark Listing as Sold?",
+  "listings.confirmMarkSoldDesc":
+    "This listing will be marked as Sold and removed from active search results.",
+  "listings.confirmDeleteTitle": "Delete Listing?",
+  "listings.confirmDeleteDesc":
+    "This action cannot be undone. Are you sure you want to delete this listing?",
+  "listings.emptyTitle": "No listings yet",
+  "listings.emptyDesc": "Start selling your household items across Alexandria.",
+  "listings.revisionNoteLabel": "Reviewer feedback:",
+  "listings.expiresOn": "Expires:",
+  "listings.soldOn": "Sold:",
+  "listings.prevPage": "Previous",
+  "listings.nextPage": "Next",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

@@ -1,10 +1,13 @@
 import { env } from "@/config/env";
 import { apiClient } from "@/lib/api/http-client";
+import type { PaginatedResponse } from "@/types/common";
 import type {
   CategoryOption,
   CreateListingPayload,
   GeoOption,
   ListingDetail,
+  ListingStatus,
+  SellerListingSummary,
   SellerQuotaStatus,
   UploadListingMediaResponse,
 } from "@/features/listings/types";
@@ -115,6 +118,29 @@ export async function uploadListingMedia(
   );
 }
 
+let demoMyListings: ListingDetail[] = [
+  {
+    id: "lst-demo-1",
+    categoryId: "cat-fridges",
+    districtId: "dist-smouha",
+    governorateId: "gov-alex",
+    title: "ثلاجة سامسونج ديجيتال 450 لتر",
+    description: "ثلاجة بحالة ممتازة استخدام سنتين، تعمل بكفاءة عالية.",
+    priceEgp: 14500,
+    isNegotiable: true,
+    hasDelivery: false,
+    condition: "LikeNew",
+    defectDescription: null,
+    attributesJson: JSON.stringify({ brand: "Samsung", capacityLiters: 450 }),
+    status: "Approved",
+    moderationNote: null,
+    expiresAt: "2027-01-18T10:00:00Z",
+    soldAt: null,
+    photos: [],
+    createdAt: "2026-12-18T10:00:00Z",
+  },
+];
+
 export const listingsApi = {
   getSellerQuota: async (): Promise<SellerQuotaStatus> => {
     if (env.NEXT_PUBLIC_DEMO_MODE) {
@@ -173,5 +199,123 @@ export const listingsApi = {
         ? { "X-Idempotency-Key": idempotencyKey }
         : undefined,
     });
+  },
+
+  listMyListings: async (params?: {
+    page?: number;
+    pageSize?: number;
+    status?: ListingStatus;
+    search?: string;
+  }): Promise<PaginatedResponse<SellerListingSummary>> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const page = params?.page ?? 1;
+      const pageSize = params?.pageSize ?? 12;
+      const filtered = demoMyListings
+        .filter((item) => !params?.status || item.status === params.status)
+        .filter(
+          (item) =>
+            !params?.search ||
+            item.title.toLowerCase().includes(params.search.toLowerCase())
+        )
+        .map<SellerListingSummary>((item) => ({
+          id: item.id,
+          title: item.title,
+          priceEgp: item.priceEgp,
+          condition: item.condition,
+          status: item.status,
+          categoryNameAr: "ثلاجات",
+          categoryNameEn: "Refrigerators",
+          districtNameAr: "سموحة",
+          districtNameEn: "Smouha",
+          coverPhotoUrl: item.photos[0]?.url ?? null,
+          moderationNote: item.moderationNote,
+          expiresAt: item.expiresAt,
+          soldAt: item.soldAt,
+          createdAt: item.createdAt,
+        }));
+
+      const totalCount = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+      const start = (page - 1) * pageSize;
+      return {
+        items: filtered.slice(start, start + pageSize),
+        page,
+        pageSize,
+        totalCount,
+        totalPages,
+      };
+    }
+
+    return apiClient.get<PaginatedResponse<SellerListingSummary>>(
+      "/listings/mine",
+      {
+        query: {
+          page: params?.page ?? 1,
+          pageSize: params?.pageSize ?? 12,
+          status: params?.status,
+          search: params?.search,
+        },
+      }
+    );
+  },
+
+  getManagedListing: async (id: string): Promise<ListingDetail> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const found = demoMyListings.find((item) => item.id === id);
+      if (!found) throw new Error("Listing not found");
+      return found;
+    }
+    return apiClient.get<ListingDetail>(`/listings/${id}/manage`);
+  },
+
+  updateListing: async (
+    id: string,
+    payload: CreateListingPayload
+  ): Promise<ListingDetail> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoMyListings = demoMyListings.map((item) =>
+        item.id === id ? { ...item, ...payload } : item
+      );
+      const updated = demoMyListings.find((item) => item.id === id);
+      if (!updated) throw new Error("Listing not found");
+      return updated;
+    }
+    return apiClient.put<ListingDetail>(`/listings/${id}`, payload);
+  },
+
+  markListingSold: async (id: string): Promise<ListingDetail> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoMyListings = demoMyListings.map((item) =>
+        item.id === id
+          ? { ...item, status: "Sold", soldAt: new Date().toISOString() }
+          : item
+      );
+      const updated = demoMyListings.find((item) => item.id === id);
+      if (!updated) throw new Error("Listing not found");
+      return updated;
+    }
+    return apiClient.post<ListingDetail>(`/listings/${id}/mark-sold`);
+  },
+
+  resubmitListing: async (id: string): Promise<ListingDetail> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoMyListings = demoMyListings.map((item) =>
+        item.id === id
+          ? { ...item, status: "PendingReview", moderationNote: null }
+          : item
+      );
+      const updated = demoMyListings.find((item) => item.id === id);
+      if (!updated) throw new Error("Listing not found");
+      return updated;
+    }
+    return apiClient.post<ListingDetail>(`/listings/${id}/resubmit`);
+  },
+
+  deleteListing: async (id: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoMyListings = demoMyListings.filter((item) => item.id !== id);
+      return;
+    }
+    await apiClient.delete<void>(`/listings/${id}`);
   },
 };

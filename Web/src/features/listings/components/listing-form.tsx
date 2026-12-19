@@ -48,7 +48,10 @@ interface ListingFormProps {
   mode?: "create" | "edit";
   initialListing?: ListingDetail | null;
   isSubmittingEdit?: boolean;
-  onSubmitEdit?: (payload: CreateListingPayload) => Promise<void>;
+  onSubmitEdit?: (
+    payload: CreateListingPayload,
+    resubmitAfterSave?: boolean
+  ) => Promise<void>;
 }
 
 const CONDITION_CARDS: {
@@ -228,8 +231,15 @@ export function ListingForm({
   const isQuotaExhausted =
     mode === "create" && Boolean(quota && quota.remainingSlots <= 0);
   const isBusy = createMutation.isPending || isSubmittingEdit;
+  const isEditNeedsRevision =
+    mode === "edit" && initialListing?.status === "NeedsRevision";
+  const isEditApproved =
+    mode === "edit" && initialListing?.status === "Approved";
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const submitListing = async (
+    values: ListingFormValues,
+    resubmitAfterSave = false
+  ) => {
     form.clearErrors("root");
     setPhotoError(null);
     setRequiresPhoneCompletion(false);
@@ -258,7 +268,7 @@ export function ListingForm({
 
     try {
       if (mode === "edit" && onSubmitEdit) {
-        await onSubmitEdit(payload);
+        await onSubmitEdit(payload, resubmitAfterSave);
       } else {
         await createMutation.mutateAsync({ payload, idempotencyKey });
       }
@@ -274,7 +284,12 @@ export function ListingForm({
         });
       }
     }
-  });
+  };
+
+  const onSubmit = form.handleSubmit((values) => submitListing(values, false));
+  const onSaveAndResubmit = form.handleSubmit((values) =>
+    submitListing(values, true)
+  );
 
   const rootError = form.formState.errors.root?.message;
 
@@ -301,7 +316,9 @@ export function ListingForm({
           <div className="flex items-center gap-2">
             <Tag className="size-5 text-primary" />
             <CardTitle className="text-2xl font-bold">
-              {t("listings.sellPageTitle")}
+              {mode === "edit"
+                ? t("listings.editPageTitle")
+                : t("listings.sellPageTitle")}
             </CardTitle>
           </div>
           <CardDescription>{t("listings.sellPageSubtitle")}</CardDescription>
@@ -309,6 +326,25 @@ export function ListingForm({
 
         <form onSubmit={onSubmit} noValidate>
           <CardContent className="space-y-6">
+            {isEditApproved ? (
+              <Alert>
+                <Info className="size-4" />
+                <AlertDescription>
+                  {t("listings.approvedEditNotice")}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {isEditNeedsRevision && initialListing?.moderationNote ? (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription>
+                  <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
+                  {initialListing.moderationNote}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             {rootError ? (
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
@@ -688,9 +724,10 @@ export function ListingForm({
             </div>
           </CardContent>
 
-          <CardFooter className="flex justify-end gap-3 border-t border-border pt-6">
+          <CardFooter className="flex flex-wrap justify-end gap-3 border-t border-border pt-6">
             <Button
               type="submit"
+              variant={isEditNeedsRevision ? "outline" : "default"}
               disabled={isBusy || isQuotaExhausted}
               className="w-full sm:w-auto"
             >
@@ -699,8 +736,28 @@ export function ListingForm({
               ) : (
                 <CheckCircle2 className="size-4" />
               )}
-              {isBusy ? t("listings.submitting") : t("listings.submitBtn")}
+              {isBusy
+                ? t("listings.submitting")
+                : mode === "edit"
+                  ? t("listings.saveChangesBtn")
+                  : t("listings.submitBtn")}
             </Button>
+
+            {isEditNeedsRevision ? (
+              <Button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void onSaveAndResubmit()}
+                className="w-full sm:w-auto"
+              >
+                {isBusy ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="size-4" />
+                )}
+                {t("listings.saveAndResubmitBtn")}
+              </Button>
+            ) : null}
           </CardFooter>
         </form>
       </Card>

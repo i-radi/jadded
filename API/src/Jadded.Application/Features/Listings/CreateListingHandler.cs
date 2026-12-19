@@ -6,7 +6,6 @@ using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Auth;
-using Jadded.Application.Features.Geo;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
@@ -106,113 +105,32 @@ public sealed class CreateListingHandler(
 
         // 3. Photos validation (3..8, owned non-duplicate storage keys; cover normalized to first marked or index 0)
         var photos = request.Photos ?? [];
-        if (photos.Count < MinPhotos || photos.Count > MaxPhotos)
+        var photoError = ListingMapper.ValidatePhotos<ListingDetailDto>(this, seller.Id, photos);
+        if (photoError is not null)
         {
-            return UnprocessableEntity<ListingDetailDto>(
-                $"Between {MinPhotos} and {MaxPhotos} photos are required.",
-                ApiErrorCodes.ListingMinPhotosRequired);
+            return photoError;
         }
 
-        var expectedPrefix = $"listings/{seller.Id:N}/";
-        var seenStorageKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var photo in photos)
-        {
-            if (string.IsNullOrWhiteSpace(photo.StorageKey)
-                || !photo.StorageKey.StartsWith(expectedPrefix, StringComparison.Ordinal))
-            {
-                return UnprocessableEntity<ListingDetailDto>(
-                    "All photo storage keys must belong to the authenticated seller.",
-                    ApiErrorCodes.InvalidFileType);
-            }
+        // 4-8. Condition defect, category, price floor, active district, and attribute schema checks
+        var (deps, ruleError) = await ListingMapper.ValidateListingRulesAsync<ListingDetailDto>(
+            db,
+            this,
+            request.CategoryId,
+            request.DistrictId,
+            request.PriceEgp,
+            request.Condition,
+            request.DefectDescription,
+            request.AttributesJson,
+            cancellationToken);
 
-            if (!seenStorageKeys.Add(photo.StorageKey.Trim()))
-            {
-                return UnprocessableEntity<ListingDetailDto>(
-                    "Duplicate photo storage keys are not allowed in the same listing.",
-                    ApiErrorCodes.InvalidFileType);
-            }
+        if (ruleError is not null || deps is null)
+        {
+            return ruleError!;
         }
 
-        // 4. NeedsMaintenance defect description check
         var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
             ? null
             : request.DefectDescription.Trim();
-
-        if (string.Equals(request.Condition, ListingConditions.NeedsMaintenance, StringComparison.Ordinal)
-            && (trimmedDefect is null || trimmedDefect.Length < 10))
-        {
-            return UnprocessableEntity<ListingDetailDto>(
-                "DefectDescription of at least 10 characters is required when condition is NeedsMaintenance.",
-                ApiErrorCodes.DefectDescriptionRequired);
-        }
-
-        // 5. Category checks
-        var category = await db.Categories
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == request.CategoryId, cancellationToken);
-
-        if (category is null)
-        {
-            return NotFound<ListingDetailDto>("Category not found.", ApiErrorCodes.CategoryNotFound);
-        }
-
-        if (category.ParentId is null)
-        {
-            return UnprocessableEntity<ListingDetailDto>(
-                "Listings must belong to a leaf subcategory.",
-                ApiErrorCodes.CategoryLeafRequired);
-        }
-
-        var parentCategory = await db.Categories
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == category.ParentId.Value, cancellationToken);
-
-        if (!category.IsActive || parentCategory is null || !parentCategory.IsActive)
-        {
-            return UnprocessableEntity<ListingDetailDto>(
-                "Selected category is inactive.",
-                ApiErrorCodes.CategoryInactive);
-        }
-
-        // 6. Price floor check
-        var minPrice = ListingPriceFloorHelper.GetEffectiveMinimumPrice(
-            category,
-            parentCategory.Slug,
-            request.Condition);
-
-        if (request.PriceEgp < minPrice)
-        {
-            return UnprocessableEntity<ListingDetailDto>(
-                $"PriceEgp must be at least {minPrice} EGP for this category and condition.",
-                ApiErrorCodes.CategoryPriceBelowMinimum);
-        }
-
-        // 7. Geo active district check & derive GovernorateId
-        var geoError = await GeoGuards.RequireActiveDistrictAsync<ListingDetailDto>(
-            db,
-            this,
-            request.DistrictId,
-            cancellationToken);
-
-        if (geoError is not null)
-        {
-            return geoError;
-        }
-
-        var district = await db.Districts
-            .AsNoTracking()
-            .FirstAsync(d => d.Id == request.DistrictId, cancellationToken);
-
-        var governorate = await db.Governorates
-            .AsNoTracking()
-            .FirstAsync(g => g.Id == district.GovernorateId, cancellationToken);
-
-        // 8. Category dynamic attribute schema validation
-        var attrError = ListingAttributeValidator.Validate(category.AttributeSchemaJson, request.AttributesJson);
-        if (attrError is not null)
-        {
-            return UnprocessableEntity<ListingDetailDto>(attrError, ApiErrorCodes.ListingAttributesInvalid);
-        }
 
         // 9. Persist listing + photos + audit log
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -227,9 +145,9 @@ public sealed class CreateListingHandler(
         {
             Id = Guid.NewGuid(),
             SellerId = seller.Id,
-            CategoryId = category.Id,
-            GovernorateId = governorate.Id,
-            DistrictId = district.Id,
+            CategoryId = deps.Category.Id,
+            GovernorateId = deps.Governorate.Id,
+            DistrictId = deps.District.Id,
             Title = request.Title.Trim(),
             Description = request.Description.Trim(),
             PriceEgp = request.PriceEgp,
@@ -247,40 +165,10 @@ public sealed class CreateListingHandler(
             UpdatedAt = now,
         };
 
-        var coverIndex = photos.FindIndex(p => p.IsCover);
-        if (coverIndex < 0)
+        var (photoEntities, photoDtos) = ListingMapper.BuildNormalizedPhotos(listing.Id, photos, now);
+        foreach (var photo in photoEntities)
         {
-            coverIndex = 0;
-        }
-
-        var photoDtos = new List<ListingPhotoDto>(photos.Count);
-        for (var i = 0; i < photos.Count; i++)
-        {
-            var input = photos[i];
-            var isCover = i == coverIndex;
-            var photo = new ListingPhoto
-            {
-                Id = Guid.NewGuid(),
-                ListingId = listing.Id,
-                StorageKey = input.StorageKey.Trim(),
-                Url = input.Url.Trim(),
-                SortOrder = i,
-                IsCover = isCover,
-                ContentType = string.IsNullOrWhiteSpace(input.ContentType) ? "image/jpeg" : input.ContentType.Trim(),
-                SizeBytes = Math.Max(0, input.SizeBytes),
-                CreatedAt = now,
-                UpdatedAt = now,
-            };
-
             listing.Photos.Add(photo);
-            photoDtos.Add(new ListingPhotoDto(
-                photo.Id,
-                photo.StorageKey,
-                photo.Url,
-                photo.SortOrder,
-                photo.IsCover,
-                photo.ContentType,
-                photo.SizeBytes));
         }
 
         db.Listings.Add(listing);
@@ -297,38 +185,12 @@ public sealed class CreateListingHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return Created(new ListingDetailDto(
-            listing.Id,
-            seller.Id,
-            seller.FullName,
-            seller.PhoneNumber,
-            seller.AccountType,
-            seller.ShowroomName,
-            seller.IsVerifiedMerchant,
-            category.Id,
-            category.NameAr,
-            category.NameEn,
-            governorate.Id,
-            governorate.NameAr,
-            governorate.NameEn,
-            district.Id,
-            district.NameAr,
-            district.NameEn,
-            listing.Title,
-            listing.Description,
-            listing.PriceEgp,
-            listing.IsNegotiable,
-            listing.Condition,
-            listing.DefectDescription,
-            listing.HasDelivery,
-            listing.IsFeatured,
-            listing.AttributesJson,
-            listing.Status,
-            listing.ModerationNote,
-            listing.ApprovedAt,
-            listing.ExpiresAt,
-            listing.SoldAt,
-            listing.CreatedAt,
+        return Created(ListingMapper.ToDetailDto(
+            listing,
+            seller,
+            deps.Category,
+            deps.Governorate,
+            deps.District,
             photoDtos));
     }
 }
