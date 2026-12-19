@@ -8,6 +8,7 @@ using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
 using Jadded.Domain.Products;
@@ -37,6 +38,8 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<District> Districts => Set<District>();
     public DbSet<GeoWaitlistEntry> GeoWaitlist => Set<GeoWaitlistEntry>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<ListingPhoto> ListingPhotos => Set<ListingPhoto>();
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -9,6 +9,8 @@ export const en = {
   "nav.signOut": "Sign out",
   "nav.adminPortal": "Admin Portal",
   "nav.account": "My Account",
+  "nav.sell": "Sell",
+  "nav.myListings": "My Listings",
   "nav.switchLang": "العربية",
   "nav.toggleThemeLight": "Switch to light mode",
   "nav.toggleThemeDark": "Switch to dark mode",
@@ -99,6 +101,15 @@ export const en = {
     "Auto-approve cap must be 0 (disabled) or >= minimum allowed price.",
   "val.categorySchemaJsonInvalid":
     "Attribute schema must be valid JSON containing a \"fields\" array.",
+  "val.listingCategoryRequired": "Please select a subcategory.",
+  "val.listingDistrictRequired": "Please select a district.",
+  "val.listingTitleMin": "Title must be at least 5 characters.",
+  "val.listingTitleMax": "Title must be at most 120 characters.",
+  "val.listingDescMin": "Description must be at least 10 characters.",
+  "val.listingDescMax": "Description must be at most 3000 characters.",
+  "val.listingPricePositive": "Price must be greater than 0.",
+  "val.listingDefectMin":
+    "Please describe the defects (at least 10 characters) for Needs Maintenance items.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -145,6 +156,31 @@ export const en = {
     "Auto-approve max price must be 0 (disabled) or >= minimum allowed price.",
   "err.categoryHasActiveChildren":
     "Cannot deactivate a parent category while it has active subcategories.",
+  "err.fileTooLarge": "File size exceeds the 5 MB limit.",
+  "err.invalidFileType": "Only JPEG, PNG, and WebP images are supported.",
+  "err.listingQuotaExceeded":
+    "You have reached the maximum active listings limit for your account.",
+  "err.categoryPriceBelowMinimum":
+    "The listing price is below the minimum allowed for this category.",
+  "err.defectDescriptionRequired":
+    "Please describe the defects or issues for Fair/Acceptable condition items.",
+  "err.listingMinPhotosRequired":
+    "Please upload at least 3 photos for your listing.",
+  "err.listingNotResubmittable":
+    "This listing cannot be resubmitted in its current status.",
+  "err.categoryLeafRequired": "Please select a specific subcategory.",
+  "err.categoryInactive": "This category is currently inactive.",
+  "err.listingAttributesInvalid":
+    "Some category-specific attributes are missing or invalid.",
+  "err.listingNotFound": "Listing not found.",
+  "err.listingForbidden":
+    "You do not have permission to modify this listing.",
+  "err.listingNotEditable":
+    "This listing cannot be edited in its current status.",
+  "err.listingNotMarkableSold":
+    "Only active listings can be marked as sold.",
+  "err.listingUnderReviewCannotDelete":
+    "Listings currently under review cannot be deleted.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -168,6 +204,11 @@ export const en = {
   "toast.categoryUpdated": "Category updated successfully.",
   "toast.categoryActivated": "Category activated.",
   "toast.categoryDeactivated": "Category deactivated.",
+  "toast.listingCreated": "Listing submitted successfully!",
+  "toast.listingUpdated": "Listing updated successfully!",
+  "toast.listingMarkedSold": "Listing marked as sold!",
+  "toast.listingResubmitted": "Listing resubmitted for review!",
+  "toast.listingDeleted": "Listing deleted.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -308,6 +349,97 @@ export const en = {
   "adminCategories.saveBtn": "Save Category",
   "adminCategories.saving": "Saving...",
   "adminCategories.egp": "EGP",
+
+  "listings.dropzoneTitle": "Drag & drop photos here, or click to select",
+  "listings.dropzoneHint":
+    "JPEG, PNG, or WebP • Max 5 MB per photo • {min}–{max} photos",
+  "listings.uploading": "Uploading photos...",
+  "listings.selectPhotosBtn": "Select Photos",
+  "listings.coverBadge": "Cover",
+  "listings.setCoverBtn": "Set Cover",
+  "listings.movePrev": "Move earlier",
+  "listings.moveNext": "Move later",
+  "listings.removePhoto": "Remove photo",
+  "listings.errMaxPhotos": "You can upload at most {max} photos.",
+  "listings.errInvalidType": "Only JPEG, PNG, and WebP images are supported.",
+  "listings.errFileTooLarge": "Each photo must be 5 MB or smaller.",
+  "listings.sellPageTitle": "Create a New Listing",
+  "listings.sellPageSubtitle":
+    "Describe your item honestly with clear photos and condition grade.",
+  "listings.quotaBanner": "Active listings quota: {active} / {max}",
+  "listings.quotaReached":
+    "You have reached your maximum active listings limit. Mark an existing listing as Sold or remove one to post a new item.",
+  "listings.parentCategoryLabel": "Main Category",
+  "listings.subcategoryLabel": "Subcategory",
+  "listings.selectCategoryPlaceholder": "Select category...",
+  "listings.governorateLabel": "Governorate",
+  "listings.districtLabel": "District",
+  "listings.selectDistrictPlaceholder": "Select district...",
+  "listings.titleLabel": "Listing Title",
+  "listings.titlePlaceholder": "e.g. Samsung 450L Digital Refrigerator",
+  "listings.descriptionLabel": "Description",
+  "listings.descriptionPlaceholder":
+    "Mention usage history, accessories, and any important details...",
+  "listings.priceLabel": "Price (EGP)",
+  "listings.negotiableLabel": "Price is negotiable",
+  "listings.hasDeliveryLabel": "Delivery available",
+  "listings.priceFloorHint":
+    "Minimum price for this category: {min} EGP",
+  "listings.maintenanceFloorHint":
+    "Needs Maintenance items should be priced at least 30% below good condition (250 EGP floor for Large Appliances).",
+  "listings.conditionLabel": "Item Condition",
+  "listings.condNewSealed": "New (Sealed)",
+  "listings.condNewSealedDesc": "Brand new, unopened original packaging.",
+  "listings.condLikeNew": "Like New",
+  "listings.condLikeNewDesc": "Lightly used, no visible wear or defects.",
+  "listings.condUsedGood": "Used (Good)",
+  "listings.condUsedGoodDesc": "Normal wear, works cleanly and reliably.",
+  "listings.condNeedsMaintenance": "Needs Maintenance",
+  "listings.condNeedsMaintenanceDesc":
+    "Has known defects or requires repair (must describe below).",
+  "listings.defectLabel": "Defect / Issue Description (required)",
+  "listings.defectPlaceholder":
+    "Clearly describe any scratches, missing parts, or repairs needed (min. 10 chars)...",
+  "listings.attributesTitle": "Item Specifications",
+  "listings.photosLabel": "Listing Photos (3–8 photos)",
+  "listings.submitBtn": "Publish Listing",
+  "listings.submitting": "Publishing...",
+  "listings.completeProfileCta": "Complete Profile Now",
+  "listings.saveChangesBtn": "Save Changes",
+  "listings.saveAndResubmitBtn": "Save & Resubmit",
+  "listings.editPageTitle": "Edit Listing",
+  "listings.approvedEditNotice":
+    "Note: Substantive edits to an active listing return it to review, while price reductions keep it live.",
+  "listings.myListingsTitle": "My Listings",
+  "listings.myListingsSubtitle":
+    "Manage your active, under-review, revision-needed, and sold listings.",
+  "listings.searchMyPlaceholder": "Search your listings...",
+  "listings.statusAll": "All",
+  "listings.statusDraft": "Draft",
+  "listings.statusPendingReview": "Pending Review",
+  "listings.statusApproved": "Active",
+  "listings.statusNeedsRevision": "Needs Revision",
+  "listings.statusRejected": "Rejected",
+  "listings.statusSold": "Sold",
+  "listings.statusExpired": "Expired",
+  "listings.statusSuspended": "Suspended",
+  "listings.editBtn": "Edit",
+  "listings.resubmitBtn": "Resubmit",
+  "listings.markSoldBtn": "Mark Sold",
+  "listings.deleteBtn": "Delete",
+  "listings.confirmMarkSoldTitle": "Mark Listing as Sold?",
+  "listings.confirmMarkSoldDesc":
+    "This listing will be marked as Sold and removed from active search results.",
+  "listings.confirmDeleteTitle": "Delete Listing?",
+  "listings.confirmDeleteDesc":
+    "This action cannot be undone. Are you sure you want to delete this listing?",
+  "listings.emptyTitle": "No listings yet",
+  "listings.emptyDesc": "Start selling your household items across Alexandria.",
+  "listings.revisionNoteLabel": "Reviewer feedback:",
+  "listings.expiresOn": "Expires:",
+  "listings.soldOn": "Sold:",
+  "listings.prevPage": "Previous",
+  "listings.nextPage": "Next",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

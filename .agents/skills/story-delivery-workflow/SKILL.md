@@ -60,3 +60,18 @@ Every User Story (`STORY-XXX`) MUST follow this exact 6-stage pipeline, and ever
 1. Runs at the end of every Sprint (after all Sprint stories pass Stage 4 and 5, included in the Sprint PR or opened right after it). It never runs inside the per-story loop.
 2. `integrations-engineer` audits every external integration touched by the Sprint (OAuth providers, Email, WhatsApp, R2, payments, push, CI/CD, EAS) and writes `Business/docs/integrations/sprint-<N>-integrations.md` following the briefing template in `.agents/agents/integrations-engineer.md`: accounts to create, step-by-step instructions to obtain each key (researched with `search_web` from current official docs), exact variable names and where they go (GitHub Secret/Variable, Cloud Run Secret Manager, `EXPO_PUBLIC_*`), smoke tests, cost/risk, and a `Needed now | next Sprint | Optional` status table.
 3. The briefing contains NO real secrets. The orchestrator summarizes it to `@i-radi` in chat so accounts and keys can be prepared before the next Sprint.
+
+## Model Tier Routing (Provider-Agnostic)
+
+Avoid hardcoding a single vendor model into agent definitions. Route each role by **effort tier** and map the tier to whichever model family the active session supports:
+
+| Tier | Agents / Situations | Gemini (Antigravity) | Claude | GPT |
+| --- | --- | --- | --- | --- |
+| **Tier 1 — Deep** | Complex `technical-lead` Contract Freeze / Review, hard `payments`/`security`/migration tasks, or **Round 3 escalation** after 2 failed review/QA rounds | `Gemini Carbon (High)` | `Opus` | Flagship reasoning model (high effort) |
+| **Tier 2 — Balanced** | Orchestrator, routine `technical-lead` review, `backend-engineer` | `Gemini Neon (Medium)` (or `pro`) | `Sonnet` | Standard coding model (medium effort) |
+| **Tier 3 — Fast** | `frontend-engineer`, `mobile-engineer`, `qa-engineer`, `product-owner`, `integrations-engineer` | `Gemini Helium (Medium)` (or `flash`) | `Haiku` *(or `Sonnet` for complex UI/BRD work)* | Mini / fast model |
+
+### Notes for Antigravity (`invoke_subagent`)
+- In Gemini sessions, pass the explicit Gemini model names above (or `pro` / `flash` / `flash_lite`).
+- In non-Gemini sessions (e.g., Claude in Antigravity), default to `inherit` so subagents stay on the active session model (optionally downgrade **Tier 3** tasks to `flash` / `Gemini Helium (Medium)` when speed and quota matter).
+- Escalate a subagent or `technical-lead` to **Tier 1 — Deep** only when complexity warrants it or after two unsuccessful review/QA rounds.

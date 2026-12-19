@@ -117,6 +117,51 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "CATEGORY_HAS_ACTIVE_CHILDREN") {
       return t("err.categoryHasActiveChildren");
     }
+    if (error.apiCode === "FILE_TOO_LARGE") {
+      return t("err.fileTooLarge");
+    }
+    if (error.apiCode === "INVALID_FILE_TYPE") {
+      return t("err.invalidFileType");
+    }
+    if (error.apiCode === "LISTING_QUOTA_EXCEEDED") {
+      return t("err.listingQuotaExceeded");
+    }
+    if (error.apiCode === "CATEGORY_PRICE_BELOW_MINIMUM") {
+      return t("err.categoryPriceBelowMinimum");
+    }
+    if (error.apiCode === "DEFECT_DESCRIPTION_REQUIRED") {
+      return t("err.defectDescriptionRequired");
+    }
+    if (error.apiCode === "LISTING_MIN_PHOTOS_REQUIRED") {
+      return t("err.listingMinPhotosRequired");
+    }
+    if (error.apiCode === "LISTING_NOT_RESUBMITTABLE") {
+      return t("err.listingNotResubmittable");
+    }
+    if (error.apiCode === "CATEGORY_LEAF_REQUIRED") {
+      return t("err.categoryLeafRequired");
+    }
+    if (error.apiCode === "CATEGORY_INACTIVE") {
+      return t("err.categoryInactive");
+    }
+    if (error.apiCode === "LISTING_ATTRIBUTES_INVALID") {
+      return t("err.listingAttributesInvalid");
+    }
+    if (error.apiCode === "LISTING_NOT_FOUND") {
+      return t("err.listingNotFound");
+    }
+    if (error.apiCode === "LISTING_FORBIDDEN") {
+      return t("err.listingForbidden");
+    }
+    if (error.apiCode === "LISTING_NOT_EDITABLE") {
+      return t("err.listingNotEditable");
+    }
+    if (error.apiCode === "LISTING_NOT_MARKABLE_SOLD") {
+      return t("err.listingNotMarkableSold");
+    }
+    if (error.apiCode === "LISTING_UNDER_REVIEW_CANNOT_DELETE") {
+      return t("err.listingUnderReviewCannotDelete");
+    }
 
     const lower = error.message.toLowerCase();
     if (lower.includes("invalid email or password") || lower.includes("invalid credentials")) {

@@ -1,0 +1,27 @@
+using Jadded.Domain.Commons;
+
+namespace Jadded.Domain.Listings;
+
+public sealed class Listing : BaseSoftDeleteAuditableEntity<Guid>
+{
+    public Guid SellerId { get; set; }
+    public Guid CategoryId { get; set; }
+    public Guid GovernorateId { get; set; }
+    public Guid DistrictId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal PriceEgp { get; set; }
+    public bool IsNegotiable { get; set; }
+    public string Condition { get; set; } = ListingConditions.UsedGood;
+    public string? DefectDescription { get; set; }
+    public bool HasDelivery { get; set; }
+    public bool IsFeatured { get; set; }
+    public string AttributesJson { get; set; } = "{}";
+    public string Status { get; set; } = ListingStatuses.PendingReview;
+    public string? ModerationNote { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime? SoldAt { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public ICollection<ListingPhoto> Photos { get; } = [];
+}

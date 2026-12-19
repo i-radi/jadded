@@ -1,0 +1,586 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { AuthGuard } from '@/components/AuthGuard'
+import { ListingPhotoUploader } from '@/components/listings/ListingPhotoUploader'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
+import { Badge, Card } from '@/components/ui/Primitives'
+import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
+import { rtlText } from '@/lib/i18n/rtl-style'
+import { getActiveGeo, type GovernorateCatalogDto } from '@/lib/services/geo.service'
+import {
+  createListing,
+  getCategoriesTree,
+  getManagedListing,
+  getSellerQuota,
+  resubmitListing,
+  updateListing,
+  type CategoryTreeItem,
+  type ListingCondition,
+  type ListingDetail,
+  type ListingPhotoItem,
+  type SellerQuotaStatus,
+} from '@/lib/services/listings.service'
+import { colors, fonts, radii, spacing } from '@/lib/theme'
+import { createIdempotencyKey } from '@/lib/utils/idempotency'
+
+const CONDITIONS: ListingCondition[] = ['NewSealed', 'LikeNew', 'UsedGood', 'NeedsMaintenance']
+
+interface AttributeFieldDef {
+  key: string
+  labelEn?: string
+  labelAr?: string
+  required?: boolean
+  options?: string[]
+}
+
+function parseAttributeSchema(raw?: string | null): AttributeFieldDef[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    const list = Array.isArray(parsed)
+      ? parsed
+      : typeof parsed === 'object' && parsed !== null && Array.isArray((parsed as { fields?: unknown }).fields)
+        ? (parsed as { fields: unknown[] }).fields
+        : []
+    return list.filter(
+      (item): item is AttributeFieldDef =>
+        typeof item === 'object' && item !== null && typeof (item as { key?: unknown }).key === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
+export default function CreateListingScreen() {
+  const router = useRouter()
+  const { id: editingIdParam } = useLocalSearchParams<{ id?: string }>()
+  const editingId = typeof editingIdParam === 'string' && editingIdParam.trim() ? editingIdParam.trim() : null
+  const { t, lang, isRTL } = useI18n()
+
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey())
+
+  const [quota, setQuota] = useState<SellerQuotaStatus | null>(null)
+  const [categories, setCategories] = useState<CategoryTreeItem[]>([])
+  const [governorates, setGovernorates] = useState<GovernorateCatalogDto[]>([])
+  const [editingListing, setEditingListing] = useState<ListingDetail | null>(null)
+
+  const [photos, setPhotos] = useState<ListingPhotoItem[]>([])
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [priceText, setPriceText] = useState('')
+  const [selectedParentId, setSelectedParentId] = useState<string | null>(null)
+  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null)
+  const [attributes, setAttributes] = useState<Record<string, string>>({})
+  const [selectedGovId, setSelectedGovId] = useState<string | null>(null)
+  const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(null)
+  const [isNegotiable, setIsNegotiable] = useState(false)
+  const [hasDelivery, setHasDelivery] = useState(false)
+  const [condition, setCondition] = useState<ListingCondition>('UsedGood')
+  const [defectDescription, setDefectDescription] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([
+      getSellerQuota().catch(() => null),
+      getCategoriesTree().catch(() => [] as CategoryTreeItem[]),
+      getActiveGeo().catch(() => [] as GovernorateCatalogDto[]),
+      editingId ? getManagedListing(editingId).catch(() => null) : Promise.resolve(null),
+    ]).then(([q, cats, geos, existing]) => {
+      if (!active) return
+      setQuota(q)
+      setCategories(cats)
+      setGovernorates(geos)
+
+      if (existing) {
+        setEditingListing(existing)
+        setTitle(existing.title)
+        setDescription(existing.description)
+        setPriceText(String(existing.priceEgp))
+        setIsNegotiable(Boolean(existing.isNegotiable))
+        setHasDelivery(Boolean(existing.hasDelivery))
+        setCondition(existing.condition)
+        setDefectDescription(existing.defectDescription ?? '')
+        setPhotos(
+          existing.photos.map((p, idx) => ({
+            storageKey: p.storageKey,
+            url: p.url,
+            contentType: p.contentType,
+            sizeBytes: p.sizeBytes,
+            sortOrder: p.sortOrder ?? idx,
+            isCover: p.isCover,
+          })),
+        )
+        if (existing.attributesJson) {
+          try {
+            const parsedAttrs = JSON.parse(existing.attributesJson) as Record<string, unknown>
+            const stringified: Record<string, string> = {}
+            for (const [k, v] of Object.entries(parsedAttrs)) {
+              if (v !== null && v !== undefined) stringified[k] = String(v)
+            }
+            setAttributes(stringified)
+          } catch {
+            // ignore malformed JSON
+          }
+        }
+        const matchedParent = cats.find((c) => c.subcategories.some((sub) => sub.id === existing.categoryId))
+        if (matchedParent) {
+          setSelectedParentId(matchedParent.id)
+          setSelectedSubcategoryId(existing.categoryId)
+        }
+        const matchedGov = geos.find((g) => g.districts.some((d) => d.id === existing.districtId))
+        if (matchedGov) {
+          setSelectedGovId(matchedGov.id)
+          setSelectedDistrictId(existing.districtId)
+        }
+        return
+      }
+
+      if (cats.length > 0) {
+        const firstParent = cats[0]
+        setSelectedParentId(firstParent.id)
+        if (firstParent.subcategories.length > 0) {
+          setSelectedSubcategoryId(firstParent.subcategories[0].id)
+        }
+      }
+
+      if (geos.length > 0) {
+        const alex = geos.find((g) => g.slug.toLowerCase() === 'alexandria') ?? geos[0]
+        setSelectedGovId(alex.id)
+        const firstDistrict = alex.districts.find((d) => d.isActive)
+        setSelectedDistrictId(firstDistrict?.id ?? null)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [editingId])
+
+  const selectedParent = useMemo(
+    () => categories.find((c) => c.id === selectedParentId) ?? null,
+    [categories, selectedParentId],
+  )
+
+  const selectedSubcategory = useMemo(
+    () => selectedParent?.subcategories.find((s) => s.id === selectedSubcategoryId) ?? null,
+    [selectedParent, selectedSubcategoryId],
+  )
+
+  const attributeFields = useMemo(
+    () => parseAttributeSchema(selectedSubcategory?.attributeSchemaJson),
+    [selectedSubcategory?.attributeSchemaJson],
+  )
+
+  const selectedGov = useMemo(
+    () => governorates.find((g) => g.id === selectedGovId) ?? null,
+    [governorates, selectedGovId],
+  )
+
+  const quotaExceeded = !editingId && quota !== null && quota.activeListingsCount >= quota.maxActiveListings
+  const parsedPrice = Number.parseFloat(priceText)
+  const defectRequired = condition === 'NeedsMaintenance'
+  const defectError =
+    defectRequired && defectDescription.trim().length > 0 && defectDescription.trim().length < 10
+      ? t('listings.create.defectTooShort')
+      : null
+
+  const mapCreateError = (err: unknown): string | null => {
+    if (err instanceof ApiRequestError) {
+      switch (err.code) {
+        case 'PROFILE_PHONE_REQUIRED':
+          router.replace('/(auth)/complete-profile')
+          return null
+        case 'LISTING_QUOTA_EXCEEDED':
+          return t('listings.create.errQuotaExceeded')
+        case 'CATEGORY_PRICE_BELOW_MINIMUM':
+          return t('listings.create.errPriceBelowMin')
+        case 'DEFECT_DESCRIPTION_REQUIRED':
+          return t('listings.create.errDefectRequired')
+        case 'LISTING_MIN_PHOTOS_REQUIRED':
+          return t('listings.create.errMinPhotos')
+        case 'LISTING_ATTRIBUTES_INVALID':
+          return t('listings.create.errAttributesInvalid')
+        default:
+          return err.message || t('common.errorGeneric')
+      }
+    }
+    return err instanceof Error ? err.message : t('common.errorGeneric')
+  }
+
+  const handleSelectParent = (parent: CategoryTreeItem) => {
+    setSelectedParentId(parent.id)
+    setSelectedSubcategoryId(parent.subcategories[0]?.id ?? null)
+    setAttributes({})
+  }
+
+  const handleSelectSubcategory = (subId: string) => {
+    setSelectedSubcategoryId(subId)
+    setAttributes({})
+  }
+
+  const handleSubmit = async (andResubmit = false) => {
+    if (quotaExceeded) {
+      setErrorMsg(t('listings.create.errQuotaExceeded'))
+      return
+    }
+    if (photos.length < 3) {
+      setErrorMsg(t('listings.create.errMinPhotos'))
+      return
+    }
+    if (
+      title.trim().length < 5 ||
+      description.trim().length < 10 ||
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice <= 0 ||
+      !selectedSubcategoryId ||
+      !selectedDistrictId
+    ) {
+      setErrorMsg(t('listings.create.errFormIncomplete'))
+      return
+    }
+    if (defectRequired && defectDescription.trim().length < 10) {
+      setErrorMsg(t('listings.create.errDefectRequired'))
+      return
+    }
+
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      priceEgp: parsedPrice,
+      categoryId: selectedSubcategoryId,
+      districtId: selectedDistrictId,
+      isNegotiable,
+      hasDelivery,
+      condition,
+      defectDescription: defectRequired ? defectDescription.trim() : null,
+      attributesJson: JSON.stringify(attributes),
+      photos,
+    }
+
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      if (editingId) {
+        await updateListing(editingId, payload)
+        if (andResubmit) {
+          await resubmitListing(editingId)
+        }
+      } else {
+        await createListing(payload, idempotencyKeyRef.current)
+        idempotencyKeyRef.current = createIdempotencyKey()
+      }
+      router.replace('/listings/mine')
+    } catch (err) {
+      const msg = mapCreateError(err)
+      if (msg) setErrorMsg(msg)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthGuard>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+        <KeyboardSafeView hasBottomSafeArea>
+          <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
+            <View style={s.headerRow}>
+              <TouchableOpacity onPress={() => router.back()}>
+                <Text style={s.backTxt}>{t('common.back')}</Text>
+              </TouchableOpacity>
+              <Text style={[s.title, rtlText(isRTL)]}>
+                {editingId ? t('listings.create.editTitle') : t('listings.create.title')}
+              </Text>
+            </View>
+
+            {quota ? (
+              <Card style={quotaExceeded ? s.quotaCardDanger : s.quotaCard}>
+                <Text style={[quotaExceeded ? s.quotaTxtDanger : s.quotaTxt, rtlText(isRTL)]}>
+                  {quotaExceeded
+                    ? t('listings.create.quotaFullBanner', {
+                        active: quota.activeListingsCount,
+                        max: quota.maxActiveListings,
+                      })
+                    : t('listings.create.quotaBanner', {
+                        active: quota.activeListingsCount,
+                        max: quota.maxActiveListings,
+                      })}
+                </Text>
+              </Card>
+            ) : null}
+
+            {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+
+            <Card style={s.sectionCard}>
+              <ListingPhotoUploader photos={photos} onChange={setPhotos} />
+            </Card>
+
+            <Card style={s.sectionCard}>
+              <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.category')}</Text>
+              <View style={s.chipWrap}>
+                {categories.map((cat) => {
+                  const active = cat.id === selectedParentId
+                  return (
+                    <TouchableOpacity
+                      key={cat.id}
+                      style={[s.chip, active && s.chipActive]}
+                      onPress={() => handleSelectParent(cat)}
+                    >
+                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>
+                        {lang === 'ar' ? cat.nameAr : cat.nameEn}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+
+              {selectedParent && selectedParent.subcategories.length > 0 ? (
+                <>
+                  <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.subcategory')}</Text>
+                  <View style={s.chipWrap}>
+                    {selectedParent.subcategories.map((sub) => {
+                      const active = sub.id === selectedSubcategoryId
+                      return (
+                        <TouchableOpacity
+                          key={sub.id}
+                          style={[s.chip, active && s.chipActive]}
+                          onPress={() => handleSelectSubcategory(sub.id)}
+                        >
+                          <Text style={[s.chipTxt, active && s.chipTxtActive]}>
+                            {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                          </Text>
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
+                </>
+              ) : null}
+
+              {attributeFields.length > 0 ? (
+                <View style={{ gap: spacing.xs }}>
+                  <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.attributes')}</Text>
+                  {attributeFields.map((field) => {
+                    const label = (lang === 'ar' ? field.labelAr : field.labelEn) ?? field.key
+                    if (field.options && field.options.length > 0) {
+                      return (
+                        <View key={field.key} style={{ gap: spacing.xs }}>
+                          <Text style={[s.fieldLabel, rtlText(isRTL)]}>{label}</Text>
+                          <View style={s.chipWrap}>
+                            {field.options.map((opt) => {
+                              const active = attributes[field.key] === opt
+                              return (
+                                <TouchableOpacity
+                                  key={opt}
+                                  style={[s.chip, active && s.chipActive]}
+                                  onPress={() => setAttributes((prev) => ({ ...prev, [field.key]: opt }))}
+                                >
+                                  <Text style={[s.chipTxt, active && s.chipTxtActive]}>{opt}</Text>
+                                </TouchableOpacity>
+                              )
+                            })}
+                          </View>
+                        </View>
+                      )
+                    }
+                    return (
+                      <Input
+                        key={field.key}
+                        label={label}
+                        value={attributes[field.key] ?? ''}
+                        onChangeText={(val) => setAttributes((prev) => ({ ...prev, [field.key]: val }))}
+                      />
+                    )
+                  })}
+                </View>
+              ) : null}
+            </Card>
+
+            <Card style={s.sectionCard}>
+              <Input label={t('listings.create.itemTitle')} value={title} onChangeText={setTitle} />
+              <Input
+                label={t('listings.create.description')}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={4}
+                style={s.multiline}
+              />
+              <Input
+                label={t('listings.create.priceEgp')}
+                value={priceText}
+                onChangeText={setPriceText}
+                keyboardType="numeric"
+              />
+              {selectedSubcategory?.minAllowedPriceEgp ? (
+                <Text style={[s.hint, rtlText(isRTL)]}>
+                  {t('listings.create.priceFloorHint', { min: selectedSubcategory.minAllowedPriceEgp })}
+                </Text>
+              ) : null}
+              <View style={s.chipWrap}>
+                <TouchableOpacity
+                  style={[s.chip, isNegotiable && s.chipActive]}
+                  onPress={() => setIsNegotiable((prev) => !prev)}
+                  testID="toggle-negotiable"
+                >
+                  <Text style={[s.chipTxt, isNegotiable && s.chipTxtActive]}>{t('listings.create.isNegotiable')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[s.chip, hasDelivery && s.chipActive]}
+                  onPress={() => setHasDelivery((prev) => !prev)}
+                  testID="toggle-delivery"
+                >
+                  <Text style={[s.chipTxt, hasDelivery && s.chipTxtActive]}>{t('listings.create.hasDelivery')}</Text>
+                </TouchableOpacity>
+              </View>
+            </Card>
+
+            <Card style={s.sectionCard}>
+              <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.location')}</Text>
+              <Text style={[s.fieldLabel, rtlText(isRTL)]}>{t('listings.create.governorate')}</Text>
+              <View style={s.chipWrap}>
+                {governorates.map((gov) => {
+                  const active = gov.id === selectedGovId
+                  return (
+                    <TouchableOpacity
+                      key={gov.id}
+                      style={[s.chip, active && s.chipActive]}
+                      onPress={() => {
+                        setSelectedGovId(gov.id)
+                        const firstDistrict = gov.districts.find((d) => d.isActive)
+                        setSelectedDistrictId(firstDistrict?.id ?? null)
+                      }}
+                    >
+                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>
+                        {lang === 'ar' ? gov.nameAr : gov.nameEn}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+
+              {selectedGov && selectedGov.districts.length > 0 ? (
+                <>
+                  <Text style={[s.fieldLabel, rtlText(isRTL)]}>{t('listings.create.district')}</Text>
+                  <View style={s.chipWrap}>
+                    {selectedGov.districts
+                      .filter((d) => d.isActive)
+                      .map((dist) => {
+                        const active = dist.id === selectedDistrictId
+                        return (
+                          <TouchableOpacity
+                            key={dist.id}
+                            style={[s.chip, active && s.chipActive]}
+                            onPress={() => setSelectedDistrictId(dist.id)}
+                          >
+                            <Text style={[s.chipTxt, active && s.chipTxtActive]}>
+                              {lang === 'ar' ? dist.nameAr : dist.nameEn}
+                            </Text>
+                          </TouchableOpacity>
+                        )
+                      })}
+                  </View>
+                </>
+              ) : null}
+            </Card>
+
+            <Card style={s.sectionCard}>
+              <View style={s.conditionHeader}>
+                <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.conditionTitle')}</Text>
+                <Badge
+                  label={t(`listings.create.condition.${condition}`)}
+                  tone={condition === 'NeedsMaintenance' ? 'warning' : 'success'}
+                />
+              </View>
+
+              <View style={s.chipWrap}>
+                {CONDITIONS.map((cond) => {
+                  const active = cond === condition
+                  return (
+                    <TouchableOpacity
+                      key={cond}
+                      style={[s.chip, active && s.chipActive]}
+                      onPress={() => setCondition(cond)}
+                      testID={`condition-${cond}`}
+                    >
+                      <Text style={[s.chipTxt, active && s.chipTxtActive]}>
+                        {t(`listings.create.condition.${cond}`)}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+
+              {defectRequired ? (
+                <Input
+                  label={t('listings.create.defectLabel')}
+                  placeholder={t('listings.create.defectPlaceholder')}
+                  value={defectDescription}
+                  onChangeText={setDefectDescription}
+                  error={defectError}
+                  multiline
+                  numberOfLines={3}
+                  style={s.multiline}
+                  testID="defect-description-input"
+                />
+              ) : null}
+            </Card>
+
+            <Button
+              label={editingId ? t('listings.create.saveChanges') : t('listings.create.submit')}
+              onPress={() => handleSubmit(false)}
+              loading={busy}
+              disabled={busy || quotaExceeded}
+              testID="submit-listing-button"
+            />
+            {editingId && editingListing?.status === 'NeedsRevision' ? (
+              <Button
+                label={t('listings.create.saveAndResubmit')}
+                tone="plain"
+                onPress={() => handleSubmit(true)}
+                loading={busy}
+                disabled={busy}
+                testID="resubmit-listing-button"
+              />
+            ) : null}
+          </KeyboardSafeScrollView>
+        </KeyboardSafeView>
+      </SafeAreaView>
+    </AuthGuard>
+  )
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  backTxt: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14 },
+  title: { fontFamily: fonts.display, fontSize: 20, color: colors.text, flex: 1 },
+  quotaCard: { backgroundColor: '#CCFBF1', borderColor: '#99F6E4' },
+  quotaCardDanger: { backgroundColor: '#FEE2E2', borderColor: colors.danger },
+  quotaTxt: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.primary },
+  quotaTxtDanger: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.danger },
+  sectionCard: { gap: spacing.sm },
+  sectionLabel: { fontFamily: fonts.semibold, fontSize: 14.5, color: colors.text },
+  fieldLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: colors.surface,
+  },
+  chipActive: { borderColor: colors.primary, backgroundColor: '#CCFBF1' },
+  chipTxt: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.text },
+  chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
+  multiline: { minHeight: 80, textAlignVertical: 'top' },
+  hint: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.textMuted },
+  conditionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  error: { color: colors.danger, fontSize: 13 },
+})

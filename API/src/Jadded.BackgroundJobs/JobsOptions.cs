@@ -8,5 +8,6 @@ public sealed class JobsOptions
     public string OperationLockCleanupCron { get; set; } = "*/5 * * * *";
     public string IdempotencyCleanupCron { get; set; } = "0 * * * *";
     public string HousekeepingPurgeCron { get; set; } = "30 2 * * *";
+    public string ListingExpirationCron { get; set; } = "0 3 * * *";
     public int ErrorLogRetentionDays { get; set; } = 7;
 }

@@ -24,6 +24,7 @@ module.exports = {
       'expo-localization',
       'expo-secure-store',
       'expo-apple-authentication',
+      'expo-image-picker',
       ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]
         : []),

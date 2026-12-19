@@ -44,15 +44,21 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   options.signal?.addEventListener('abort', () => controller.abort())
   try {
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
     const res = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
         ...(options.headers ?? {}),
-        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.body !== undefined
+          ? isFormData
+            ? (options.body as FormData)
+            : JSON.stringify(options.body)
+          : undefined,
       signal: controller.signal,
     })
     options.onHeaders?.(res.headers)

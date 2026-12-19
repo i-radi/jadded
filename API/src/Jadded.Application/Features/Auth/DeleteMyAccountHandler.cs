@@ -76,6 +76,35 @@ public sealed class DeleteMyAccountHandler(
             otp.UpdatedAt = now;
         }
 
+        var userListings = await db.Listings
+            .Where(l => l.SellerId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        var listingIds = userListings.Select(l => l.Id).ToList();
+        foreach (var listing in userListings)
+        {
+            listing.IsFeatured = false;
+            listing.IsDeleted = true;
+            listing.DeletedAt = now;
+            listing.DeletedBy = user.Id;
+            listing.UpdatedAt = now;
+        }
+
+        if (listingIds.Count > 0)
+        {
+            var listingPhotos = await db.ListingPhotos
+                .Where(p => listingIds.Contains(p.ListingId))
+                .ToListAsync(cancellationToken);
+
+            foreach (var photo in listingPhotos)
+            {
+                photo.IsDeleted = true;
+                photo.DeletedAt = now;
+                photo.DeletedBy = user.Id;
+                photo.UpdatedAt = now;
+            }
+        }
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),
