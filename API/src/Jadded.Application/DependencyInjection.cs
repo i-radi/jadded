@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<EmailOtpService>();
         services.AddScoped<SocialLoginService>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
+        services.AddScoped<IListingNotificationDispatcher, LoggingListingNotificationDispatcher>();
 
         return services;
     }
