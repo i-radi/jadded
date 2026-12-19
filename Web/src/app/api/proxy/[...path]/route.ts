@@ -84,6 +84,10 @@ async function handleProxy(
     headers.set("Accept", "application/json, application/problem+json");
     headers.set("X-Request-Id", correlationId);
     headers.set("X-Correlation-Id", correlationId);
+    const idempotencyKey = request.headers.get("x-idempotency-key");
+    if (idempotencyKey) headers.set("X-Idempotency-Key", idempotencyKey);
+    const acceptLanguage = request.headers.get("accept-language");
+    if (acceptLanguage) headers.set("Accept-Language", acceptLanguage);
     if (token) headers.set("Authorization", `Bearer ${token}`);
     return headers;
   };
@@ -118,10 +122,20 @@ async function handleProxy(
     if (upstreamContentType) {
       responseHeaders.set("Content-Type", upstreamContentType);
     }
+    const cacheControl = upstream.headers.get("cache-control");
+    if (cacheControl) {
+      responseHeaders.set("Cache-Control", cacheControl);
+    }
     const upstreamRequestId =
       upstream.headers.get("x-request-id") ?? correlationId;
     responseHeaders.set("X-Request-Id", upstreamRequestId);
     responseHeaders.set("X-Correlation-Id", upstreamRequestId);
+    const retryAfter = upstream.headers.get("retry-after");
+    if (retryAfter) responseHeaders.set("Retry-After", retryAfter);
+    const idempotencyReplayed = upstream.headers.get("x-idempotency-replayed");
+    if (idempotencyReplayed) {
+      responseHeaders.set("X-Idempotency-Replayed", idempotencyReplayed);
+    }
 
     return new NextResponse(responseBody, {
       status: upstream.status,

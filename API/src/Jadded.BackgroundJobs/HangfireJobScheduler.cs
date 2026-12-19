@@ -35,5 +35,6 @@ internal sealed class HangfireJobScheduler(
         manager.AddOrUpdate<OperationLockCleanupJob>("jadded-operation-lock-cleanup", job => job.RunOnceAsync(CancellationToken.None), options.OperationLockCleanupCron);
         manager.AddOrUpdate<IdempotencyCleanupJob>("jadded-idempotency-cleanup", job => job.RunOnceAsync(CancellationToken.None), options.IdempotencyCleanupCron);
         manager.AddOrUpdate<HousekeepingPurgeJob>("jadded-housekeeping-purge", job => job.RunOnceAsync(CancellationToken.None), options.HousekeepingPurgeCron);
+        manager.AddOrUpdate<ListingExpirationJob>("jadded-listing-expiration", job => job.RunOnceAsync(CancellationToken.None), options.ListingExpirationCron);
     }
 }

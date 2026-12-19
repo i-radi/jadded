@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, LogOut, ShieldCheck, User } from "lucide-react";
+import { BadgeCheck, List, LogOut, Plus, ShieldCheck, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
@@ -25,6 +25,20 @@ export function AuthNavActions() {
 
     return (
       <div className="flex items-center gap-2">
+        <Link
+          href="/sell"
+          className={buttonVariants({ size: "sm" })}
+        >
+          <Plus className="size-4" />
+          <span>{t("nav.sell")}</span>
+        </Link>
+        <Link
+          href="/my-listings"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          <List className="size-4" />
+          <span className="hidden md:inline">{t("nav.myListings")}</span>
+        </Link>
         {isAdmin ? (
           <Link
             href="/admin"

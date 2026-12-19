@@ -1,0 +1,362 @@
+import React, { useCallback, useEffect, useState } from 'react'
+import { Alert, FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { AuthGuard } from '@/components/AuthGuard'
+import { Button } from '@/components/ui/Button'
+import { Badge, Card } from '@/components/ui/Primitives'
+import { useI18n } from '@/contexts/I18nContext'
+import { rtlText } from '@/lib/i18n/rtl-style'
+import {
+  deleteListing,
+  getSellerQuota,
+  listMyListings,
+  markListingSold,
+  resubmitListing,
+  resolveListingMediaUrl,
+  type ListingStatus,
+  type SellerListingSummary,
+  type SellerQuotaStatus,
+} from '@/lib/services/listings.service'
+import { colors, fonts, radii, spacing } from '@/lib/theme'
+
+const STATUS_FILTERS: Array<ListingStatus | 'All'> = [
+  'All',
+  'PendingReview',
+  'Approved',
+  'NeedsRevision',
+  'Sold',
+  'Expired',
+  'Rejected',
+  'SuspendedByReports',
+]
+
+function statusTone(status: ListingStatus): 'neutral' | 'success' | 'danger' | 'warning' {
+  switch (status) {
+    case 'Approved':
+      return 'success'
+    case 'NeedsRevision':
+    case 'PendingReview':
+      return 'warning'
+    case 'Rejected':
+    case 'SuspendedByReports':
+      return 'danger'
+    default:
+      return 'neutral'
+  }
+}
+
+export default function MyListingsScreen() {
+  const router = useRouter()
+  const { t, isRTL } = useI18n()
+
+  const [statusFilter, setStatusFilter] = useState<ListingStatus | 'All'>('All')
+  const [quota, setQuota] = useState<SellerQuotaStatus | null>(null)
+  const [items, setItems] = useState<SellerListingSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setErrorMsg(null)
+    try {
+      const [q, page] = await Promise.all([
+        getSellerQuota().catch(() => null),
+        listMyListings({
+          page: 1,
+          pageSize: 50,
+          ...(statusFilter !== 'All' ? { status: statusFilter } : {}),
+        }),
+      ])
+      setQuota(q)
+      setItems(page.items)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+    } finally {
+      setLoading(false)
+    }
+  }, [statusFilter, t])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
+
+  const handleResubmit = async (id: string) => {
+    setBusyId(id)
+    setErrorMsg(null)
+    try {
+      await resubmitListing(id)
+      await loadData()
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleMarkSold = (id: string) => {
+    Alert.alert(t('listings.mine.markSoldConfirmTitle'), t('listings.mine.markSoldConfirmMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.confirm'),
+        onPress: () => {
+          void (async () => {
+            setBusyId(id)
+            setErrorMsg(null)
+            try {
+              await markListingSold(id)
+              await loadData()
+            } catch (err) {
+              setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+            } finally {
+              setBusyId(null)
+            }
+          })()
+        },
+      },
+    ])
+  }
+
+  const handleDelete = (id: string) => {
+    Alert.alert(t('listings.mine.deleteConfirmTitle'), t('listings.mine.deleteConfirmMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setBusyId(id)
+            setErrorMsg(null)
+            try {
+              await deleteListing(id)
+              await loadData()
+            } catch (err) {
+              setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+            } finally {
+              setBusyId(null)
+            }
+          })()
+        },
+      },
+    ])
+  }
+
+  return (
+    <AuthGuard>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Text style={s.link}>{t('common.back')}</Text>
+          </TouchableOpacity>
+          <Text style={[s.title, rtlText(isRTL)]}>{t('listings.mine.title')}</Text>
+          <TouchableOpacity style={s.sellBtn} onPress={() => router.push('/listings/create')}>
+            <Text style={s.sellBtnTxt}>{t('listings.sellItem')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {quota ? (
+          <View style={s.quotaWrap}>
+            <Card style={s.quotaCard}>
+              <Text style={[s.quotaTxt, rtlText(isRTL)]}>
+                {t('listings.create.quotaBanner', {
+                  active: quota.activeListingsCount,
+                  max: quota.maxActiveListings,
+                })}
+              </Text>
+            </Card>
+          </View>
+        ) : null}
+
+        <View style={s.filterWrap}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterRow}>
+            {STATUS_FILTERS.map((status) => {
+              const active = status === statusFilter
+              const label =
+                status === 'All' ? t('listings.mine.allStatuses') : t(`listings.status.${status}`)
+              return (
+                <TouchableOpacity
+                  key={status}
+                  style={[s.chip, active && s.chipActive]}
+                  onPress={() => setStatusFilter(status)}
+                >
+                  <Text style={[s.chipTxt, active && s.chipTxtActive]}>{label}</Text>
+                </TouchableOpacity>
+              )
+            })}
+          </ScrollView>
+        </View>
+
+        {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={s.list}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
+          ListEmptyComponent={
+            !loading ? (
+              <Card style={s.emptyCard}>
+                <Text style={[s.emptyTxt, rtlText(isRTL)]}>{t('listings.mine.empty')}</Text>
+                <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
+              </Card>
+            ) : null
+          }
+          renderItem={({ item }) => {
+            const isBusy = busyId === item.id
+            const canEdit =
+              item.status === 'PendingReview' ||
+              item.status === 'NeedsRevision' ||
+              item.status === 'Approved'
+            const canResubmit = item.status === 'NeedsRevision'
+            const canMarkSold = item.status === 'Approved'
+            const canDelete = item.status !== 'SuspendedByReports'
+
+            return (
+              <Card style={s.itemCard}>
+                <View style={s.topRow}>
+                  {item.coverPhotoUrl ? (
+                    <Image
+                      source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }}
+                      style={s.cover}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={s.cover} />
+                  )}
+                  <View style={s.info}>
+                    <Text style={[s.itemTitle, rtlText(isRTL)]} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text style={[s.price, rtlText(isRTL)]}>{item.priceEgp} EGP</Text>
+                    <View style={s.badgeRow}>
+                      <Badge label={t(`listings.status.${item.status}`)} tone={statusTone(item.status)} />
+                      <Badge label={t(`listings.create.condition.${item.condition}`)} tone="neutral" />
+                    </View>
+                  </View>
+                </View>
+
+                {item.status === 'NeedsRevision' && item.moderationNote ? (
+                  <View style={s.noteBox}>
+                    <Text style={[s.noteTxt, rtlText(isRTL)]}>
+                      {t('listings.mine.moderationNote', { note: item.moderationNote })}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={s.actionsRow}>
+                  {canEdit ? (
+                    <TouchableOpacity
+                      style={s.actionChip}
+                      disabled={isBusy}
+                      onPress={() =>
+                        router.push({ pathname: '/listings/create', params: { id: item.id } })
+                      }
+                    >
+                      <Text style={s.actionTxt}>{t('listings.mine.edit')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {canResubmit ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.primaryChip]}
+                      disabled={isBusy}
+                      onPress={() => handleResubmit(item.id)}
+                    >
+                      <Text style={s.primaryChipTxt}>{t('listings.mine.resubmit')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {canMarkSold ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.primaryChip]}
+                      disabled={isBusy}
+                      onPress={() => handleMarkSold(item.id)}
+                    >
+                      <Text style={s.primaryChipTxt}>{t('listings.mine.markSold')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {canDelete ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.dangerChip]}
+                      disabled={isBusy}
+                      onPress={() => handleDelete(item.id)}
+                    >
+                      <Text style={s.dangerChipTxt}>{t('listings.mine.delete')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </Card>
+            )
+          }}
+        />
+      </SafeAreaView>
+    </AuthGuard>
+  )
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+  },
+  title: { fontFamily: fonts.display, fontSize: 20, color: colors.text, flex: 1 },
+  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
+  sellBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  sellBtnTxt: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primaryText },
+  quotaWrap: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  quotaCard: { backgroundColor: '#CCFBF1', borderColor: '#99F6E4', padding: spacing.md },
+  quotaTxt: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.primary },
+  filterWrap: { marginBottom: spacing.sm },
+  filterRow: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: colors.surface,
+  },
+  chipActive: { borderColor: colors.primary, backgroundColor: '#CCFBF1' },
+  chipTxt: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.text },
+  chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
+  error: { color: colors.danger, paddingHorizontal: spacing.lg, fontSize: 13 },
+  list: { padding: spacing.lg, gap: spacing.md },
+  emptyCard: { gap: spacing.md, alignItems: 'center', marginTop: spacing.lg },
+  emptyTxt: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
+  itemCard: { gap: spacing.sm },
+  topRow: { flexDirection: 'row', gap: spacing.md },
+  cover: { width: 76, height: 76, borderRadius: radii.sm, backgroundColor: colors.mutedSurface },
+  info: { flex: 1, gap: 4 },
+  itemTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  price: { fontFamily: fonts.display, fontSize: 15, color: colors.primary },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
+  noteBox: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: radii.sm,
+    padding: spacing.sm,
+  },
+  noteTxt: { fontFamily: fonts.medium, fontSize: 12.5, color: '#92400E' },
+  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  actionChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: colors.surface,
+  },
+  actionTxt: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.text },
+  primaryChip: { borderColor: colors.primary, backgroundColor: '#CCFBF1' },
+  primaryChipTxt: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.primary },
+  dangerChip: { borderColor: colors.danger, backgroundColor: '#FEE2E2' },
+  dangerChipTxt: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.danger },
+})

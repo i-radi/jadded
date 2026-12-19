@@ -69,4 +69,20 @@ public static class ApiErrorCodes
     public const string CategoryDepthExceeded = "CATEGORY_DEPTH_EXCEEDED";
     public const string InvalidCategoryPriceRange = "INVALID_CATEGORY_PRICE_RANGE";
     public const string CategoryHasActiveChildren = "CATEGORY_HAS_ACTIVE_CHILDREN";
+
+    public const string FileTooLarge = "FILE_TOO_LARGE";
+    public const string InvalidFileType = "INVALID_FILE_TYPE";
+    public const string ListingQuotaExceeded = "LISTING_QUOTA_EXCEEDED";
+    public const string CategoryPriceBelowMinimum = "CATEGORY_PRICE_BELOW_MINIMUM";
+    public const string DefectDescriptionRequired = "DEFECT_DESCRIPTION_REQUIRED";
+    public const string ListingMinPhotosRequired = "LISTING_MIN_PHOTOS_REQUIRED";
+    public const string ListingNotResubmittable = "LISTING_NOT_RESUBMITTABLE";
+    public const string CategoryLeafRequired = "CATEGORY_LEAF_REQUIRED";
+    public const string CategoryInactive = "CATEGORY_INACTIVE";
+    public const string ListingAttributesInvalid = "LISTING_ATTRIBUTES_INVALID";
+    public const string ListingNotFound = "LISTING_NOT_FOUND";
+    public const string ListingForbidden = "LISTING_FORBIDDEN";
+    public const string ListingNotEditable = "LISTING_NOT_EDITABLE";
+    public const string ListingNotMarkableSold = "LISTING_NOT_MARKABLE_SOLD";
+    public const string ListingUnderReviewCannotDelete = "LISTING_UNDER_REVIEW_CANNOT_DELETE";
 }

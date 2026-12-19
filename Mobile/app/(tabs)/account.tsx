@@ -68,6 +68,8 @@ export default function AccountScreen() {
         ) : null}
 
         <Card style={{ gap: spacing.sm }}>
+          <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
+          <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
           <TouchableOpacity onPress={() => router.push('/legal')}>
             <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
           </TouchableOpacity>

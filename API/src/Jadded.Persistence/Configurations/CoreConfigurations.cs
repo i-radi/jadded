@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
 using Jadded.Domain.Workflows;
@@ -324,5 +325,55 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
         builder.HasIndex(x => x.Slug).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ParentId, x.DisplayOrder }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
+{
+    public void Configure(EntityTypeBuilder<Listing> builder)
+    {
+        builder.ToTable("listings", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.SellerId).HasColumnName("seller_id");
+        builder.Property(x => x.CategoryId).HasColumnName("category_id");
+        builder.Property(x => x.GovernorateId).HasColumnName("governorate_id");
+        builder.Property(x => x.DistrictId).HasColumnName("district_id");
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(120);
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(3000);
+        builder.Property(x => x.PriceEgp).HasColumnName("price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.IsNegotiable).HasColumnName("is_negotiable");
+        builder.Property(x => x.Condition).HasColumnName("condition").HasMaxLength(32);
+        builder.Property(x => x.DefectDescription).HasColumnName("defect_description").HasMaxLength(1000);
+        builder.Property(x => x.HasDelivery).HasColumnName("has_delivery");
+        builder.Property(x => x.IsFeatured).HasColumnName("is_featured");
+        builder.Property(x => x.AttributesJson).HasColumnName("attributes_json").HasColumnType("jsonb");
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
+        builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
+        builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+        builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(x => x.SoldAt).HasColumnName("sold_at");
+        builder.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+        builder.HasMany(x => x.Photos).WithOne().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.SellerId, x.IdempotencyKey }).IsUnique().HasFilter("idempotency_key IS NOT NULL AND is_deleted = false");
+        builder.HasIndex(x => new { x.SellerId, x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingPhotoConfiguration : IEntityTypeConfiguration<ListingPhoto>
+{
+    public void Configure(EntityTypeBuilder<ListingPhoto> builder)
+    {
+        builder.ToTable("listing_photos", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.Property(x => x.StorageKey).HasColumnName("storage_key").HasMaxLength(512);
+        builder.Property(x => x.Url).HasColumnName("url").HasMaxLength(1024);
+        builder.Property(x => x.SortOrder).HasColumnName("sort_order");
+        builder.Property(x => x.IsCover).HasColumnName("is_cover");
+        builder.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(64);
+        builder.Property(x => x.SizeBytes).HasColumnName("size_bytes");
+        builder.HasIndex(x => new { x.ListingId, x.SortOrder }).HasFilter("is_deleted = false");
     }
 }

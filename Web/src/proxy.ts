@@ -7,6 +7,8 @@ const PROTECTED_PREFIXES = [
   "/dashboard",
   "/admin",
   "/complete-profile",
+  "/sell",
+  "/my-listings",
 ];
 const AUTH_PAGES = ["/login", "/register"];
 
