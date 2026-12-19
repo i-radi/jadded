@@ -52,10 +52,49 @@ public sealed record UpdateCategoryBody(
 
 public sealed record ToggleCategoryStatusBody(bool IsActive);
 
+internal sealed class AdminCategoryQueryRow
+{
+    public Guid Id { get; init; }
+    public Guid? ParentId { get; init; }
+    public string? ParentNameAr { get; init; }
+    public string? ParentNameEn { get; init; }
+    public bool IsParent { get; init; }
+    public string NameAr { get; init; } = string.Empty;
+    public string NameEn { get; init; } = string.Empty;
+    public string Slug { get; init; } = string.Empty;
+    public string? Icon { get; init; }
+    public string AttributeSchemaJson { get; init; } = string.Empty;
+    public decimal MinAllowedPriceEgp { get; init; }
+    public decimal AutoApproveMaxPriceEgp { get; init; }
+    public bool ForceAdminReview { get; init; }
+    public bool IsActive { get; init; }
+    public int DisplayOrder { get; init; }
+    public int ChildCount { get; init; }
+
+    public AdminCategorySummaryDto ToDto() =>
+        new(
+            Id,
+            ParentId,
+            ParentNameAr,
+            ParentNameEn,
+            IsParent,
+            NameAr,
+            NameEn,
+            Slug,
+            Icon,
+            AttributeSchemaJson,
+            MinAllowedPriceEgp,
+            AutoApproveMaxPriceEgp,
+            ForceAdminReview,
+            IsActive,
+            DisplayOrder,
+            ChildCount);
+}
+
 internal static class AdminCategoryDataTableMap
 {
-    public static readonly DataTableFieldMap<AdminCategorySummaryDto> Instance =
-        new DataTableFieldMap<AdminCategorySummaryDto>()
+    public static readonly DataTableFieldMap<AdminCategoryQueryRow> Instance =
+        new DataTableFieldMap<AdminCategoryQueryRow>()
             .AddString("nameAr", x => x.NameAr, searchable: true)
             .AddString("nameEn", x => x.NameEn, searchable: true)
             .AddString("slug", x => x.Slug, searchable: true)

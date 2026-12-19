@@ -44,4 +44,50 @@ public sealed class DatabaseConnectionTests
         Assert.Equal("ep-pooler.neon.tech", pooled.Host);
         Assert.Equal("ep-direct.neon.tech", direct.Host);
     }
+
+    [Fact]
+    public void From_AppliesResilientTimeoutAndKeepAliveDefaultsAndAllowsUriOverrides()
+    {
+        var defaultsConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DATABASE_URL"] = "postgresql://user:pass@ep-pooler.neon.tech/neondb",
+            })
+            .Build();
+
+        var defaults = new NpgsqlConnectionStringBuilder(DatabaseConnection.From(defaultsConfig)!);
+        Assert.Equal(30, defaults.Timeout);
+        Assert.Equal(30, defaults.CommandTimeout);
+        Assert.Equal(30, defaults.KeepAlive);
+
+        var overrideConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DATABASE_URL"] = "postgresql://user:pass@ep-pooler.neon.tech/neondb?connect_timeout=45&commandtimeout=60&keepalive=15&maxpoolsize=10",
+            })
+            .Build();
+
+        var overridden = new NpgsqlConnectionStringBuilder(DatabaseConnection.From(overrideConfig)!);
+        Assert.Equal(45, overridden.Timeout);
+        Assert.Equal(60, overridden.CommandTimeout);
+        Assert.Equal(15, overridden.KeepAlive);
+        Assert.Equal(10, overridden.MaxPoolSize);
+    }
+
+    [Fact]
+    public void From_HostConfiguration_SetsResilientTimeoutAndKeepAliveDefaults()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Host"] = "localhost",
+                ["Database:Password"] = "secret",
+            })
+            .Build();
+
+        var parsed = new NpgsqlConnectionStringBuilder(DatabaseConnection.From(config)!);
+        Assert.Equal(30, parsed.Timeout);
+        Assert.Equal(30, parsed.CommandTimeout);
+        Assert.Equal(30, parsed.KeepAlive);
+    }
 }

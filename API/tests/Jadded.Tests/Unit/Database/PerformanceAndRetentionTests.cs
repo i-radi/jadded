@@ -26,7 +26,9 @@ public sealed class PerformanceAndRetentionTests
         Assert.Equal("localhost", builder.Host);
         Assert.Equal("jadded_test", builder.Database);
         Assert.Equal(20, builder.MaxPoolSize);
-        Assert.Equal(15, builder.CommandTimeout);
+        Assert.Equal(30, builder.Timeout);
+        Assert.Equal(30, builder.CommandTimeout);
+        Assert.Equal(30, builder.KeepAlive);
         Assert.Equal(60, builder.ConnectionIdleLifetime);
         Assert.Equal(10, builder.ConnectionPruningInterval);
         Assert.Equal(SslMode.Require, builder.SslMode);

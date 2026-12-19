@@ -37,7 +37,9 @@ public static class DatabaseConnection
             Password = configuration["Database:Password"],
             SslMode = SslMode.Prefer,
             MaxPoolSize = int.TryParse(configuration["Database:MaxPoolSize"], out var pool) ? pool : 20,
-            CommandTimeout = 15,
+            Timeout = 30,
+            CommandTimeout = 30,
+            KeepAlive = 30,
             ConnectionIdleLifetime = 60,
             ConnectionPruningInterval = 10,
         }.ConnectionString;
@@ -82,7 +84,9 @@ public static class DatabaseConnection
             Password = password,
             SslMode = SslMode.Require,
             MaxPoolSize = 20,
-            CommandTimeout = 15,
+            Timeout = 30,
+            CommandTimeout = 30,
+            KeepAlive = 30,
             ConnectionIdleLifetime = 60,
             ConnectionPruningInterval = 10,
         };
@@ -103,9 +107,17 @@ public static class DatabaseConnection
                 {
                     builder.MaxPoolSize = maxPool;
                 }
-                else if (key == "commandtimeout" && int.TryParse(val, out var timeout) && timeout > 0)
+                else if (key == "commandtimeout" && int.TryParse(val, out var cmdTimeout) && cmdTimeout > 0)
                 {
-                    builder.CommandTimeout = timeout;
+                    builder.CommandTimeout = cmdTimeout;
+                }
+                else if (key is "timeout" or "connect_timeout" && int.TryParse(val, out var connectTimeout) && connectTimeout > 0)
+                {
+                    builder.Timeout = connectTimeout;
+                }
+                else if (key == "keepalive" && int.TryParse(val, out var keepAlive) && keepAlive >= 0)
+                {
+                    builder.KeepAlive = keepAlive;
                 }
             }
         }

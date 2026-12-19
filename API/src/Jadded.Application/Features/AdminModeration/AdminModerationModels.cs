@@ -1,4 +1,5 @@
 using Jadded.Application.Common;
+using Jadded.Domain.Listings;
 
 namespace Jadded.Application.Features.AdminModeration;
 
@@ -32,8 +33,8 @@ public sealed record ModerationActionBody(string? Note = null);
 
 internal static class ModerationQueueDataTableMap
 {
-    public static readonly DataTableFieldMap<ModerationQueueItemDto> Instance =
-        new DataTableFieldMap<ModerationQueueItemDto>()
+    public static readonly DataTableFieldMap<Listing> Instance =
+        new DataTableFieldMap<Listing>()
             .AddDateTime("createdAt", x => x.CreatedAt)
             .AddDecimal("priceEgp", x => x.PriceEgp)
             .AddString("title", x => x.Title, searchable: true)

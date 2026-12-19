@@ -33,6 +33,17 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
         ListModerationQueuePagedRequest request,
         CancellationToken cancellationToken)
     {
+        var query = BuildFilteredQuery(db, request);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await BuildPageQuery(db, query, request).ToListAsync(cancellationToken);
+
+        return Success(new PagedResult<ModerationQueueItemDto>(items, request.Page, request.PageSize, totalCount));
+    }
+
+    internal static IQueryable<Listing> BuildFilteredQuery(
+        IApplicationDBContext db,
+        ListModerationQueuePagedRequest request)
+    {
         var hasStatusFilter = request.Filters?.Any(
             f => string.Equals(f.Field, "status", StringComparison.OrdinalIgnoreCase)) == true;
 
@@ -42,38 +53,7 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
             baseListings = baseListings.Where(l => l.Status == ListingStatuses.PendingReview);
         }
 
-        var projected = baseListings.Select(l => new ModerationQueueItemDto(
-            l.Id,
-            l.SellerId,
-            db.Users.Where(u => u.Id == l.SellerId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
-            db.Users.Where(u => u.Id == l.SellerId).Select(u => u.AccountType).FirstOrDefault() ?? UserAccountTypes.Individual,
-            db.Users.Where(u => u.Id == l.SellerId).Select(u => u.IsVerifiedMerchant).FirstOrDefault(),
-            l.Title,
-            l.PriceEgp,
-            l.IsNegotiable,
-            l.Condition,
-            l.DefectDescription,
-            l.HasDelivery,
-            l.Status,
-            l.ModerationNote,
-            l.CategoryId,
-            db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameAr).FirstOrDefault() ?? string.Empty,
-            db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameEn).FirstOrDefault() ?? string.Empty,
-            l.GovernorateId,
-            db.Governorates.Where(g => g.Id == l.GovernorateId).Select(g => g.NameAr).FirstOrDefault() ?? string.Empty,
-            db.Governorates.Where(g => g.Id == l.GovernorateId).Select(g => g.NameEn).FirstOrDefault() ?? string.Empty,
-            l.DistrictId,
-            db.Districts.Where(d => d.Id == l.DistrictId).Select(d => d.NameAr).FirstOrDefault() ?? string.Empty,
-            db.Districts.Where(d => d.Id == l.DistrictId).Select(d => d.NameEn).FirstOrDefault() ?? string.Empty,
-            db.ListingPhotos
-                .Where(p => p.ListingId == l.Id)
-                .OrderByDescending(p => p.IsCover)
-                .ThenBy(p => p.SortOrder)
-                .Select(p => p.Url)
-                .FirstOrDefault(),
-            l.CreatedAt));
-
-        var query = ModerationQueueDataTableMap.Instance.Apply(projected, request);
+        var query = ModerationQueueDataTableMap.Instance.Apply(baseListings, request);
 
         if (string.IsNullOrWhiteSpace(request.SortBy))
         {
@@ -81,13 +61,44 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
             query = query.OrderBy(x => x.CreatedAt);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        return query;
+    }
 
-        var items = await query
+    internal static IQueryable<ModerationQueueItemDto> BuildPageQuery(
+        IApplicationDBContext db,
+        IQueryable<Listing> query,
+        ListModerationQueuePagedRequest request) =>
+        query
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .ToListAsync(cancellationToken);
-
-        return Success(new PagedResult<ModerationQueueItemDto>(items, request.Page, request.PageSize, totalCount));
-    }
+            .Select(l => new ModerationQueueItemDto(
+                l.Id,
+                l.SellerId,
+                db.Users.Where(u => u.Id == l.SellerId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
+                db.Users.Where(u => u.Id == l.SellerId).Select(u => u.AccountType).FirstOrDefault() ?? UserAccountTypes.Individual,
+                db.Users.Where(u => u.Id == l.SellerId).Select(u => u.IsVerifiedMerchant).FirstOrDefault(),
+                l.Title,
+                l.PriceEgp,
+                l.IsNegotiable,
+                l.Condition,
+                l.DefectDescription,
+                l.HasDelivery,
+                l.Status,
+                l.ModerationNote,
+                l.CategoryId,
+                db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameAr).FirstOrDefault() ?? string.Empty,
+                db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameEn).FirstOrDefault() ?? string.Empty,
+                l.GovernorateId,
+                db.Governorates.Where(g => g.Id == l.GovernorateId).Select(g => g.NameAr).FirstOrDefault() ?? string.Empty,
+                db.Governorates.Where(g => g.Id == l.GovernorateId).Select(g => g.NameEn).FirstOrDefault() ?? string.Empty,
+                l.DistrictId,
+                db.Districts.Where(d => d.Id == l.DistrictId).Select(d => d.NameAr).FirstOrDefault() ?? string.Empty,
+                db.Districts.Where(d => d.Id == l.DistrictId).Select(d => d.NameEn).FirstOrDefault() ?? string.Empty,
+                db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id)
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.Url)
+                    .FirstOrDefault(),
+                l.CreatedAt));
 }

@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.MemoryStorage;
 using Hangfire.PostgreSql;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Jadded.BackgroundJobs;
 
@@ -20,6 +21,7 @@ public static class DependencyInjection
                     .UseSimpleAssemblyNameTypeSerializer()
                     .UseRecommendedSerializerSettings();
 
+                var jobsOptions = provider.GetService<IOptions<JobsOptions>>()?.Value ?? new JobsOptions();
                 var conn = connectionString(provider);
                 if (!string.IsNullOrWhiteSpace(conn))
                 {
@@ -27,6 +29,9 @@ public static class DependencyInjection
                     {
                         SchemaName = "hangfire",
                         PrepareSchemaIfNecessary = true,
+                        QueuePollInterval = TimeSpan.FromSeconds(Math.Clamp(jobsOptions.QueuePollIntervalSeconds, 5, 300)),
+                        InvisibilityTimeout = TimeSpan.FromMinutes(30),
+                        DistributedLockTimeout = TimeSpan.FromMinutes(10),
                     });
                 }
                 else
@@ -35,7 +40,11 @@ public static class DependencyInjection
                 }
             });
 
-            services.AddHangfireServer();
+            services.AddHangfireServer((provider, serverOptions) =>
+            {
+                var jobsOptions = provider.GetService<IOptions<JobsOptions>>()?.Value ?? new JobsOptions();
+                serverOptions.WorkerCount = Math.Clamp(jobsOptions.WorkerCount, 1, 20);
+            });
             services.AddHostedService<HangfireJobScheduler>();
         }
         else
