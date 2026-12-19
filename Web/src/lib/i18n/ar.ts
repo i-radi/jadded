@@ -146,6 +146,27 @@ export const ar: Record<WebTranslationKey, string> = {
     "الحد الأقصى للموافقة التلقائية يجب أن يكون 0 (معطّل) أو أكبر من أو يساوي الحد الأدنى للسعر.",
   "err.categoryHasActiveChildren":
     "لا يمكن إيقاف تصنيف رئيسي طالما لديه تصنيفات فرعية نشطة.",
+  "err.fileTooLarge": "حجم الملف يتجاوز الحد الأقصى (5 ميجابايت).",
+  "err.invalidFileType": "يُسمح فقط برفع صور بصيغة JPEG أو PNG أو WebP.",
+  "err.listingQuotaExceeded":
+    "لقد وصلت إلى الحد الأقصى لعدد الإعلانات النشطة المسموح به لحسابك.",
+  "err.categoryPriceBelowMinimum":
+    "سعر الإعلان أقل من الحد الأدنى المسموح به لهذا التصنيف.",
+  "err.defectDescriptionRequired":
+    "يرجى توضيح العيوب أو الملاحظات عند اختيار حالة مقبول.",
+  "err.listingMinPhotosRequired": "يرجى رفع 3 صور على الأقل للإعلان.",
+  "err.listingNotResubmittable":
+    "لا يمكن إعادة إرسال هذا الإعلان للمراجعة في حالته الحالية.",
+  "err.categoryLeafRequired": "يرجى اختيار تصنيف فرعي محدد.",
+  "err.categoryInactive": "هذا التصنيف غير نشط حالياً.",
+  "err.listingAttributesInvalid":
+    "بعض خصائص التصنيف المطلوبة غير مكتملة أو غير صالحة.",
+  "err.listingNotFound": "الإعلان غير موجود.",
+  "err.listingForbidden": "ليس لديك صلاحية لتعديل هذا الإعلان.",
+  "err.listingNotEditable": "لا يمكن تعديل هذا الإعلان في حالته الحالية.",
+  "err.listingNotMarkableSold": "يمكن تحديد الإعلانات النشطة فقط كمباعة.",
+  "err.listingUnderReviewCannotDelete":
+    "لا يمكن حذف الإعلانات قيد المراجعة حالياً.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -307,4 +328,18 @@ export const ar: Record<WebTranslationKey, string> = {
   "adminCategories.saveBtn": "حفظ التصنيف",
   "adminCategories.saving": "جارٍ الحفظ...",
   "adminCategories.egp": "ج.م",
+
+  "listings.dropzoneTitle": "اسحب الصور وأفلتها هنا، أو اضغط للاختيار",
+  "listings.dropzoneHint":
+    "JPEG أو PNG أو WebP • بحد أقصى 5 ميجابايت للصورة • {min}–{max} صور",
+  "listings.uploading": "جارٍ رفع الصور...",
+  "listings.selectPhotosBtn": "اختر الصور",
+  "listings.coverBadge": "رئيسية",
+  "listings.setCoverBtn": "تعيين كصورة رئيسية",
+  "listings.movePrev": "تحريك للأمام",
+  "listings.moveNext": "تحريك للخلف",
+  "listings.removePhoto": "حذف الصورة",
+  "listings.errMaxPhotos": "الحد الأقصى هو {max} صور.",
+  "listings.errInvalidType": "يُسمح فقط برفع صور بصيغة JPEG أو PNG أو WebP.",
+  "listings.errFileTooLarge": "حجم كل صورة يجب ألا يتجاوز 5 ميجابايت.",
 };

@@ -145,6 +145,31 @@ export const en = {
     "Auto-approve max price must be 0 (disabled) or >= minimum allowed price.",
   "err.categoryHasActiveChildren":
     "Cannot deactivate a parent category while it has active subcategories.",
+  "err.fileTooLarge": "File size exceeds the 5 MB limit.",
+  "err.invalidFileType": "Only JPEG, PNG, and WebP images are supported.",
+  "err.listingQuotaExceeded":
+    "You have reached the maximum active listings limit for your account.",
+  "err.categoryPriceBelowMinimum":
+    "The listing price is below the minimum allowed for this category.",
+  "err.defectDescriptionRequired":
+    "Please describe the defects or issues for Fair/Acceptable condition items.",
+  "err.listingMinPhotosRequired":
+    "Please upload at least 3 photos for your listing.",
+  "err.listingNotResubmittable":
+    "This listing cannot be resubmitted in its current status.",
+  "err.categoryLeafRequired": "Please select a specific subcategory.",
+  "err.categoryInactive": "This category is currently inactive.",
+  "err.listingAttributesInvalid":
+    "Some category-specific attributes are missing or invalid.",
+  "err.listingNotFound": "Listing not found.",
+  "err.listingForbidden":
+    "You do not have permission to modify this listing.",
+  "err.listingNotEditable":
+    "This listing cannot be edited in its current status.",
+  "err.listingNotMarkableSold":
+    "Only active listings can be marked as sold.",
+  "err.listingUnderReviewCannotDelete":
+    "Listings currently under review cannot be deleted.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -308,6 +333,20 @@ export const en = {
   "adminCategories.saveBtn": "Save Category",
   "adminCategories.saving": "Saving...",
   "adminCategories.egp": "EGP",
+
+  "listings.dropzoneTitle": "Drag & drop photos here, or click to select",
+  "listings.dropzoneHint":
+    "JPEG, PNG, or WebP • Max 5 MB per photo • {min}–{max} photos",
+  "listings.uploading": "Uploading photos...",
+  "listings.selectPhotosBtn": "Select Photos",
+  "listings.coverBadge": "Cover",
+  "listings.setCoverBtn": "Set Cover",
+  "listings.movePrev": "Move earlier",
+  "listings.moveNext": "Move later",
+  "listings.removePhoto": "Remove photo",
+  "listings.errMaxPhotos": "You can upload at most {max} photos.",
+  "listings.errInvalidType": "Only JPEG, PNG, and WebP images are supported.",
+  "listings.errFileTooLarge": "Each photo must be 5 MB or smaller.",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

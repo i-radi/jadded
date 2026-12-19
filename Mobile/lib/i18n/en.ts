@@ -116,6 +116,20 @@ export const en = {
   'geo.areaAlreadyActive': 'This area is already active! You can browse it now.',
   'geo.waitlistRateLimited': 'Too many requests. Please wait before trying again.',
   'geo.browseAlexandria': 'Browse Alexandria',
+  'listings.photos.title': 'Listing Photos ({{count}}/{{max}})',
+  'listings.photos.guidance': 'Up to 8 photos (JPEG, PNG, WebP), max 5 MB each.',
+  'listings.photos.pickLibrary': 'Choose from Library',
+  'listings.photos.takePhoto': 'Take Photo',
+  'listings.photos.uploading': 'Uploading photos...',
+  'listings.photos.coverBadge': 'Cover',
+  'listings.photos.setCover': 'Set Cover',
+  'listings.photos.moveEarlier': 'Earlier',
+  'listings.photos.moveLater': 'Later',
+  'listings.photos.remove': 'Remove',
+  'listings.photos.permissionDenied': 'Camera or photo library permission is required.',
+  'listings.photos.maxReached': 'Maximum of {{max}} photos allowed.',
+  'listings.photos.fileTooLarge': 'Each photo must be 5 MB or smaller.',
+  'listings.photos.uploadFailed': 'Failed to upload photos. Please try again.',
 } as const
 
 export type TranslationKey = keyof typeof en
