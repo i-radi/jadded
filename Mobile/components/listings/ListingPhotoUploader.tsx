@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import {
   resolveListingMediaUrl,
@@ -75,8 +76,24 @@ export function ListingPhotoUploader({
         isCover: photos.length === 0 && idx === 0,
       }))
       onChange(normalizePhotos([...photos, ...appended]))
-    } catch {
-      setErrorMsg(t('listings.photos.uploadFailed'))
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        switch (err.code) {
+          case 'STORAGE_QUOTA_EXCEEDED':
+            setErrorMsg(t('listings.photos.storageQuotaExceeded'))
+            break
+          case 'FILE_TOO_LARGE':
+            setErrorMsg(t('listings.photos.fileTooLarge'))
+            break
+          case 'INVALID_FILE_TYPE':
+            setErrorMsg(t('listings.photos.invalidFileType'))
+            break
+          default:
+            setErrorMsg(err.message || t('listings.photos.uploadFailed'))
+        }
+      } else {
+        setErrorMsg(t('listings.photos.uploadFailed'))
+      }
     } finally {
       setUploading(false)
     }

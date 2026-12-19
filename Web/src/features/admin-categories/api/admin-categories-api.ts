@@ -102,9 +102,9 @@ export const adminCategoriesApi = {
       ]);
     }
 
-    const qs = serializeTableQueryParams(params);
     return apiClient.get<PaginatedResponse<AdminCategory>>(
-      `/admin/categories/paged?${qs}`
+      "/admin/categories/paged",
+      { query: serializeTableQueryParams(params) }
     );
   },
 

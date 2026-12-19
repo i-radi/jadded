@@ -27,34 +27,14 @@ import {
 } from '@/lib/services/listings.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 import { createIdempotencyKey } from '@/lib/utils/idempotency'
+import {
+  deserializeListingAttributes,
+  parseAttributeSchema,
+  serializeListingAttributes,
+  type AttributeDraftValue,
+} from '@/lib/utils/listing-attributes'
 
 const CONDITIONS: ListingCondition[] = ['NewSealed', 'LikeNew', 'UsedGood', 'NeedsMaintenance']
-
-interface AttributeFieldDef {
-  key: string
-  labelEn?: string
-  labelAr?: string
-  required?: boolean
-  options?: string[]
-}
-
-function parseAttributeSchema(raw?: string | null): AttributeFieldDef[] {
-  if (!raw) return []
-  try {
-    const parsed = JSON.parse(raw) as unknown
-    const list = Array.isArray(parsed)
-      ? parsed
-      : typeof parsed === 'object' && parsed !== null && Array.isArray((parsed as { fields?: unknown }).fields)
-        ? (parsed as { fields: unknown[] }).fields
-        : []
-    return list.filter(
-      (item): item is AttributeFieldDef =>
-        typeof item === 'object' && item !== null && typeof (item as { key?: unknown }).key === 'string',
-    )
-  } catch {
-    return []
-  }
-}
 
 export default function CreateListingScreen() {
   const router = useRouter()
@@ -75,7 +55,7 @@ export default function CreateListingScreen() {
   const [priceText, setPriceText] = useState('')
   const [selectedParentId, setSelectedParentId] = useState<string | null>(null)
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null)
-  const [attributes, setAttributes] = useState<Record<string, string>>({})
+  const [attributes, setAttributes] = useState<Record<string, AttributeDraftValue>>({})
   const [selectedGovId, setSelectedGovId] = useState<string | null>(null)
   const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(null)
   const [isNegotiable, setIsNegotiable] = useState(false)
@@ -118,16 +98,7 @@ export default function CreateListingScreen() {
           })),
         )
         if (existing.attributesJson) {
-          try {
-            const parsedAttrs = JSON.parse(existing.attributesJson) as Record<string, unknown>
-            const stringified: Record<string, string> = {}
-            for (const [k, v] of Object.entries(parsedAttrs)) {
-              if (v !== null && v !== undefined) stringified[k] = String(v)
-            }
-            setAttributes(stringified)
-          } catch {
-            // ignore malformed JSON
-          }
+          setAttributes(deserializeListingAttributes(existing.attributesJson))
         }
         const matchedParent = cats.find((c) => c.subcategories.some((sub) => sub.id === existing.categoryId))
         if (matchedParent) {
@@ -249,6 +220,12 @@ export default function CreateListingScreen() {
       return
     }
 
+    const serializedAttrs = serializeListingAttributes(attributeFields, attributes)
+    if (serializedAttrs.invalidNumberKey) {
+      setErrorMsg(t('listings.create.errAttributesInvalid'))
+      return
+    }
+
     const payload = {
       title: title.trim(),
       description: description.trim(),
@@ -259,7 +236,7 @@ export default function CreateListingScreen() {
       hasDelivery,
       condition,
       defectDescription: defectRequired ? defectDescription.trim() : null,
-      attributesJson: JSON.stringify(attributes),
+      attributesJson: serializedAttrs.json,
       photos,
     }
 
@@ -366,6 +343,43 @@ export default function CreateListingScreen() {
                   <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.attributes')}</Text>
                   {attributeFields.map((field) => {
                     const label = (lang === 'ar' ? field.labelAr : field.labelEn) ?? field.key
+                    const fieldType = field.type?.toLowerCase() ?? 'text'
+
+                    if (fieldType === 'boolean') {
+                      const current = attributes[field.key]
+                      return (
+                        <View key={field.key} style={{ gap: spacing.xs }}>
+                          <Text style={[s.fieldLabel, rtlText(isRTL)]}>{label}</Text>
+                          <View style={s.chipWrap}>
+                            {[
+                              { val: true, text: t('common.yes') },
+                              { val: false, text: t('common.no') },
+                            ].map((opt) => {
+                              const active = current === opt.val
+                              return (
+                                <TouchableOpacity
+                                  key={String(opt.val)}
+                                  style={[s.chip, active && s.chipActive]}
+                                  onPress={() =>
+                                    setAttributes((prev) => {
+                                      if (prev[field.key] === opt.val) {
+                                        const next = { ...prev }
+                                        delete next[field.key]
+                                        return next
+                                      }
+                                      return { ...prev, [field.key]: opt.val }
+                                    })
+                                  }
+                                >
+                                  <Text style={[s.chipTxt, active && s.chipTxtActive]}>{opt.text}</Text>
+                                </TouchableOpacity>
+                              )
+                            })}
+                          </View>
+                        </View>
+                      )
+                    }
+
                     if (field.options && field.options.length > 0) {
                       return (
                         <View key={field.key} style={{ gap: spacing.xs }}>
@@ -387,11 +401,13 @@ export default function CreateListingScreen() {
                         </View>
                       )
                     }
+                    const strValue = typeof attributes[field.key] === 'string' ? (attributes[field.key] as string) : ''
                     return (
                       <Input
                         key={field.key}
                         label={label}
-                        value={attributes[field.key] ?? ''}
+                        value={strValue}
+                        keyboardType={fieldType === 'number' ? 'numeric' : 'default'}
                         onChangeText={(val) => setAttributes((prev) => ({ ...prev, [field.key]: val }))}
                       />
                     )

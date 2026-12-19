@@ -12,7 +12,7 @@ import { colors, fonts, spacing } from '@/lib/theme'
 
 export default function AccountScreen() {
   const router = useRouter()
-  const { signOut } = useAuth()
+  const { session, loading, signOut } = useAuth()
   const { t, isRTL } = useI18n()
 
   const [profile, setProfile] = useState<AuthUserProfile | null>(null)
@@ -21,8 +21,12 @@ export default function AccountScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!session) {
+      setProfile(null)
+      return
+    }
     void getMe().then(setProfile).catch(() => {})
-  }, [])
+  }, [session])
 
   const handleDelete = async () => {
     setBusy(true)
@@ -48,63 +52,80 @@ export default function AccountScreen() {
       <ScrollView contentContainerStyle={s.scroll}>
         <Text style={[s.title, rtlText(isRTL)]}>{t('account.title')}</Text>
 
-        {profile ? (
-          <Card style={{ gap: spacing.xs }}>
-            <Text style={[s.name, rtlText(isRTL)]}>{profile.fullName}</Text>
-            <Text style={[s.muted, rtlText(isRTL)]}>{profile.email}</Text>
-            {profile.phoneNumber ? (
-              <Text style={[s.muted, rtlText(isRTL)]}>{profile.phoneNumber}</Text>
-            ) : null}
-            <View style={s.badgeRow}>
-              <Badge
-                label={profile.accountType === 'Merchant' ? t('auth.merchant') : t('auth.individual')}
-                tone="neutral"
-              />
-              {profile.isVerifiedMerchant ? (
-                <Badge label={t('auth.verifiedMerchant')} tone="success" />
-              ) : null}
-            </View>
-          </Card>
+        {!loading && !session ? (
+          <>
+            <Card style={{ gap: spacing.sm }}>
+              <Text style={[s.muted, rtlText(isRTL)]}>{t('account.signedOutDesc')}</Text>
+              <Button label={t('auth.signIn')} onPress={() => router.push('/(auth)/login')} />
+              <Button label={t('auth.register')} tone="plain" onPress={() => router.push('/(auth)/register')} />
+              <TouchableOpacity onPress={() => router.push('/legal')}>
+                <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
+              </TouchableOpacity>
+            </Card>
+          </>
         ) : null}
 
-        <Card style={{ gap: spacing.sm }}>
-          <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
-          <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
-          <TouchableOpacity onPress={() => router.push('/legal')}>
-            <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
-          </TouchableOpacity>
-          <Button label={t('auth.signOut')} tone="plain" onPress={handleSignOut} />
-        </Card>
+        {session ? (
+          <>
+            {profile ? (
+              <Card style={{ gap: spacing.xs }}>
+                <Text style={[s.name, rtlText(isRTL)]}>{profile.fullName}</Text>
+                <Text style={[s.muted, rtlText(isRTL)]}>{profile.email}</Text>
+                {profile.phoneNumber ? (
+                  <Text style={[s.muted, rtlText(isRTL)]}>{profile.phoneNumber}</Text>
+                ) : null}
+                <View style={s.badgeRow}>
+                  <Badge
+                    label={profile.accountType === 'Merchant' ? t('auth.merchant') : t('auth.individual')}
+                    tone="neutral"
+                  />
+                  {profile.isVerifiedMerchant ? (
+                    <Badge label={t('auth.verifiedMerchant')} tone="success" />
+                  ) : null}
+                </View>
+              </Card>
+            ) : null}
 
-        <Card style={{ gap: spacing.sm, borderColor: colors.danger }}>
-          <Text style={[s.dangerTitle, rtlText(isRTL)]}>{t('account.deleteTitle')}</Text>
-          <Text style={[s.muted, rtlText(isRTL)]}>{t('account.deleteDesc')}</Text>
-          {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+            <Card style={{ gap: spacing.sm }}>
+              <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
+              <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
+              <TouchableOpacity onPress={() => router.push('/legal')}>
+                <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
+              </TouchableOpacity>
+              <Button label={t('auth.signOut')} tone="plain" onPress={handleSignOut} />
+            </Card>
 
-          {!confirmDelete ? (
-            <Button
-              label={t('account.deleteTitle')}
-              tone="danger"
-              onPress={() => setConfirmDelete(true)}
-            />
-          ) : (
-            <View style={{ gap: spacing.xs }}>
-              <Button
-                label={t('account.deleteConfirm')}
-                tone="danger"
-                onPress={handleDelete}
-                loading={busy}
-                disabled={busy}
-              />
-              <Button
-                label={t('common.cancel')}
-                tone="plain"
-                onPress={() => setConfirmDelete(false)}
-                disabled={busy}
-              />
-            </View>
-          )}
-        </Card>
+            <Card style={{ gap: spacing.sm, borderColor: colors.danger }}>
+              <Text style={[s.dangerTitle, rtlText(isRTL)]}>{t('account.deleteTitle')}</Text>
+              <Text style={[s.muted, rtlText(isRTL)]}>{t('account.deleteDesc')}</Text>
+              {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+
+              {!confirmDelete ? (
+                <Button
+                  label={t('account.deleteTitle')}
+                  tone="danger"
+                  onPress={() => setConfirmDelete(true)}
+                />
+              ) : (
+                <View style={{ gap: spacing.xs }}>
+                  <Button
+                    label={t('account.deleteConfirm')}
+                    tone="danger"
+                    onPress={handleDelete}
+                    loading={busy}
+                    disabled={busy}
+                  />
+                  <Button
+                    label={t('common.cancel')}
+                    tone="plain"
+                    onPress={() => setConfirmDelete(false)}
+                    disabled={busy}
+                  />
+                </View>
+              )}
+            </Card>
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   )

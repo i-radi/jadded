@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { clearSession, loadSession, saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
+import { logout } from '@/lib/services/auth.service'
 
 interface AuthContextValue {
   session: AuthSession | null
@@ -36,9 +37,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    const refreshToken = session?.refreshToken
+    if (refreshToken) {
+      await logout(refreshToken).catch(() => {})
+    }
     await clearSession()
     setSession(null)
-  }, [])
+  }, [session?.refreshToken])
 
   const updateUser = useCallback(
     async (user: AuthUser) => {

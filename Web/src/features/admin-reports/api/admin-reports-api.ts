@@ -44,9 +44,9 @@ export const adminReportsApi = {
       ]);
     }
 
-    const qs = serializeTableQueryParams(params);
     return apiClient.get<PaginatedResponse<AdminReportSummary>>(
-      `/admin/reports/paged?${qs}`
+      "/admin/reports/paged",
+      { query: serializeTableQueryParams(params) }
     );
   },
 
