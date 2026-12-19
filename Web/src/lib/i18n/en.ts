@@ -9,6 +9,8 @@ export const en = {
   "nav.signOut": "Sign out",
   "nav.adminPortal": "Admin Portal",
   "nav.account": "My Account",
+  "nav.sell": "Sell",
+  "nav.myListings": "My Listings",
   "nav.switchLang": "العربية",
   "nav.toggleThemeLight": "Switch to light mode",
   "nav.toggleThemeDark": "Switch to dark mode",
@@ -99,6 +101,15 @@ export const en = {
     "Auto-approve cap must be 0 (disabled) or >= minimum allowed price.",
   "val.categorySchemaJsonInvalid":
     "Attribute schema must be valid JSON containing a \"fields\" array.",
+  "val.listingCategoryRequired": "Please select a subcategory.",
+  "val.listingDistrictRequired": "Please select a district.",
+  "val.listingTitleMin": "Title must be at least 5 characters.",
+  "val.listingTitleMax": "Title must be at most 120 characters.",
+  "val.listingDescMin": "Description must be at least 10 characters.",
+  "val.listingDescMax": "Description must be at most 3000 characters.",
+  "val.listingPricePositive": "Price must be greater than 0.",
+  "val.listingDefectMin":
+    "Please describe the defects (at least 10 characters) for Needs Maintenance items.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -193,6 +204,7 @@ export const en = {
   "toast.categoryUpdated": "Category updated successfully.",
   "toast.categoryActivated": "Category activated.",
   "toast.categoryDeactivated": "Category deactivated.",
+  "toast.listingCreated": "Listing submitted successfully!",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -347,6 +359,48 @@ export const en = {
   "listings.errMaxPhotos": "You can upload at most {max} photos.",
   "listings.errInvalidType": "Only JPEG, PNG, and WebP images are supported.",
   "listings.errFileTooLarge": "Each photo must be 5 MB or smaller.",
+  "listings.sellPageTitle": "Create a New Listing",
+  "listings.sellPageSubtitle":
+    "Describe your item honestly with clear photos and condition grade.",
+  "listings.quotaBanner": "Active listings quota: {active} / {max}",
+  "listings.quotaReached":
+    "You have reached your maximum active listings limit. Mark an existing listing as Sold or remove one to post a new item.",
+  "listings.parentCategoryLabel": "Main Category",
+  "listings.subcategoryLabel": "Subcategory",
+  "listings.selectCategoryPlaceholder": "Select category...",
+  "listings.governorateLabel": "Governorate",
+  "listings.districtLabel": "District",
+  "listings.selectDistrictPlaceholder": "Select district...",
+  "listings.titleLabel": "Listing Title",
+  "listings.titlePlaceholder": "e.g. Samsung 450L Digital Refrigerator",
+  "listings.descriptionLabel": "Description",
+  "listings.descriptionPlaceholder":
+    "Mention usage history, accessories, and any important details...",
+  "listings.priceLabel": "Price (EGP)",
+  "listings.negotiableLabel": "Price is negotiable",
+  "listings.hasDeliveryLabel": "Delivery available",
+  "listings.priceFloorHint":
+    "Minimum price for this category: {min} EGP",
+  "listings.maintenanceFloorHint":
+    "Needs Maintenance items should be priced at least 30% below good condition (250 EGP floor for Large Appliances).",
+  "listings.conditionLabel": "Item Condition",
+  "listings.condNewSealed": "New (Sealed)",
+  "listings.condNewSealedDesc": "Brand new, unopened original packaging.",
+  "listings.condLikeNew": "Like New",
+  "listings.condLikeNewDesc": "Lightly used, no visible wear or defects.",
+  "listings.condUsedGood": "Used (Good)",
+  "listings.condUsedGoodDesc": "Normal wear, works cleanly and reliably.",
+  "listings.condNeedsMaintenance": "Needs Maintenance",
+  "listings.condNeedsMaintenanceDesc":
+    "Has known defects or requires repair (must describe below).",
+  "listings.defectLabel": "Defect / Issue Description (required)",
+  "listings.defectPlaceholder":
+    "Clearly describe any scratches, missing parts, or repairs needed (min. 10 chars)...",
+  "listings.attributesTitle": "Item Specifications",
+  "listings.photosLabel": "Listing Photos (3–8 photos)",
+  "listings.submitBtn": "Publish Listing",
+  "listings.submitting": "Publishing...",
+  "listings.completeProfileCta": "Complete Profile Now",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

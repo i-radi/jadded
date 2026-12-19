@@ -11,6 +11,8 @@ export const ar: Record<WebTranslationKey, string> = {
   "nav.signOut": "تسجيل الخروج",
   "nav.adminPortal": "لوحة الإدارة",
   "nav.account": "حسابي",
+  "nav.sell": "أضف إعلان",
+  "nav.myListings": "إعلاناتي",
   "nav.switchLang": "English",
   "nav.toggleThemeLight": "التبديل للوضع النهاري",
   "nav.toggleThemeDark": "التبديل للوضع الليلي",
@@ -101,6 +103,15 @@ export const ar: Record<WebTranslationKey, string> = {
     "الحد الأقصى للموافقة التلقائية يجب أن يكون 0 (معطّل) أو >= الحد الأدنى للسعر.",
   "val.categorySchemaJsonInvalid":
     "مخطط الخصائص يجب أن يكون JSON صحيحاً ويحتوي على مصفوفة \"fields\".",
+  "val.listingCategoryRequired": "يرجى اختيار التصنيف الفرعي.",
+  "val.listingDistrictRequired": "يرجى اختيار المنطقة.",
+  "val.listingTitleMin": "عنوان الإعلان يجب أن يكون 5 أحرف على الأقل.",
+  "val.listingTitleMax": "عنوان الإعلان يجب ألا يتجاوز 120 حرفاً.",
+  "val.listingDescMin": "الوصف يجب أن يكون 10 أحرف على الأقل.",
+  "val.listingDescMax": "الوصف يجب ألا يتجاوز 3000 حرف.",
+  "val.listingPricePositive": "السعر يجب أن يكون أكبر من 0.",
+  "val.listingDefectMin":
+    "يرجى توضيح العيوب (10 أحرف على الأقل) لحالة يحتاج صيانة.",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -190,6 +201,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.categoryUpdated": "تم تحديث التصنيف بنجاح.",
   "toast.categoryActivated": "تم تفعيل التصنيف.",
   "toast.categoryDeactivated": "تم إيقاف التصنيف.",
+  "toast.listingCreated": "تم إرسال الإعلان بنجاح!",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -342,4 +354,45 @@ export const ar: Record<WebTranslationKey, string> = {
   "listings.errMaxPhotos": "الحد الأقصى هو {max} صور.",
   "listings.errInvalidType": "يُسمح فقط برفع صور بصيغة JPEG أو PNG أو WebP.",
   "listings.errFileTooLarge": "حجم كل صورة يجب ألا يتجاوز 5 ميجابايت.",
+  "listings.sellPageTitle": "إضافة إعلان جديد",
+  "listings.sellPageSubtitle":
+    "اوصف المنتج بوضوح مع صور حقيقية وتحديد دقيق للحالة.",
+  "listings.quotaBanner": "حد الإعلانات النشطة: {active} / {max}",
+  "listings.quotaReached":
+    "لقد وصلت إلى الحد الأقصى لعدد الإعلانات النشطة. قم بتحديد إعلان حالي كمباع أو احذف إعلاناً لإضافة إعلان جديد.",
+  "listings.parentCategoryLabel": "التصنيف الرئيسي",
+  "listings.subcategoryLabel": "التصنيف الفرعي",
+  "listings.selectCategoryPlaceholder": "اختر التصنيف...",
+  "listings.governorateLabel": "المحافظة",
+  "listings.districtLabel": "المنطقة",
+  "listings.selectDistrictPlaceholder": "اختر المنطقة...",
+  "listings.titleLabel": "عنوان الإعلان",
+  "listings.titlePlaceholder": "مثال: ثلاجة سامسونج ديجيتال 450 لتر",
+  "listings.descriptionLabel": "الوصف",
+  "listings.descriptionPlaceholder":
+    "اذكر مدة الاستخدام والمشتملات وأي تفاصيل مهمة...",
+  "listings.priceLabel": "السعر (ج.م)",
+  "listings.negotiableLabel": "السعر قابل للتفاوض",
+  "listings.hasDeliveryLabel": "متاح التوصيل",
+  "listings.priceFloorHint": "الحد الأدنى للسعر لهذا التصنيف: {min} ج.م",
+  "listings.maintenanceFloorHint":
+    "إعلانات «يحتاج صيانة» يُنصح بتسعيرها بخصم 30% على الأقل عن الحالة الجيدة (بحد أدنى 250 ج.م للأجهزة الكبيرة).",
+  "listings.conditionLabel": "حالة المنتج",
+  "listings.condNewSealed": "جديد (مغلف)",
+  "listings.condNewSealedDesc": "جديد تماماً بعبوته الأصلية غير مفتوحة.",
+  "listings.condLikeNew": "كالجديد",
+  "listings.condLikeNewDesc": "استخدام خفيف جداً بدون أي عيوب ظاهرة.",
+  "listings.condUsedGood": "مستعمل (حالة جيدة)",
+  "listings.condUsedGoodDesc": "استخدام طبيعي ويعمل بكفاءة تامة.",
+  "listings.condNeedsMaintenance": "يحتاج صيانة",
+  "listings.condNeedsMaintenanceDesc":
+    "به عيوب معروفة أو يحتاج إلى صيانة (يجب وصفها بالأسفل).",
+  "listings.defectLabel": "وصف العيوب / الملاحظات (إلزامي)",
+  "listings.defectPlaceholder":
+    "اذكر بوضوح أي خدوش أو أجزاء ناقصة أو أعطال تحتاج صيانة (10 أحرف على الأقل)...",
+  "listings.attributesTitle": "مواصفات المنتج",
+  "listings.photosLabel": "صور الإعلان (3–8 صور)",
+  "listings.submitBtn": "نشر الإعلان",
+  "listings.submitting": "جارٍ النشر...",
+  "listings.completeProfileCta": "أكمل ملفك الشخصي الآن",
 };

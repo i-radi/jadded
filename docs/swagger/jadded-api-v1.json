@@ -2976,6 +2976,204 @@
         }
       }
     },
+    "/api/listings/quota": {
+      "get": {
+        "tags": [
+          "Listings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSellerQuotaStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSellerQuotaStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfSellerQuotaStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/listings": {
+      "post": {
+        "tags": [
+          "Listings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListingBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListingBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListingBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/listings/media": {
       "post": {
         "tags": [
@@ -4225,6 +4423,31 @@
           }
         }
       },
+      "ApiResponseOfListingDetailDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ListingDetailDto"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiResponseOfListOfCategoryTreeDto": {
         "required": [
           "data"
@@ -4460,6 +4683,31 @@
               },
               {
                 "$ref": "#/components/schemas/ResendEmailOtpResponse"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseOfSellerQuotaStatusDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SellerQuotaStatusDto"
               }
             ]
           },
@@ -4963,6 +5211,70 @@
           }
         }
       },
+      "CreateListingBody": {
+        "required": [
+          "categoryId",
+          "districtId",
+          "title",
+          "description",
+          "priceEgp",
+          "isNegotiable",
+          "condition",
+          "defectDescription",
+          "hasDelivery",
+          "attributesJson",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "districtId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isNegotiable": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "defectDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasDelivery": {
+            "type": "boolean"
+          },
+          "attributesJson": {
+            "type": "string"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingPhotoInput"
+            }
+          }
+        }
+      },
       "CreateProductRequest": {
         "required": [
           "sku",
@@ -5322,6 +5634,257 @@
             "format": "uuid"
           },
           "alreadyJoined": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ListingDetailDto": {
+        "required": [
+          "id",
+          "sellerId",
+          "sellerName",
+          "sellerPhoneNumber",
+          "sellerAccountType",
+          "sellerShowroomName",
+          "sellerIsVerifiedMerchant",
+          "categoryId",
+          "categoryNameAr",
+          "categoryNameEn",
+          "governorateId",
+          "governorateNameAr",
+          "governorateNameEn",
+          "districtId",
+          "districtNameAr",
+          "districtNameEn",
+          "title",
+          "description",
+          "priceEgp",
+          "isNegotiable",
+          "condition",
+          "defectDescription",
+          "hasDelivery",
+          "isFeatured",
+          "attributesJson",
+          "status",
+          "moderationNote",
+          "approvedAt",
+          "expiresAt",
+          "soldAt",
+          "createdAt",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerPhoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sellerAccountType": {
+            "type": "string"
+          },
+          "sellerShowroomName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sellerIsVerifiedMerchant": {
+            "type": "boolean"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryNameAr": {
+            "type": "string"
+          },
+          "categoryNameEn": {
+            "type": "string"
+          },
+          "governorateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "governorateNameAr": {
+            "type": "string"
+          },
+          "governorateNameEn": {
+            "type": "string"
+          },
+          "districtId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "districtNameAr": {
+            "type": "string"
+          },
+          "districtNameEn": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isNegotiable": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "defectDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasDelivery": {
+            "type": "boolean"
+          },
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "attributesJson": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "soldAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingPhotoDto"
+            }
+          }
+        }
+      },
+      "ListingPhotoDto": {
+        "required": [
+          "id",
+          "storageKey",
+          "url",
+          "sortOrder",
+          "isCover",
+          "contentType",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storageKey": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isCover": {
+            "type": "boolean"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ListingPhotoInput": {
+        "required": [
+          "storageKey",
+          "url",
+          "contentType",
+          "sizeBytes",
+          "isCover"
+        ],
+        "type": "object",
+        "properties": {
+          "storageKey": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "isCover": {
             "type": "boolean"
           }
         }
@@ -5860,6 +6423,53 @@
             "type": "boolean"
           },
           "cooldownSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SellerQuotaStatusDto": {
+        "required": [
+          "planCode",
+          "maxActiveListings",
+          "activeListingsCount",
+          "remainingSlots",
+          "listingDurationDays"
+        ],
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "type": "string"
+          },
+          "maxActiveListings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "activeListingsCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remainingSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "listingDurationDays": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

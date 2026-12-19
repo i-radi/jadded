@@ -25,9 +25,14 @@ export default function ItemsFeedScreen() {
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <View style={s.header}>
         <Text style={[s.title, rtlText(isRTL)]}>{t('brand.name')}</Text>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/account')}>
-          <Text style={s.link}>{t('account.title')}</Text>
-        </TouchableOpacity>
+        <View style={s.headerActions}>
+          <TouchableOpacity style={s.sellBtn} onPress={() => router.push('/listings/create')}>
+            <Text style={s.sellBtnTxt}>{t('listings.sellItem')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/account')}>
+            <Text style={s.link}>{t('account.title')}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <GeoSelectorBar />
@@ -71,6 +76,14 @@ const s = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sellBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  sellBtnTxt: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primaryText },
   link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
   error: { color: colors.danger, paddingHorizontal: spacing.lg, fontSize: 13 },
   empty: { textAlign: 'center', color: colors.textMuted, marginTop: 32 },

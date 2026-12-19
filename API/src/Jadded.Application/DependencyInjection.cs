@@ -6,6 +6,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Auth;
+using Jadded.Application.Features.Listings;
 
 namespace Jadded.Application;
 
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IPostCommitActions, PostCommitActions>();
         services.AddScoped<EmailOtpService>();
         services.AddScoped<SocialLoginService>();
+        services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
 
         return services;
     }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Items;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
 using Jadded.Domain.Products;
@@ -30,6 +31,8 @@ public interface IApplicationDBContext
     DbSet<District> Districts { get; }
     DbSet<GeoWaitlistEntry> GeoWaitlist { get; }
     DbSet<Category> Categories { get; }
+    DbSet<Listing> Listings { get; }
+    DbSet<ListingPhoto> ListingPhotos { get; }
     DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

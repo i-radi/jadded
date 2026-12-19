@@ -1,0 +1,91 @@
+namespace Jadded.Application.Features.Listings;
+
+public sealed record ListingPhotoInput(
+    string StorageKey,
+    string Url,
+    string ContentType,
+    long SizeBytes,
+    bool IsCover);
+
+public sealed record CreateListingBody(
+    Guid CategoryId,
+    Guid DistrictId,
+    string Title,
+    string Description,
+    decimal PriceEgp,
+    bool IsNegotiable,
+    string Condition,
+    string? DefectDescription,
+    bool HasDelivery,
+    string AttributesJson,
+    List<ListingPhotoInput> Photos);
+
+public sealed record ListingPhotoDto(
+    Guid Id,
+    string StorageKey,
+    string Url,
+    int SortOrder,
+    bool IsCover,
+    string ContentType,
+    long SizeBytes);
+
+public sealed record SellerListingSummaryDto(
+    Guid Id,
+    string Title,
+    decimal PriceEgp,
+    bool IsNegotiable,
+    string Condition,
+    string Status,
+    string? ModerationNote,
+    Guid CategoryId,
+    string CategoryNameAr,
+    string CategoryNameEn,
+    Guid GovernorateId,
+    Guid DistrictId,
+    string DistrictNameAr,
+    string DistrictNameEn,
+    string? CoverPhotoUrl,
+    DateTime? ApprovedAt,
+    DateTime? ExpiresAt,
+    DateTime CreatedAt);
+
+public sealed record ListingDetailDto(
+    Guid Id,
+    Guid SellerId,
+    string SellerName,
+    string? SellerPhoneNumber,
+    string SellerAccountType,
+    string? SellerShowroomName,
+    bool SellerIsVerifiedMerchant,
+    Guid CategoryId,
+    string CategoryNameAr,
+    string CategoryNameEn,
+    Guid GovernorateId,
+    string GovernorateNameAr,
+    string GovernorateNameEn,
+    Guid DistrictId,
+    string DistrictNameAr,
+    string DistrictNameEn,
+    string Title,
+    string Description,
+    decimal PriceEgp,
+    bool IsNegotiable,
+    string Condition,
+    string? DefectDescription,
+    bool HasDelivery,
+    bool IsFeatured,
+    string AttributesJson,
+    string Status,
+    string? ModerationNote,
+    DateTime? ApprovedAt,
+    DateTime? ExpiresAt,
+    DateTime? SoldAt,
+    DateTime CreatedAt,
+    List<ListingPhotoDto> Photos);
+
+public sealed record SellerQuotaStatusDto(
+    string PlanCode,
+    int MaxActiveListings,
+    int ActiveListingsCount,
+    int RemainingSlots,
+    int ListingDurationDays);

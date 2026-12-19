@@ -9,6 +9,7 @@ using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Notifications;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
 
@@ -76,7 +77,17 @@ public sealed partial class BanUserHandler(
             token.UpdatedAt = now;
         }
 
-        // Sprint 4 hook: hide Approved/PendingReview listings for this user when the listings table is added.
+        var sellerListings = await db.Listings
+            .Where(l => l.SellerId == user.Id && ListingStatuses.QuotaConsuming.Contains(l.Status))
+            .ToListAsync(cancellationToken);
+
+        foreach (var listing in sellerListings)
+        {
+            listing.Status = ListingStatuses.Rejected;
+            listing.ModerationNote = "Account banned";
+            listing.IsFeatured = false;
+            listing.UpdatedAt = now;
+        }
 
         db.AuditLogs.Add(new AuditLogRecord
         {

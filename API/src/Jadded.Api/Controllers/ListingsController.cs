@@ -13,6 +13,36 @@ namespace Jadded.Api.Controllers;
 [Authorize]
 public sealed class ListingsController : AppControllerBase
 {
+    [HttpGet("quota")]
+    [ProducesResponseType<ApiResponse<SellerQuotaStatusDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetQuota(CancellationToken ct) =>
+        NewResult(await Mediator.Send(new GetSellerQuotaRequest(), ct));
+
+    [HttpPost]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Create(CreateListingBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(
+            new CreateListingRequest(
+                body.CategoryId,
+                body.DistrictId,
+                body.Title,
+                body.Description,
+                body.PriceEgp,
+                body.IsNegotiable,
+                body.Condition,
+                body.DefectDescription,
+                body.HasDelivery,
+                body.AttributesJson,
+                body.Photos),
+            ct));
+
     [HttpPost("media")]
     [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [RequestSizeLimit(52_428_800)]
