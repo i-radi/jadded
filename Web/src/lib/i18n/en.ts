@@ -110,6 +110,7 @@ export const en = {
   "val.listingPricePositive": "Price must be greater than 0.",
   "val.listingDefectMin":
     "Please describe the defects (at least 10 characters) for Needs Maintenance items.",
+  "val.moderationNoteMin": "Moderation note must be at least 5 characters.",
 
   "err.generic": "Something went wrong. Please try again.",
   "err.invalidCredentials": "Invalid email or password.",
@@ -181,6 +182,15 @@ export const en = {
     "Only active listings can be marked as sold.",
   "err.listingUnderReviewCannotDelete":
     "Listings currently under review cannot be deleted.",
+  "err.moderationNoteRequired":
+    "A moderation note (at least 5 characters) is required for this action.",
+  "err.listingNotModeratable":
+    "This listing is not in a moderatable status.",
+  "err.cannotReportOwnListing": "You cannot report your own listing.",
+  "err.listingNotReportable": "This listing cannot be reported.",
+  "err.duplicateReport": "You have already reported this listing.",
+  "err.reportNotFound": "Abuse report not found.",
+  "err.noOpenReports": "There are no open reports for this listing.",
 
   "toast.welcomeBack": "Welcome back!",
   "toast.accountCreated": "Account created successfully!",
@@ -209,6 +219,9 @@ export const en = {
   "toast.listingMarkedSold": "Listing marked as sold!",
   "toast.listingResubmitted": "Listing resubmitted for review!",
   "toast.listingDeleted": "Listing deleted.",
+  "toast.moderationApproved": "Listing approved and published.",
+  "toast.moderationRevisionRequested": "Revision requested from seller.",
+  "toast.moderationRejected": "Listing rejected.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -440,6 +453,37 @@ export const en = {
   "listings.soldOn": "Sold:",
   "listings.prevPage": "Previous",
   "listings.nextPage": "Next",
+
+  "adminModeration.pageTitle": "Listing Moderation Queue",
+  "adminModeration.pageSubtitle":
+    "Review pending and revised listings (FIFO) and approve, request edits, or reject.",
+  "adminModeration.backToAdmin": "Back to Admin Portal",
+  "adminModeration.searchPlaceholder": "Search title or seller...",
+  "adminModeration.colListing": "Listing",
+  "adminModeration.colSeller": "Seller",
+  "adminModeration.colPrice": "Price",
+  "adminModeration.colCondition": "Condition",
+  "adminModeration.colLocation": "District",
+  "adminModeration.colStatus": "Status",
+  "adminModeration.colCreatedAt": "Submitted",
+  "adminModeration.colActions": "Actions",
+  "adminModeration.reviewBtn": "Review",
+  "adminModeration.drawerTitle": "Review Listing",
+  "adminModeration.close": "Close",
+  "adminModeration.loadingDetail": "Loading listing details...",
+  "adminModeration.errorDetail": "Failed to load listing details.",
+  "adminModeration.retry": "Retry",
+  "adminModeration.photosTitle": "Photos",
+  "adminModeration.descriptionTitle": "Description",
+  "adminModeration.defectTitle": "Declared Defects",
+  "adminModeration.attributesTitle": "Specifications",
+  "adminModeration.noteLabel": "Moderation Note / Reason",
+  "adminModeration.notePlaceholder":
+    "Optional for Approve; required (min. 5 chars) for Needs Revision or Reject...",
+  "adminModeration.approveBtn": "Approve",
+  "adminModeration.needsRevisionBtn": "Needs Revision",
+  "adminModeration.rejectBtn": "Reject",
+  "adminModeration.processing": "Processing...",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

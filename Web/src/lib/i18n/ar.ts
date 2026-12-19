@@ -112,6 +112,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "val.listingPricePositive": "السعر يجب أن يكون أكبر من 0.",
   "val.listingDefectMin":
     "يرجى توضيح العيوب (10 أحرف على الأقل) لحالة يحتاج صيانة.",
+  "val.moderationNoteMin": "ملاحظة المراجعة يجب أن تكون 5 أحرف على الأقل.",
 
   "err.generic": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
   "err.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -178,6 +179,14 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.listingNotMarkableSold": "يمكن تحديد الإعلانات النشطة فقط كمباعة.",
   "err.listingUnderReviewCannotDelete":
     "لا يمكن حذف الإعلانات قيد المراجعة حالياً.",
+  "err.moderationNoteRequired":
+    "مطلوب إدخال ملاحظة مراجعة (5 أحرف على الأقل) لهذا الإجراء.",
+  "err.listingNotModeratable": "هذا الإعلان ليس في حالة قابلة للمراجعة.",
+  "err.cannotReportOwnListing": "لا يمكنك الإبلاغ عن إعلانك الخاص.",
+  "err.listingNotReportable": "لا يمكن الإبلاغ عن هذا الإعلان.",
+  "err.duplicateReport": "لقد قمت بالإبلاغ عن هذا الإعلان بالفعل.",
+  "err.reportNotFound": "البلاغ غير موجود.",
+  "err.noOpenReports": "لا توجد بلاغات مفتوحة لهذا الإعلان.",
 
   "toast.welcomeBack": "مرحباً بعودتك!",
   "toast.accountCreated": "تم إنشاء حسابك بنجاح!",
@@ -206,6 +215,9 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.listingMarkedSold": "تم تحديد الإعلان كمباع!",
   "toast.listingResubmitted": "تمت إعادة إرسال الإعلان للمراجعة!",
   "toast.listingDeleted": "تم حذف الإعلان.",
+  "toast.moderationApproved": "تمت الموافقة على الإعلان ونشره.",
+  "toast.moderationRevisionRequested": "تم إرسال طلب التعديل للبائع.",
+  "toast.moderationRejected": "تم رفض الإعلان.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -434,4 +446,35 @@ export const ar: Record<WebTranslationKey, string> = {
   "listings.soldOn": "تم البيع في:",
   "listings.prevPage": "السابق",
   "listings.nextPage": "التالي",
+
+  "adminModeration.pageTitle": "طابور مراجعة الإعلانات",
+  "adminModeration.pageSubtitle":
+    "مراجعة الإعلانات الجديدة والمعدّلة حسب الأقدمية واتخاذ قرار القبول أو طلب التعديل أو الرفض.",
+  "adminModeration.backToAdmin": "العودة للوحة الإدارة",
+  "adminModeration.searchPlaceholder": "ابحث بعنوان الإعلان أو البائع...",
+  "adminModeration.colListing": "الإعلان",
+  "adminModeration.colSeller": "البائع",
+  "adminModeration.colPrice": "السعر",
+  "adminModeration.colCondition": "الحالة",
+  "adminModeration.colLocation": "المنطقة",
+  "adminModeration.colStatus": "حالة المراجعة",
+  "adminModeration.colCreatedAt": "تاريخ الإرسال",
+  "adminModeration.colActions": "إجراءات",
+  "adminModeration.reviewBtn": "مراجعة",
+  "adminModeration.drawerTitle": "مراجعة الإعلان",
+  "adminModeration.close": "إغلاق",
+  "adminModeration.loadingDetail": "جارٍ تحميل تفاصيل الإعلان...",
+  "adminModeration.errorDetail": "تعذر تحميل تفاصيل الإعلان.",
+  "adminModeration.retry": "إعادة المحاولة",
+  "adminModeration.photosTitle": "الصور",
+  "adminModeration.descriptionTitle": "الوصف",
+  "adminModeration.defectTitle": "العيوب المذكورة",
+  "adminModeration.attributesTitle": "المواصفات",
+  "adminModeration.noteLabel": "ملاحظة المراجعة / السبب",
+  "adminModeration.notePlaceholder":
+    "اختيارية عند القبول؛ وإلزامية (5 أحرف على الأقل) لطلب التعديل أو الرفض...",
+  "adminModeration.approveBtn": "قبول",
+  "adminModeration.needsRevisionBtn": "طلب تعديل",
+  "adminModeration.rejectBtn": "رفض",
+  "adminModeration.processing": "جارٍ التنفيذ...",
 };

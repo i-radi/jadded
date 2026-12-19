@@ -168,6 +168,13 @@ describe("RFC 7807 ProblemDetails parser", () => {
       "LISTING_NOT_EDITABLE",
       "LISTING_NOT_MARKABLE_SOLD",
       "LISTING_UNDER_REVIEW_CANNOT_DELETE",
+      "MODERATION_NOTE_REQUIRED",
+      "LISTING_NOT_MODERATABLE",
+      "CANNOT_REPORT_OWN_LISTING",
+      "LISTING_NOT_REPORTABLE",
+      "DUPLICATE_REPORT",
+      "REPORT_NOT_FOUND",
+      "NO_OPEN_REPORTS",
     ] as const;
 
     for (const code of codes) {

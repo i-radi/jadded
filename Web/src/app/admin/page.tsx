@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 
 const ADMIN_MODULES = [
   { title: "المستخدمين والتجار والحظر", subtitle: "Users & Merchant Verification", href: "/admin/users" },
-  { title: "طابور مراجعة الإعلانات", subtitle: "Moderation Queue (Sprint 4)", href: null },
+  { title: "طابور مراجعة الإعلانات", subtitle: "Moderation Queue (FIFO)", href: "/admin/moderation" },
   { title: "تأكيد تحويلات إنستاباي وفودافون كاش", subtitle: "Manual Payments (Sprint 6)", href: null },
   { title: "المحافظات والمناطق النشطة", subtitle: "Geo Rollout & Waitlist Demand", href: "/admin/geo" },
   { title: "التصنيفات وحدود الأسعار", subtitle: "Categories & Moderation Rules", href: "/admin/categories" },
