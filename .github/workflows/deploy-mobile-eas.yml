@@ -18,6 +18,15 @@ on:
         options:
           - preview
           - production
+      platform:
+        description: "Target platform (android builds APK with $0, no Apple account required)"
+        required: true
+        default: "android"
+        type: choice
+        options:
+          - android
+          - ios
+          - all
 
 jobs:
   verify:
@@ -88,4 +97,5 @@ jobs:
         working-directory: Mobile
         run: |
           PROFILE="${{ github.event.inputs.profile || 'production' }}"
-          eas build --platform all --profile "${PROFILE}" --non-interactive
+          PLATFORM="${{ github.event.inputs.platform || 'all' }}"
+          eas build --platform "${PLATFORM}" --profile "${PROFILE}" --non-interactive

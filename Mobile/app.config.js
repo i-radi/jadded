@@ -2,6 +2,7 @@ module.exports = {
   expo: {
     name: 'Jadded',
     slug: 'jadded',
+    owner: 'radialprofs-team',
     version: '1.0.0',
     orientation: 'portrait',
     scheme: 'jadded',
@@ -31,6 +32,11 @@ module.exports = {
     ],
     experiments: {
       typedRoutes: true,
+    },
+    extra: {
+      eas: {
+        projectId: 'ae91ef48-4445-42e0-b904-cf0bd562313d',
+      },
     },
   },
 }
