@@ -275,6 +275,12 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 | `LISTING_NOT_EDITABLE` | `409` | Listing status does not allow editing (`Sold`, `Expired`, `Rejected`, `SuspendedByReports`, `Draft`) |
 | `LISTING_NOT_MARKABLE_SOLD` | `409` | Seller attempts to mark a non-`Approved` listing as `Sold` |
 | `LISTING_UNDER_REVIEW_CANNOT_DELETE` | `409` | Seller attempts to delete a `SuspendedByReports` listing |
+| `MODERATION_NOTE_REQUIRED` | `422` | Admin requests revision, rejects, or upholds reports without a note/reason (min 5 chars) |
+| `LISTING_NOT_MODERATABLE` | `409` | Admin attempts to moderate a listing not in a moderatable status |
+| `CANNOT_REPORT_OWN_LISTING` | `403` | Seller attempts to report their own listing |
+| `LISTING_NOT_REPORTABLE` | `409` | Buyer attempts to report a listing that is not `Approved` |
+| `REPORT_NOT_FOUND` | `404` | Requested report ID does not exist |
+| `NO_OPEN_REPORTS` | `409` | Admin attempts to uphold or dismiss reports when no `Open` reports exist for the listing |
 
 ---
 
