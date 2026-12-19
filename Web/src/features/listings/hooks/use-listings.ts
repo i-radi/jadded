@@ -14,6 +14,7 @@ import { listingsApi } from "@/features/listings/api/listings-api";
 import { listingsKeys } from "@/features/listings/api/query-keys";
 import type {
   CreateListingPayload,
+  CreateListingReportPayload,
   ListingStatus,
 } from "@/features/listings/types";
 
@@ -148,6 +149,27 @@ export function useDeleteListing() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: listingsKeys.all });
       toast.success(t("toast.listingDeleted"));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+  });
+}
+
+export function useReportListing() {
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({
+      listingId,
+      payload,
+    }: {
+      listingId: string;
+      payload: CreateListingReportPayload;
+    }) => listingsApi.reportListing(listingId, payload),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      toast.success(t("toast.reportSubmitted"));
     },
     onError: (error) => {
       toast.error(getUserFriendlyErrorMessage(error, lang));

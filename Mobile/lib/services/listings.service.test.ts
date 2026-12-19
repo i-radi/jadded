@@ -7,6 +7,7 @@ import {
   getSellerQuota,
   listMyListings,
   markListingSold,
+  reportListing,
   resolveListingMediaUrl,
   resubmitListing,
   updateListing,
@@ -177,5 +178,22 @@ describe('listings.service', () => {
     await deleteListing('l-1')
     expect((mockFetch.mock.calls[5][0] as string)).toContain('/api/listings/l-1')
     expect(mockFetch.mock.calls[5][1].method).toBe('DELETE')
+  })
+
+  it('reportListing posts to /api/listings/{id}/reports and returns report summary', async () => {
+    const reportRes = { id: 'rep-1', listingId: 'l-1', status: 'Open', autoHidden: false, openReportsCount: 1 }
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data: reportRes }),
+    } as unknown as Response)
+
+    const res = await reportListing('l-1', { reason: 'FakePrice', details: 'Misleading price' })
+    expect(res).toEqual(reportRes)
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/listings/l-1/reports'),
+      expect.objectContaining({ method: 'POST' })
+    )
   })
 })

@@ -33,6 +33,7 @@ public interface IApplicationDBContext
     DbSet<Category> Categories { get; }
     DbSet<Listing> Listings { get; }
     DbSet<ListingPhoto> ListingPhotos { get; }
+    DbSet<ListingReport> ListingReports { get; }
     DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

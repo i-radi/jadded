@@ -218,6 +218,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "toast.moderationApproved": "تمت الموافقة على الإعلان ونشره.",
   "toast.moderationRevisionRequested": "تم إرسال طلب التعديل للبائع.",
   "toast.moderationRejected": "تم رفض الإعلان.",
+  "toast.reportSubmitted": "تم إرسال البلاغ. شكراً لمساهمتك في الحفاظ على أمان جَدِّد.",
 
   "account.pageTitle": "إعدادات الحساب",
   "account.pageSubtitle": "عرض بيانات ملفك الشخصي وإدارة حذف الحساب.",
@@ -446,6 +447,21 @@ export const ar: Record<WebTranslationKey, string> = {
   "listings.soldOn": "تم البيع في:",
   "listings.prevPage": "السابق",
   "listings.nextPage": "التالي",
+  "listings.report.title": "الإبلاغ عن الإعلان",
+  "listings.report.subtitle":
+    "اختر سبب مخالفة هذا الإعلان لقواعد منصة جَدِّد.",
+  "listings.report.reasonLabel": "سبب البلاغ",
+  "listings.report.reasonFakePrice": "سعر وهمي أو مضلل",
+  "listings.report.reasonMisleadingCondition": "وصف حالة المنتج غير صحيح",
+  "listings.report.reasonDisguisedMerchant": "تاجر متنكر في حساب فرد",
+  "listings.report.reasonAlreadySold": "المنتج مباع بالفعل",
+  "listings.report.reasonScam": "اشتباه في احتيال أو نصب",
+  "listings.report.reasonInappropriate": "محتوى غير لائق أو مخالف",
+  "listings.report.detailsLabel": "تفاصيل إضافية (اختياري)",
+  "listings.report.detailsPlaceholder":
+    "أضف أي تفاصيل تساعد فريق المراجعة (بحد أقصى 500 حرف)...",
+  "listings.report.submitBtn": "إرسال البلاغ",
+  "listings.report.submitting": "جارٍ الإرسال...",
 
   "adminModeration.pageTitle": "طابور مراجعة الإعلانات",
   "adminModeration.pageSubtitle":

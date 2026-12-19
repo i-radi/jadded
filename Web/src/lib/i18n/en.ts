@@ -222,6 +222,7 @@ export const en = {
   "toast.moderationApproved": "Listing approved and published.",
   "toast.moderationRevisionRequested": "Revision requested from seller.",
   "toast.moderationRejected": "Listing rejected.",
+  "toast.reportSubmitted": "Report submitted. Thank you for keeping Jadded safe.",
 
   "account.pageTitle": "Account Settings",
   "account.pageSubtitle": "View your profile details and manage account deletion.",
@@ -453,6 +454,21 @@ export const en = {
   "listings.soldOn": "Sold:",
   "listings.prevPage": "Previous",
   "listings.nextPage": "Next",
+  "listings.report.title": "Report Listing",
+  "listings.report.subtitle":
+    "Select why this listing violates Jadded marketplace guidelines.",
+  "listings.report.reasonLabel": "Reason",
+  "listings.report.reasonFakePrice": "Fake or misleading price",
+  "listings.report.reasonMisleadingCondition": "Misleading item condition",
+  "listings.report.reasonDisguisedMerchant": "Undisclosed merchant / showroom",
+  "listings.report.reasonAlreadySold": "Item is already sold",
+  "listings.report.reasonScam": "Suspected scam or fraud",
+  "listings.report.reasonInappropriate": "Inappropriate or prohibited content",
+  "listings.report.detailsLabel": "Additional details (optional)",
+  "listings.report.detailsPlaceholder":
+    "Share any helpful context (max 500 characters)...",
+  "listings.report.submitBtn": "Submit Report",
+  "listings.report.submitting": "Submitting...",
 
   "adminModeration.pageTitle": "Listing Moderation Queue",
   "adminModeration.pageSubtitle":
