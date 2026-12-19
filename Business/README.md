@@ -3,10 +3,11 @@
 Single source of truth for **Jadded (جَدِّد)** Business Requirements Documents (BRDs), Epics, User Stories, Acceptance Criteria, and Jira CSV exports.
 
 ## Folder Structure
-- `docs/` — Approved and reference BRDs & Backlogs:
+- `docs/` — Approved and reference BRDs, Backlogs & Go-To-Market Plans:
   - `02-jadded-marketplace-brd.md` — **Approved `BRD-002`** for the Jadded Egyptian Home Goods Marketplace (`MVP v1.0`).
-  - `02-jadded-epics-and-stories.md` — 8 Epics (`EPIC-00`–`EPIC-07`), 30 Stories (`STORY-001`–`STORY-030`), 129 Story Points, 6 Sprints.
-  - `02-jadded-jira-import.csv` — Validated Jira CSV import for all 8 Epics & 30 Stories.
+  - `02-jadded-epics-and-stories.md` — 8 Epics (`EPIC-00`–`EPIC-07`), 34 Stories (`STORY-001`–`STORY-034`), 149 Story Points, 7 Sprints.
+  - `02-jadded-jira-import.csv` — Validated Jira CSV import for all 8 Epics & 34 Stories.
+  - `03-jadded-borg-el-arab-marketing-plan.md` — 100% Online Launch & Marketing Playbook for New Borg El Arab (`5,000 EGP` max Meta Ads budget, zero infra/domain/freelancer cost).
   - `01-ecommerce-catalog-brd.md` — Reference BRD for the starter Auth + Catalog + DataTable module.
 - `templates/` — Reusable templates (`BRD-template.md`, `epic-and-stories-template.md`, `jira-import-template.csv`).
 
