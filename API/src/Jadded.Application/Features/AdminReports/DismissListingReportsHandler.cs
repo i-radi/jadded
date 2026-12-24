@@ -4,6 +4,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Listings;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
@@ -17,6 +18,7 @@ public sealed record DismissListingReportsRequest(
 public sealed class DismissListingReportsHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IListingNotificationDispatcher notifier,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<DismissListingReportsRequest, Response<ResolveReportsResponse>>
 {
@@ -87,6 +89,11 @@ public sealed class DismissListingReportsHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
+
+        if (previousStatus == ListingStatuses.SuspendedByReports && listing.Status == ListingStatuses.Approved)
+        {
+            await notifier.NotifyListingRestoredAsync(listing.SellerId, listing.Id, listing.Title, cancellationToken);
+        }
 
         return Success(new ResolveReportsResponse(
             listing.Id,

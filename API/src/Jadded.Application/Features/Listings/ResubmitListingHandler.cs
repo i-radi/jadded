@@ -87,6 +87,7 @@ public sealed class ResubmitListingHandler(
 
         var previousStatus = listing.Status;
         listing.Status = ListingStatuses.PendingReview;
+        listing.ReviewEnteredAt = now;
         listing.ModerationNote = null;
         listing.RejectionSource = null;
         listing.ApprovedAt = null;

@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
@@ -28,6 +29,7 @@ public sealed class VerifyMerchantRequestValidator : AbstractValidator<VerifyMer
 public sealed class VerifyMerchantHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IEffectivePlanResolver effectivePlans,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<VerifyMerchantRequest, Response<AdminUserSummaryDto>>
 {
@@ -68,6 +70,6 @@ public sealed class VerifyMerchantHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
-        return Success(AdminUserMapper.ToSummary(user));
+        return Success(await AdminUserMapper.ToSummaryAsync(db, effectivePlans, user, now, cancellationToken));
     }
 }

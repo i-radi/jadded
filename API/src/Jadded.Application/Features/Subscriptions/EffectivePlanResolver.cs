@@ -46,7 +46,7 @@ public interface IEffectivePlanResolver
 /// Entitlement is always computed from the subscription's time window
 /// (<c>Active</c> and <c>StartsAt &lt;= now &lt; EndsAt</c>), never from a background job having run.
 /// The free base (limit by account type, free duration) applies to everyone: alone while paid plans are
-/// disabled, and as a floor under any plan while they are enabled.
+/// disabled, and as a floor under any plan while they are enabled. An unexpired Admin override replaces the limit.
 /// </summary>
 public sealed class EffectivePlanResolver(
     IApplicationDBContext db,
@@ -56,12 +56,17 @@ public sealed class EffectivePlanResolver(
     public async Task<EffectivePlan> ResolveAsync(Guid userId, CancellationToken ct)
     {
         var free = await LaunchSettings.ReadAsync(settings, ct);
-        var accountType = await db.Users
+        var user = await db.Users
             .AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => u.AccountType)
+            .Select(u => new { u.AccountType, u.ListingLimitOverride, u.ListingLimitOverrideUntil })
             .FirstOrDefaultAsync(ct);
-        var freeLimit = string.Equals(accountType, UserAccountTypes.Merchant, StringComparison.Ordinal)
+
+        // An Admin override wins over account type, plans and promo, and may be lower than any of them.
+        var overrideLimit = user?.ListingLimitOverrideUntil > timeProvider.GetUtcNow().UtcDateTime
+            ? user.ListingLimitOverride
+            : null;
+        var freeLimit = string.Equals(user?.AccountType, UserAccountTypes.Merchant, StringComparison.Ordinal)
             ? free.FreeLimitMerchant
             : free.FreeLimitIndividual;
 
@@ -71,7 +76,7 @@ public sealed class EffectivePlanResolver(
                 EffectivePlan.FreeLaunchCode,
                 "مجاني",
                 "Free",
-                freeLimit,
+                overrideLimit ?? freeLimit,
                 free.FreeDurationDays,
                 0,
                 0,
@@ -84,7 +89,7 @@ public sealed class EffectivePlanResolver(
         var plan = await ResolvePlanAsync(userId, ct);
         return plan with
         {
-            MaxActiveListings = plan.MaxActiveListings is { } max ? Math.Max(max, freeLimit) : null,
+            MaxActiveListings = overrideLimit ?? (plan.MaxActiveListings is { } max ? Math.Max(max, freeLimit) : null),
             ListingDurationDays = Math.Max(plan.ListingDurationDays, free.FreeDurationDays),
         };
     }

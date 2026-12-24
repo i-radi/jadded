@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
+import type { WebTranslationKey } from "@/lib/i18n";
 import type { DataTableQueryParams } from "@/lib/table/table-contract";
 import { useI18n } from "@/hooks/use-i18n";
 import { adminUsersApi } from "@/features/admin-users/api/admin-users-api";
@@ -15,6 +16,7 @@ import { adminUsersKeys } from "@/features/admin-users/api/query-keys";
 import type {
   BanUserBody,
   ReclassifyMerchantPayload,
+  SetListingLimitBody,
   UnbanUserBody,
   UpdateUserRoleBody,
   VerifyMerchantPayload,
@@ -110,4 +112,46 @@ export function useUpdateUserRole() {
       toast.error(getUserFriendlyErrorMessage(error, lang));
     },
   });
+}
+
+// The dialogs show the error themselves; the list is refreshed either way,
+// because a refusal means the row on screen is out of date.
+function useAccountLimitMutation<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<unknown>,
+  successKey: WebTranslationKey
+) {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn,
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => toast.success(t(successKey)),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminUsersKeys.all }),
+  });
+}
+
+export function useSetListingLimit() {
+  return useAccountLimitMutation(
+    ({ id, body }: { id: string; body: SetListingLimitBody }) =>
+      adminUsersApi.setListingLimit(id, body),
+    "adminUsers.limitSaved"
+  );
+}
+
+export function useClearListingLimit() {
+  return useAccountLimitMutation(
+    ({ id, reason }: { id: string; reason?: string }) =>
+      adminUsersApi.clearListingLimit(id, reason),
+    "adminUsers.limitRemoved"
+  );
+}
+
+export function useReclassifyIndividual() {
+  return useAccountLimitMutation(
+    ({ id, reason }: { id: string; reason: string }) =>
+      adminUsersApi.reclassifyIndividual(id, reason),
+    "adminUsers.individualDone"
+  );
 }

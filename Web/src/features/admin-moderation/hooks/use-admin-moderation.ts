@@ -12,7 +12,10 @@ import type { DataTableQueryParams } from "@/lib/table/table-contract";
 import { useI18n } from "@/hooks/use-i18n";
 import { adminModerationApi } from "@/features/admin-moderation/api/admin-moderation-api";
 import { adminModerationKeys } from "@/features/admin-moderation/api/query-keys";
-import type { ModerationActionBody } from "@/features/admin-moderation/types";
+import type {
+  AdminListingStatus,
+  ModerationActionBody,
+} from "@/features/admin-moderation/types";
 
 export function useModerationQueuePaged(params: DataTableQueryParams) {
   return useQuery({
@@ -81,5 +84,32 @@ export function useRejectListing() {
     onError: (error) => {
       toast.error(getUserFriendlyErrorMessage(error, lang));
     },
+  });
+}
+
+export function useAdminListingsPaged(
+  params: DataTableQueryParams,
+  status: AdminListingStatus | null
+) {
+  return useQuery({
+    queryKey: adminModerationKeys.listingsPaged(params, status),
+    queryFn: () => adminModerationApi.listListingsPaged(params, status),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useTakedownListing() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      adminModerationApi.takedownListing(id, reason),
+    // The dialog shows the error itself.
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => toast.success(t("takedown.done")),
+    // Also after a refusal: the listing has changed under the admin.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all }),
   });
 }

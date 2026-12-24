@@ -140,11 +140,16 @@ export default function RegisterScreen() {
             </View>
 
             {accountType === 'Merchant' ? (
-              <Input
-                label={t('auth.showroomName')}
-                value={showroomName}
-                onChangeText={setShowroomName}
-              />
+              <>
+                <Text style={[s.note, rtlText(isRTL)]} testID="merchant-signup-note">
+                  {t('auth.merchantSignupNote')}
+                </Text>
+                <Input
+                  label={t('auth.showroomName')}
+                  value={showroomName}
+                  onChangeText={setShowroomName}
+                />
+              </>
             ) : null}
 
             <Input
@@ -199,6 +204,7 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 12, color: colors.text, textAlign: 'center' },
   chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
   error: { color: colors.danger, fontSize: 13 },
+  note: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
   linkWrap: { paddingTop: spacing.xs, alignItems: 'center' },
   linkTxt: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 13 },
 })

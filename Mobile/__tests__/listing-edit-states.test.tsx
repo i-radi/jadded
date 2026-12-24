@@ -82,6 +82,17 @@ describe('listing form states', () => {
     expect(screen.queryByDisplayValue('Fridge')).toBeNull()
   })
 
+  it('shows a listing suspended by reports read-only with its explanation and no save', async () => {
+    const screen = await open({ status: 'SuspendedByReports', canResubmit: false })
+    await waitFor(() => expect(screen.getByText(en['listings.reason.suspended'])).toBeTruthy(), { timeout: 10_000 })
+
+    expect(screen.getByTestId('listing-read-only')).toBeTruthy()
+    expect(screen.queryByTestId('submit-listing-button')).toBeNull()
+    expect(screen.queryByTestId('resubmit-listing-button')).toBeNull()
+    expect(screen.queryByText(en['listings.create.saveChanges'])).toBeNull()
+    expect(screen.queryByDisplayValue('Fridge')).toBeNull()
+  })
+
   it('shows the reviewer note on a listing that needs revision', async () => {
     const screen = await open({ status: 'NeedsRevision', canResubmit: true, moderationNote: 'Add a clearer photo' })
 

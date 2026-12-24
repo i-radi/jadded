@@ -383,8 +383,12 @@ export default function CreateListingScreen() {
     )
   }
 
-  // A final rejection cannot be saved or resubmitted, so there is nothing to edit.
-  if (editingListing?.status === 'Rejected' && !editingListing.canResubmit) {
+  // A final rejection or a suspension by reports cannot be saved, so there is nothing to edit.
+  if (
+    editingListing &&
+    (editingListing.status === 'SuspendedByReports' ||
+      (editingListing.status === 'Rejected' && !editingListing.canResubmit))
+  ) {
     return (
       <AuthGuard>
         <SafeAreaView style={s.safe} edges={['top', 'bottom']}>

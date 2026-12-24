@@ -7,6 +7,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Application.Notifications;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
@@ -36,6 +37,7 @@ public sealed partial class BanUserHandler(
     ICurrentUser currentUser,
     IAccessTokenStateCheck accessTokenStateCheck,
     IEmailSender emailSender,
+    IEffectivePlanResolver effectivePlans,
     TimeProvider timeProvider,
     ILogger<BanUserHandler> logger)
     : ResponseHandler, IRequestHandler<BanUserRequest, Response<AdminUserSummaryDto>>
@@ -66,6 +68,8 @@ public sealed partial class BanUserHandler(
         user.BannedAt = now;
         user.UpdatedAt = now;
 
+        ListingLimitOverrides.Clear(db, user, currentUser.Id, trimmedReason, now);
+
         var activeTokens = await db.RefreshTokens
             .Where(t => t.UserId == user.Id && t.RevokedAt == null)
             .ToListAsync(cancellationToken);
@@ -82,6 +86,8 @@ public sealed partial class BanUserHandler(
 
         foreach (var listing in sellerListings)
         {
+            listing.StatusBeforeBan = listing.Status;
+            listing.NoteBeforeBan = listing.ModerationNote;
             listing.Status = ListingStatuses.Rejected;
             listing.RejectionSource = ListingRejectionSources.Ban;
             listing.ModerationNote = "Account banned";
@@ -113,7 +119,7 @@ public sealed partial class BanUserHandler(
 
         await TrySendBanEmailAsync(user, trimmedReason, cancellationToken);
 
-        return Success(AdminUserMapper.ToSummary(user));
+        return Success(await AdminUserMapper.ToSummaryAsync(db, effectivePlans, user, now, cancellationToken));
     }
 
     private async Task TrySendBanEmailAsync(User user, string reason, CancellationToken cancellationToken)

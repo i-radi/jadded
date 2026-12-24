@@ -65,7 +65,8 @@ public sealed class ListModerationQueuePagedHandler(
 
         if (string.IsNullOrWhiteSpace(request.SortBy) && !paidPlansEnabled)
         {
-            query = query.OrderBy(l => l.CreatedAt);
+            // Oldest waiting first: a resubmitted listing joins the back of the queue.
+            query = query.OrderBy(l => l.ReviewEnteredAt ?? l.CreatedAt);
         }
         else if (string.IsNullOrWhiteSpace(request.SortBy))
         {
@@ -79,7 +80,7 @@ public sealed class ListModerationQueuePagedHandler(
                                 && s.EndsAt > now)
                     .Join(db.SubscriptionPlans, s => s.PlanId, p => p.Id, (s, p) => (int?)p.PriorityWeight)
                     .Max() ?? 0)
-                .ThenBy(l => l.CreatedAt);
+                .ThenBy(l => l.ReviewEnteredAt ?? l.CreatedAt);
         }
 
         return query;
@@ -121,5 +122,6 @@ public sealed class ListModerationQueuePagedHandler(
                     .ThenBy(p => p.SortOrder)
                     .Select(p => p.Url)
                     .FirstOrDefault(),
-                l.CreatedAt));
+                l.CreatedAt,
+                l.ReviewEnteredAt));
 }

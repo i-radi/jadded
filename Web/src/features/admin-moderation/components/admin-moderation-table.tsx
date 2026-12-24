@@ -11,7 +11,7 @@ import { useI18n } from "@/hooks/use-i18n";
 export function AdminModerationTable() {
   const { queryState, setQueryState } = useUrlDataTableState({
     pageSize: 20,
-    sortBy: "createdAt",
+    sortBy: "reviewEnteredAt",
     sortDir: "asc",
   });
   const { data, isLoading, isFetching, isError, refetch } =

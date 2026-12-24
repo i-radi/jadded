@@ -196,6 +196,7 @@ public sealed class CreateListingTests
             new TestCurrentUser(adminId, "admin@jadded.eg"),
             new NoOpAccessTokenStateCheck(),
             new NoOpEmailSender(),
+            Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db),
             clock,
             NullLogger<BanUserHandler>.Instance);
         var banRes = await banHandler.Handle(new BanUserRequest(seller.Id, "Fraudulent listing"), CancellationToken.None);
@@ -353,6 +354,9 @@ public sealed class CreateListingTests
 
     private sealed class NoOpListingNotificationDispatcher : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;

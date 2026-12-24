@@ -183,6 +183,7 @@ public sealed class UpdateListingHandler(
                 if (!decision.AutoApproved)
                 {
                     listing.Status = ListingStatuses.PendingReview;
+                    listing.ReviewEnteredAt = now;
                     listing.ApprovedAt = null;
                     listing.ExpiresAt = null;
                     listing.ModerationNote = null;

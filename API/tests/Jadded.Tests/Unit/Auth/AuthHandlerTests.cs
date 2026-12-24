@@ -155,14 +155,14 @@ public sealed class AuthHandlerTests
 
         // Admin reclassifies Individual -> Merchant and verifies badge
         var adminCtx = new TestCurrentUser(Guid.NewGuid(), "admin@jadded.eg");
-        var reclassify = new ReclassifyMerchantHandler(db, adminCtx, clock);
+        var reclassify = new ReclassifyMerchantHandler(db, adminCtx, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
         var reclassResult = await reclassify.Handle(new ReclassifyMerchantRequest(userId, "Maadi Appliances", "Frequent commercial postings"), CancellationToken.None);
         Assert.True(reclassResult.Succeeded);
         Assert.Equal(UserAccountTypes.Merchant, reclassResult.Data!.AccountType);
         Assert.Equal("Maadi Appliances", reclassResult.Data.ShowroomName);
         Assert.False(reclassResult.Data.IsVerifiedMerchant);
 
-        var verify = new VerifyMerchantHandler(db, adminCtx, clock);
+        var verify = new VerifyMerchantHandler(db, adminCtx, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
         var verifyResult = await verify.Handle(new VerifyMerchantRequest(userId, true, "Verified showroom"), CancellationToken.None);
         Assert.True(verifyResult.Succeeded);
         Assert.True(verifyResult.Data!.IsVerifiedMerchant);

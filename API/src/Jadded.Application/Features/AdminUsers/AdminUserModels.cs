@@ -1,4 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
+using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.AdminUsers;
@@ -20,7 +24,15 @@ public sealed record AdminUserSummaryDto(
     string? BanReason,
     DateTime? BannedAt,
     DateTime CreatedAt,
-    string? AvatarUrl);
+    string? AvatarUrl,
+
+    // Set only while the override is running; both are null once it has expired.
+    int? ListingLimitOverride,
+    DateTime? ListingLimitOverrideUntil,
+
+    // Null means unlimited.
+    int? EffectiveListingLimit,
+    int UsedListingSlots);
 
 public sealed record VerifyMerchantBody(bool Verified, string? Note);
 
@@ -30,10 +42,37 @@ public sealed record BanUserBody(string Reason);
 
 public sealed record UnbanUserBody(string? Note = null);
 
+public sealed record SetListingLimitBody(int Limit, DateTimeOffset Until, string Reason);
+
+public sealed record ClearListingLimitBody(string? Reason = null);
+
+public sealed record ReclassifyIndividualBody(string Reason);
+
 public sealed record UpdateUserRoleBody(string Role, string? Reason = null);
 
 internal static class AdminUserMapper
 {
+    public static async Task<AdminUserSummaryDto> ToSummaryAsync(
+        IApplicationDBContext db,
+        IEffectivePlanResolver plans,
+        User user,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var plan = await plans.ResolveAsync(user.Id, ct);
+        var used = await db.Listings.AsNoTracking().CountAsync(ListingLifecycle.OccupiesSlot(user.Id, now), ct);
+        var overridden = user.ListingLimitOverrideUntil > now;
+
+        return ToSummary(user) with
+        {
+            ListingLimitOverride = overridden ? user.ListingLimitOverride : null,
+            ListingLimitOverrideUntil = overridden ? user.ListingLimitOverrideUntil : null,
+            EffectiveListingLimit = plan.MaxActiveListings,
+            UsedListingSlots = used,
+        };
+    }
+
+    /// <summary>The account fields only; <see cref="ToSummaryAsync"/> adds the listing limit.</summary>
     public static AdminUserSummaryDto ToSummary(User user) =>
         new(
             user.Id,
@@ -52,7 +91,11 @@ internal static class AdminUserMapper
             user.BanReason,
             user.BannedAt,
             user.CreatedAt,
-            user.AvatarUrl);
+            user.AvatarUrl,
+            null,
+            null,
+            null,
+            0);
 }
 
 internal static class AdminUserDataTableMap

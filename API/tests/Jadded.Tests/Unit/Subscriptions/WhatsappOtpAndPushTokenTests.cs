@@ -294,6 +294,7 @@ public sealed class WhatsappOtpAndPushTokenTests
                 new DiscoveryTestUser(admin.Id),
                 new NoOpTokenState(),
                 new RecordingEmailSender(),
+                Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db),
                 world.Clock,
                 NullLogger<BanUserHandler>.Instance)
             .Handle(new BanUserRequest(world.Merchant.Id, "Repeated fraud reports"), CancellationToken.None);

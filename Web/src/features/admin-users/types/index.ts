@@ -17,6 +17,16 @@ export interface AdminUser {
   banReason?: string | null;
   bannedAt?: string | null;
   createdAt: string;
+  /** Both null once the override has expired. */
+  listingLimitOverride?: number | null;
+  listingLimitOverrideUntil?: string | null;
+  /** null = unlimited. */
+  effectiveListingLimit?: number | null;
+  usedListingSlots?: number;
+  signupUtmSource?: string | null;
+  signupUtmMedium?: string | null;
+  signupUtmCampaign?: string | null;
+  signupUtmContent?: string | null;
 }
 
 export interface BanUserBody {
@@ -41,5 +51,12 @@ export interface VerifyMerchantPayload {
 export interface ReclassifyMerchantPayload {
   userId: string;
   showroomName?: string;
+  reason: string;
+}
+
+export interface SetListingLimitBody {
+  limit: number;
+  /** ISO date-time, in the future and at most 365 days ahead. */
+  until: string;
   reason: string;
 }

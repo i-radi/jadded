@@ -29,6 +29,15 @@ const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
   PAID_PLANS_DISABLED: "err.paidPlansDisabled",
 };
 
+/** Admin listing-limit, reclassification and takedown codes (STORY-052). */
+const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
+  TARGET_USER_BANNED: "err.targetUserBanned",
+  ACCOUNT_ALREADY_INDIVIDUAL: "err.accountAlreadyIndividual",
+  CONCURRENCY_CONFLICT: "err.concurrencyConflict",
+  LISTING_NOT_TAKEDOWNABLE: "err.listingNotTakedownable",
+};
+
 function resolveLang(explicitLang?: WebLang): WebLang {
   if (explicitLang) return explicitLang;
   if (typeof document !== "undefined") {
@@ -238,7 +247,8 @@ export function getUserFriendlyErrorMessage(
       return t("err.noOpenReports");
     }
     const sprint7Key = error.apiCode
-      ? SPRINT7_ERROR_KEYS[error.apiCode]
+      ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
+        STORY052_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);

@@ -85,17 +85,22 @@ public sealed partial class SubscriptionNotificationDispatcher(
         Func<bool, Content> build,
         CancellationToken cancellationToken)
     {
+        // Same recipient rule as listing notifications: nothing for banned, inactive or deleted users.
+        var email = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId && u.IsActive && !u.IsBanned && !u.IsDeleted)
+            .Select(u => u.Email)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (email is null)
+        {
+            return;
+        }
+
         var isArabic = await db.PreferredLanguageOfAsync(userId, cancellationToken) == UserLanguages.Arabic;
         var content = build(isArabic);
 
         try
         {
-            var email = await db.Users
-                .AsNoTracking()
-                .Where(u => u.Id == userId)
-                .Select(u => u.Email)
-                .FirstOrDefaultAsync(cancellationToken);
-
             if (!string.IsNullOrWhiteSpace(email))
             {
                 var encoded = WebUtility.HtmlEncode(content.Body);

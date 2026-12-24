@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
@@ -31,6 +32,7 @@ public sealed class ReclassifyMerchantRequestValidator : AbstractValidator<Recla
 public sealed class ReclassifyMerchantHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IEffectivePlanResolver effectivePlans,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ReclassifyMerchantRequest, Response<AdminUserSummaryDto>>
 {
@@ -70,6 +72,6 @@ public sealed class ReclassifyMerchantHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
-        return Success(AdminUserMapper.ToSummary(user));
+        return Success(await AdminUserMapper.ToSummaryAsync(db, effectivePlans, user, now, cancellationToken));
     }
 }

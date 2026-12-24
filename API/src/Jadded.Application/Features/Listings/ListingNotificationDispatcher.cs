@@ -20,6 +20,8 @@ public static class ListingPushData
     public const string Suspended = "suspended";
     public const string Expiring = "expiring";
     public const string Expired = "expired";
+    public const string Takedown = "takedown";
+    public const string Restored = "restored";
 }
 
 public interface IListingNotificationDispatcher
@@ -30,6 +32,11 @@ public interface IListingNotificationDispatcher
     Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken);
     Task NotifyListingRejectedAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken);
     Task NotifyListingSuspendedByReportsAsync(Guid sellerId, Guid listingId, string title, int openReportsCount, CancellationToken cancellationToken);
+    Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken);
+    Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken);
+
+    /// <summary>One message per account after an unban. <paramref name="expiredCount"/> listings need a renewal.</summary>
+    Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -102,6 +109,53 @@ public sealed partial class ListingNotificationDispatcher(
             cancellationToken);
     }
 
+    public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) =>
+        ScheduleAsync(
+            sellerId,
+            listingId,
+            title,
+            ListingPushData.Takedown,
+            isArabic => isArabic
+                ? new Content("إعلانك اتشال من جَدِّد", [$"إدارة جَدِّد شالت إعلانك \"{title}\".", $"السبب: {reason}", "القرار ده نهائي."])
+                : new Content("Your listing was removed", [$"Jadded removed your listing \"{title}\".", $"Reason: {reason}", "This decision is final."]),
+            cancellationToken);
+
+    public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) =>
+        ScheduleAsync(
+            sellerId,
+            listingId,
+            title,
+            ListingPushData.Restored,
+            isArabic => isArabic
+                ? new Content("إعلانك رجع يظهر تاني", [$"راجعنا البلاغات وإعلانك \"{title}\" رجع يظهر تاني."], publicWeb.Value.ListingUrl(listingId))
+                : new Content("Your listing is live again", [$"We reviewed the reports and your listing \"{title}\" is live again."], publicWeb.Value.ListingUrl(listingId)),
+            cancellationToken);
+
+    public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) =>
+        ScheduleAsync(
+            sellerId,
+            null,
+            null,
+            ListingPushData.Restored,
+            isArabic =>
+            {
+                List<string> lines = [isArabic ? "حسابك اشتغل تاني." : "Your account is active again."];
+                if (restoredCount > 0)
+                {
+                    lines.Add(isArabic ? $"عدد الإعلانات اللي رجعت: {restoredCount}." : $"Listings restored: {restoredCount}.");
+                }
+
+                if (expiredCount > 0)
+                {
+                    lines.Add(isArabic
+                        ? $"إعلانات منتهية تقدر تجددها من \"إعلاناتي\": {expiredCount}."
+                        : $"Expired listings you can renew in \"My listings\": {expiredCount}.");
+                }
+
+                return new Content(isArabic ? "إعلاناتك رجعت" : "Your listings are back", lines);
+            },
+            cancellationToken);
+
     public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) =>
         ScheduleAsync(
             sellerId,
@@ -126,8 +180,8 @@ public sealed partial class ListingNotificationDispatcher(
 
     private Task ScheduleAsync(
         Guid sellerId,
-        Guid listingId,
-        string title,
+        Guid? listingId,
+        string? title,
         string pushEvent,
         Func<bool, Content> build,
         CancellationToken cancellationToken)
@@ -145,8 +199,8 @@ public sealed partial class ListingNotificationDispatcher(
 
     private async Task DispatchAsync(
         Guid sellerId,
-        Guid listingId,
-        string title,
+        Guid? listingId,
+        string? title,
         string pushEvent,
         Func<bool, Content> build,
         CancellationToken cancellationToken)
@@ -156,7 +210,7 @@ public sealed partial class ListingNotificationDispatcher(
         bool isArabic;
         try
         {
-            if (!await IsStillRelevantAsync(listingId, pushEvent, cancellationToken))
+            if (listingId is { } id && !await IsStillRelevantAsync(id, pushEvent, cancellationToken))
             {
                 return;
             }
@@ -182,7 +236,8 @@ public sealed partial class ListingNotificationDispatcher(
         }
 
         await TrySendEmailAsync(email, content, isArabic, pushEvent, listingId, cancellationToken);
-        await TrySendPushAsync(sellerId, listingId, title, content.Subject, pushEvent, cancellationToken);
+        // An account-wide message has no listing: its push body is the message itself.
+        await TrySendPushAsync(sellerId, listingId, title ?? string.Join(' ', content.Lines), content.Subject, pushEvent, cancellationToken);
     }
 
     /// <summary>A deleted listing gets no message, nor does an expiry message once the listing was renewed.</summary>
@@ -197,7 +252,7 @@ public sealed partial class ListingNotificationDispatcher(
         return pushEvent switch
         {
             ListingPushData.Expired => status == ListingStatuses.Expired,
-            ListingPushData.Expiring => status == ListingStatuses.Approved,
+            ListingPushData.Expiring or ListingPushData.Restored => status == ListingStatuses.Approved,
             _ => status is not null,
         };
     }
@@ -207,7 +262,7 @@ public sealed partial class ListingNotificationDispatcher(
         Content content,
         bool isArabic,
         string pushEvent,
-        Guid listingId,
+        Guid? listingId,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(toEmail))
@@ -238,7 +293,7 @@ public sealed partial class ListingNotificationDispatcher(
 
     private async Task TrySendPushAsync(
         Guid sellerId,
-        Guid listingId,
+        Guid? listingId,
         string title,
         string pushTitle,
         string pushEvent,
@@ -258,8 +313,12 @@ public sealed partial class ListingNotificationDispatcher(
             {
                 ["type"] = ListingPushData.Type,
                 ["event"] = pushEvent,
-                ["listingId"] = listingId.ToString(),
             };
+            if (listingId is { } id)
+            {
+                data["listingId"] = id.ToString();
+            }
+
             var body = Truncate(title);
             var messages = tokens
                 .Select(t => new PushMessage(t.Token, pushTitle, body, data))
@@ -303,11 +362,11 @@ public sealed partial class ListingNotificationDispatcher(
     private static partial void LogSuspendedByReports(ILogger logger, Guid listingId, int openReportsCount);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to prepare listing notification {PushEvent} for ListingId={ListingId}")]
-    private static partial void LogLookupFailed(ILogger logger, Exception ex, string pushEvent, Guid listingId);
+    private static partial void LogLookupFailed(ILogger logger, Exception ex, string pushEvent, Guid? listingId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send listing email {PushEvent} for ListingId={ListingId}")]
-    private static partial void LogEmailFailed(ILogger logger, Exception ex, string pushEvent, Guid listingId);
+    private static partial void LogEmailFailed(ILogger logger, Exception ex, string pushEvent, Guid? listingId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send listing push {PushEvent} for ListingId={ListingId}")]
-    private static partial void LogPushFailed(ILogger logger, Exception ex, string pushEvent, Guid listingId);
+    private static partial void LogPushFailed(ILogger logger, Exception ex, string pushEvent, Guid? listingId);
 }

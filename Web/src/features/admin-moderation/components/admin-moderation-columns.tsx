@@ -180,6 +180,18 @@ export function getAdminModerationColumns(
       ),
     },
     {
+      accessorKey: "reviewEnteredAt",
+      header: actions.t("adminModeration.colWaitingSince"),
+      enableColumnFilter: false,
+      cell: ({ row }) => (
+        <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+          {row.original.reviewEnteredAt
+            ? new Date(row.original.reviewEnteredAt).toLocaleString()
+            : "—"}
+        </span>
+      ),
+    },
+    {
       id: "actions",
       header: actions.t("adminModeration.colActions"),
       enableSorting: false,

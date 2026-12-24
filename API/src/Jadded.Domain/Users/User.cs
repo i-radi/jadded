@@ -22,6 +22,10 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     public string? AvatarStorageKey { get; set; }
     public string? AvatarUrl { get; set; }
     public string PreferredLanguage { get; set; } = UserLanguages.Arabic;
+
+    /// <summary>Admin-set active listing limit; applies only while <see cref="ListingLimitOverrideUntil"/> is in the future.</summary>
+    public int? ListingLimitOverride { get; set; }
+    public DateTime? ListingLimitOverrideUntil { get; set; }
 }
 
 public static class UserRoles

@@ -84,3 +84,19 @@ export function useDismissReports() {
     },
   });
 }
+
+export function useTakedownReportedListing() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ listingId, reason }: { listingId: string; reason: string }) =>
+      adminReportsApi.takedownListing(listingId, reason),
+    // The dialog shows the error itself.
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => toast.success(t("takedown.done")),
+    // Also after a refusal: the listing has changed under the admin.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminReportsKeys.all }),
+  });
+}

@@ -132,7 +132,7 @@ describe('push-notifications', () => {
   })
 
   it('routes every listing event to My Listings', () => {
-    for (const event of ['approved', 'needs_revision', 'rejected', 'suspended', 'expiring', 'expired']) {
+    for (const event of ['approved', 'needs_revision', 'rejected', 'suspended', 'expiring', 'expired', 'takedown', 'restored']) {
       expect(routeForNotificationData({ type: 'listing', event, listingId: 'l-1' })).toBe('/listings/mine')
     }
   })

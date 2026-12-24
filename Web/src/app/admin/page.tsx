@@ -8,6 +8,7 @@ import { getSessionUser } from "@/lib/auth/session";
 const ADMIN_MODULES = [
   { title: "المستخدمين والتجار والحظر", subtitle: "Users & Merchant Verification", href: "/admin/users" },
   { title: "طابور مراجعة الإعلانات", subtitle: "Moderation Queue (FIFO)", href: "/admin/moderation" },
+  { title: "الإعلانات المنشورة وسحبها", subtitle: "Live Listings & Takedown", href: "/admin/listings" },
   { title: "تأكيد تحويلات إنستاباي وفودافون كاش", subtitle: "Manual Payments & Receiver Settings", href: "/admin/payments" },
   { title: "الباقات وعرض الافتتاح", subtitle: "Subscription Plans, Launch Promo & Flags", href: "/admin/plans" },
   { title: "المحافظات والمناطق النشطة", subtitle: "Geo Rollout & Waitlist Demand", href: "/admin/geo" },

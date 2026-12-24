@@ -49,6 +49,7 @@ public sealed class AdminGovernanceTests
             new TestCurrentUser(adminId, "admin@jadded.eg"),
             tokenState,
             emailSender,
+            Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db),
             clock,
             NullLogger<BanUserHandler>.Instance);
 
@@ -92,7 +93,8 @@ public sealed class AdminGovernanceTests
         await db.SaveChangesAsync();
 
         var tokenState = new SpyAccessTokenStateCheck();
-        var handler = new UnbanUserHandler(db, new TestCurrentUser(adminId, "admin@jadded.eg"), tokenState, clock);
+        var handler = new UnbanUserHandler(db, new TestCurrentUser(adminId, "admin@jadded.eg"), tokenState,
+            Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.QuotaProvider(db, clock: clock), new Jadded.Tests.Unit.AdminUsers.NoOpUnbanNotifier(), Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
 
         var res = await handler.Handle(new UnbanUserRequest(userId, "Appeal accepted"), CancellationToken.None);
         Assert.True(res.Succeeded);
@@ -136,7 +138,7 @@ public sealed class AdminGovernanceTests
         await db.SaveChangesAsync();
 
         var tokenState = new SpyAccessTokenStateCheck();
-        var handler = new UpdateUserRoleHandler(db, new TestCurrentUser(adminId, "admin@jadded.eg"), tokenState, clock);
+        var handler = new UpdateUserRoleHandler(db, new TestCurrentUser(adminId, "admin@jadded.eg"), tokenState, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
 
         // Self role change -> 400 SELF_ROLE_CHANGE_NOT_ALLOWED
         var selfChange = await handler.Handle(new UpdateUserRoleRequest(adminId, UserRoles.User, "Self"), CancellationToken.None);
@@ -165,7 +167,7 @@ public sealed class AdminGovernanceTests
         Assert.Contains("USER_DEMOTED_TO_USER", auditActions);
 
         // Last active Admin protection (another actor tries to demote the only remaining Admin)
-        var otherActorHandler = new UpdateUserRoleHandler(db, new TestCurrentUser(userId, "user@jadded.eg"), tokenState, clock);
+        var otherActorHandler = new UpdateUserRoleHandler(db, new TestCurrentUser(userId, "user@jadded.eg"), tokenState, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
         var lastAdmin = await otherActorHandler.Handle(new UpdateUserRoleRequest(adminId, UserRoles.User, "Demote last"), CancellationToken.None);
         Assert.False(lastAdmin.Succeeded);
         Assert.Equal(HttpStatusCode.Conflict, lastAdmin.StatusCode);

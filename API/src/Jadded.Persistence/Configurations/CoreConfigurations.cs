@@ -133,6 +133,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.AvatarStorageKey).HasColumnName("avatar_storage_key").HasMaxLength(512);
         builder.Property(x => x.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(1024);
         builder.Property(x => x.PreferredLanguage).HasColumnName("preferred_language");
+        builder.Property(x => x.ListingLimitOverride).HasColumnName("listing_limit_override");
+        builder.Property(x => x.ListingLimitOverrideUntil).HasColumnName("listing_limit_override_until");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
     }
 }
@@ -324,13 +326,18 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.PhoneClickCount).HasColumnName("phone_click_count");
         builder.Property(x => x.WhatsAppClickCount).HasColumnName("whatsapp_click_count");
         builder.Property(x => x.AttributesJson).HasColumnName("attributes_json").HasColumnType("jsonb");
-        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
+        // Status and ExpiresAt are concurrency tokens: a save based on a stale state (for example the expiry
+        // job against a just-renewed listing) fails instead of overwriting it.
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsConcurrencyToken();
         builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
         builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
-        builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsConcurrencyToken();
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
         builder.Property(x => x.RejectionSource).HasColumnName("rejection_source").HasMaxLength(16);
         builder.Property(x => x.ExpiryReminderSentAt).HasColumnName("expiry_reminder_sent_at");
+        builder.Property(x => x.StatusBeforeBan).HasColumnName("status_before_ban");
+        builder.Property(x => x.NoteBeforeBan).HasColumnName("note_before_ban");
+        builder.Property(x => x.ReviewEnteredAt).HasColumnName("review_entered_at");
         builder.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);

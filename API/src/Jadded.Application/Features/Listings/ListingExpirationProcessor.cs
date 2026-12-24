@@ -37,13 +37,14 @@ public static partial class ListingExpirationProcessor
             return 0;
         }
 
+        var expired = new List<Listing>(dueListings.Count);
         foreach (var listing in dueListings)
         {
             listing.Status = ListingStatuses.Expired;
             listing.IsFeatured = false;
             listing.UpdatedAt = now;
 
-            db.AuditLogs.Add(new AuditLogRecord
+            var audit = new AuditLogRecord
             {
                 Id = Guid.NewGuid(),
                 ActorId = Guid.Empty,
@@ -53,12 +54,20 @@ public static partial class ListingExpirationProcessor
                 NewValue = ListingStatuses.Expired,
                 CreatedAt = now,
                 UpdatedAt = now,
-            });
+            };
+            db.AuditLogs.Add(audit);
+
+            if (await TrySaveAsync(db, cancellationToken))
+            {
+                expired.Add(listing);
+            }
+            else
+            {
+                db.AuditLogs.Remove(audit);
+            }
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-
-        foreach (var listing in dueListings)
+        foreach (var listing in expired)
         {
             try
             {
@@ -74,7 +83,7 @@ public static partial class ListingExpirationProcessor
             }
         }
 
-        return dueListings.Count;
+        return expired.Count;
     }
 
     /// <summary>Sends the "expiring in 3 days" reminder once per expiry period. Safe to run repeatedly.</summary>
@@ -107,16 +116,19 @@ public static partial class ListingExpirationProcessor
             return 0;
         }
 
+        // Stamp first, notify after: a crash can lose one reminder but never sends it twice.
+        var stamped = new List<Listing>(expiring.Count);
         foreach (var listing in expiring)
         {
             listing.ExpiryReminderSentAt = now;
             listing.UpdatedAt = now;
+            if (await TrySaveAsync(db, cancellationToken))
+            {
+                stamped.Add(listing);
+            }
         }
 
-        // Stamp first, notify after: a crash can lose one reminder but never sends it twice.
-        await db.SaveChangesAsync(cancellationToken);
-
-        foreach (var listing in expiring)
+        foreach (var listing in stamped)
         {
             try
             {
@@ -133,7 +145,29 @@ public static partial class ListingExpirationProcessor
             }
         }
 
-        return expiring.Count;
+        return stamped.Count;
+    }
+
+    /// <summary>
+    /// False when the listing changed after it was loaded (renewed, sold, taken down): the stale write is
+    /// dropped and the listing is looked at again on the next run.
+    /// </summary>
+    private static async Task<bool> TrySaveAsync(IApplicationDBContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            foreach (var entry in ex.Entries)
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            return false;
+        }
     }
 
     [LoggerMessage(

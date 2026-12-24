@@ -213,6 +213,9 @@ public sealed class AdminModerationTests
 
     private sealed class SpyNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
         public List<Guid> Approved { get; } = [];
         public List<Guid> NeedsRevision { get; } = [];
         public List<Guid> Rejected { get; } = [];

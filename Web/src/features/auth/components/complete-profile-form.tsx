@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,6 +25,7 @@ import {
   useCurrentUser,
   useUpdateProfile,
 } from "@/features/auth/hooks/use-auth";
+import { MerchantSwitchDialog } from "@/features/auth/components/merchant-switch-dialog";
 import {
   createCompleteProfileSchema,
   type CompleteProfileFormValues,
@@ -75,7 +76,11 @@ export function CompleteProfileForm({
     name: "accountType",
   });
 
-  const onSubmit = form.handleSubmit((values) => {
+  // Held back until the individual accepts what becoming a merchant means.
+  const [pendingSwitch, setPendingSwitch] =
+    useState<CompleteProfileFormValues | null>(null);
+
+  const save = (values: CompleteProfileFormValues) => {
     form.clearErrors("root");
     updateProfileMutation.mutate(values, {
       onError: (error) => {
@@ -88,6 +93,17 @@ export function CompleteProfileForm({
         }
       },
     });
+  };
+
+  const onSubmit = form.handleSubmit((values) => {
+    if (
+      values.accountType === "Merchant" &&
+      currentUser?.accountType !== "Merchant"
+    ) {
+      setPendingSwitch(values);
+      return;
+    }
+    save(values);
   });
 
   const rootError = form.formState.errors.root?.message;
@@ -218,6 +234,16 @@ export function CompleteProfileForm({
           </Button>
         </CardFooter>
       </form>
+
+      {pendingSwitch ? (
+        <MerchantSwitchDialog
+          onCancel={() => setPendingSwitch(null)}
+          onConfirm={() => {
+            setPendingSwitch(null);
+            save(pendingSwitch);
+          }}
+        />
+      ) : null}
     </Card>
   );
 }

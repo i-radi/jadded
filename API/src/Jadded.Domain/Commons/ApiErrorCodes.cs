@@ -47,6 +47,10 @@ public static class ApiErrorCodes
     public const string SelfRoleChangeNotAllowed = "SELF_ROLE_CHANGE_NOT_ALLOWED";
     public const string LastAdminProtected = "LAST_ADMIN_PROTECTED";
     public const string InvalidPhoneNumber = "INVALID_PHONE_NUMBER";
+    public const string TargetUserBanned = "TARGET_USER_BANNED";
+    public const string ListingLimitNotAllowed = "LISTING_LIMIT_NOT_ALLOWED";
+    public const string AccountAlreadyIndividual = "ACCOUNT_ALREADY_INDIVIDUAL";
+    public const string ListingNotTakedownable = "LISTING_NOT_TAKEDOWNABLE";
     public const string ShowroomNameRequired = "SHOWROOM_NAME_REQUIRED";
     public const string MerchantAccountRequired = "MERCHANT_ACCOUNT_REQUIRED";
 

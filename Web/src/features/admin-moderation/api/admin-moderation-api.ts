@@ -7,6 +7,8 @@ import {
 } from "@/lib/table/table-contract";
 import type { PaginatedResponse } from "@/types/common";
 import type {
+  AdminListing,
+  AdminListingStatus,
   ModerationActionBody,
   ModerationListingDetail,
   ModerationQueueItem,
@@ -36,6 +38,7 @@ let demoQueue: ModerationQueueItem[] = [
     coverPhotoUrl: null,
     moderationNote: null,
     createdAt: "2026-12-18T09:00:00Z",
+    reviewEnteredAt: "2026-12-18T09:00:00Z",
   },
   {
     id: "mod-demo-2",
@@ -53,10 +56,64 @@ let demoQueue: ModerationQueueItem[] = [
     coverPhotoUrl: null,
     moderationNote: null,
     createdAt: "2026-12-18T11:30:00Z",
+    reviewEnteredAt: "2026-12-18T11:30:00Z",
+  },
+];
+
+let demoListings: AdminListing[] = [
+  {
+    id: "lst-demo-99",
+    title: "غسالة أطباق بيكو مستعملة",
+    priceEgp: 7500,
+    status: "SuspendedByReports",
+    sellerId: "seller-demo-99",
+    sellerName: "كريم حسن",
+    sellerEmail: "karim@jadded.eg",
+    coverPhotoUrl: null,
+    openReportsCount: 3,
+    approvedAt: "2026-12-15T09:00:00Z",
+    expiresAt: "2027-01-14T09:00:00Z",
+    createdAt: "2026-12-14T09:00:00Z",
   },
 ];
 
 export const adminModerationApi = {
+  /** `status` is its own query parameter here, not a table filter. */
+  listListingsPaged: async (
+    params: DataTableQueryParams,
+    status: AdminListingStatus | null = null
+  ): Promise<PaginatedResponse<AdminListing>> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const items = status
+        ? demoListings.filter((item) => item.status === status)
+        : demoListings;
+      return applyClientSideQuery(items, params, [
+        "id",
+        "title",
+        "sellerEmail",
+      ]);
+    }
+
+    return apiClient.get<PaginatedResponse<AdminListing>>(
+      "/admin/listings/paged",
+      {
+        query: {
+          ...serializeTableQueryParams(params),
+          status: status ?? undefined,
+        },
+      }
+    );
+  },
+
+  takedownListing: async (id: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoListings = demoListings.filter((item) => item.id !== id);
+      return;
+    }
+
+    await apiClient.post<void>(`/admin/listings/${id}/takedown`, { reason });
+  },
+
   listModerationQueuePaged: async (
     params: DataTableQueryParams
   ): Promise<PaginatedResponse<ModerationQueueItem>> => {

@@ -5,11 +5,13 @@ import { DataTable, useUrlDataTableState } from "@/components/shared/data-table"
 import {
   useAdminReportsPaged,
   useDismissReports,
+  useTakedownReportedListing,
   useUpholdReports,
 } from "@/features/admin-reports/hooks/use-admin-reports";
 import { getAdminReportColumns } from "@/features/admin-reports/components/admin-report-columns";
 import { UpholdReportsModal } from "@/features/admin-reports/components/uphold-reports-modal";
 import type { AdminReportSummary } from "@/features/admin-reports/types";
+import { TakedownDialog } from "@/components/shared/takedown-dialog";
 import { useI18n } from "@/hooks/use-i18n";
 
 export function AdminReportsTable() {
@@ -22,7 +24,10 @@ export function AdminReportsTable() {
     useAdminReportsPaged(queryState);
   const upholdMutation = useUpholdReports();
   const dismissMutation = useDismissReports();
+  const takedownMutation = useTakedownReportedListing();
   const { t } = useI18n();
+  const [takedownTarget, setTakedownTarget] =
+    useState<AdminReportSummary | null>(null);
 
   const [upholdTarget, setUpholdTarget] = useState<AdminReportSummary | null>(
     null
@@ -36,6 +41,7 @@ export function AdminReportsTable() {
         t,
         isBusy,
         onUphold: (report) => setUpholdTarget(report),
+        onTakedown: (report) => setTakedownTarget(report),
         onDismiss: (report) => {
           dismissMutation.mutate({ listingId: report.listingId });
         },
@@ -61,6 +67,20 @@ export function AdminReportsTable() {
         globalSearchPlaceholder={t("adminReports.searchPlaceholder")}
         getRowId={(row) => row.id}
       />
+
+      {takedownTarget ? (
+        <TakedownDialog
+          listingTitle={takedownTarget.listingTitle}
+          isPending={takedownMutation.isPending}
+          onClose={() => setTakedownTarget(null)}
+          onConfirm={(reason) =>
+            takedownMutation.mutateAsync({
+              listingId: takedownTarget.listingId,
+              reason,
+            })
+          }
+        />
+      ) : null}
 
       {upholdTarget ? (
         <UpholdReportsModal

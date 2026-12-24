@@ -232,7 +232,7 @@ public sealed class ListingLifecycleTests
         await db.SaveChangesAsync();
 
         await new BanUserHandler(db, new DiscoveryTestUser(Guid.NewGuid()), new NoOpTokenState(), new RecordingEmailSender(),
-                world.Clock, NullLogger<BanUserHandler>.Instance)
+                Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), world.Clock, NullLogger<BanUserHandler>.Instance)
             .Handle(new BanUserRequest(world.Individual.Id, "Scam listings"), CancellationToken.None);
 
         Assert.Equal(ListingStatuses.Rejected, lapsed.Status);
@@ -326,6 +326,9 @@ public sealed class ListingLifecycleTests
 
     private sealed class NoOpNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
         public List<Guid> Expiring { get; } = [];
 
         public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken)

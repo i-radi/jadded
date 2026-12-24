@@ -10,6 +10,7 @@ import type {
   AdminUser,
   BanUserBody,
   ReclassifyMerchantPayload,
+  SetListingLimitBody,
   UnbanUserBody,
   UpdateUserRoleBody,
   VerifyMerchantPayload,
@@ -33,6 +34,9 @@ const DEMO_ADMIN_USERS: AdminUser[] = [
     banReason: null,
     bannedAt: null,
     createdAt: "2026-12-10T10:00:00Z",
+    signupUtmSource: "facebook",
+    signupUtmMedium: "cpc",
+    signupUtmCampaign: "launch",
   },
   {
     id: "u-demo-2",
@@ -56,12 +60,28 @@ const DEMO_ADMIN_USERS: AdminUser[] = [
 
 let demoStore = [...DEMO_ADMIN_USERS];
 
+function updateDemoUser(id: string, patch: Partial<AdminUser>): AdminUser {
+  demoStore = demoStore.map((u) => (u.id === id ? { ...u, ...patch } : u));
+  const updated = demoStore.find((u) => u.id === id);
+  if (!updated) throw new Error("User not found");
+  return updated;
+}
+
 export const adminUsersApi = {
   listPaged: async (
     params: DataTableQueryParams
   ): Promise<PaginatedResponse<AdminUser>> => {
     if (env.NEXT_PUBLIC_DEMO_MODE) {
-      return applyClientSideQuery(demoStore, params, [
+      // The API names the campaign filters differently from the DTO fields.
+      const demoFields: Record<string, string> = {
+        utmSource: "signupUtmSource",
+        utmCampaign: "signupUtmCampaign",
+      };
+      const filters = params.filters.map((rule) => ({
+        ...rule,
+        field: demoFields[rule.field] ?? rule.field,
+      }));
+      return applyClientSideQuery(demoStore, { ...params, filters }, [
         "fullName",
         "email",
         "phoneNumber",
@@ -171,6 +191,53 @@ export const adminUsersApi = {
     }
 
     return apiClient.post<AdminUser>(`/admin/users/${id}/unban`, body ?? {});
+  },
+
+  setListingLimit: async (
+    id: string,
+    body: SetListingLimitBody
+  ): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, {
+        listingLimitOverride: body.limit,
+        listingLimitOverrideUntil: body.until,
+        effectiveListingLimit: body.limit,
+      });
+    }
+
+    return apiClient.put<AdminUser>(`/admin/users/${id}/listing-limit`, body);
+  },
+
+  clearListingLimit: async (id: string, reason?: string): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, {
+        listingLimitOverride: null,
+        listingLimitOverrideUntil: null,
+      });
+    }
+
+    return apiClient.delete<AdminUser>(`/admin/users/${id}/listing-limit`, {
+      body: reason ? { reason } : undefined,
+    });
+  },
+
+  reclassifyIndividual: async (
+    id: string,
+    reason: string
+  ): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, {
+        accountType: "Individual",
+        showroomName: null,
+        isVerifiedMerchant: false,
+        merchantVerifiedAt: null,
+      });
+    }
+
+    return apiClient.post<AdminUser>(
+      `/admin/users/${id}/reclassify-individual`,
+      { reason }
+    );
   },
 
   updateUserRole: async (

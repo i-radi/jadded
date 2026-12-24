@@ -190,6 +190,7 @@ public sealed partial class CreateListingHandler(
             Status = decision.Status,
             ApprovedAt = approvedAt,
             ExpiresAt = expiresAt,
+            ReviewEnteredAt = decision.Status == ListingStatuses.PendingReview ? now : null,
             IdempotencyKey = idempotencyKey,
             CreatedAt = now,
             UpdatedAt = now,
