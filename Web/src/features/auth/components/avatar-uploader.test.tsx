@@ -26,10 +26,19 @@ vi.mock("sonner", () => ({
   toast: { success: (...args: unknown[]) => toastSuccess(...args), error: vi.fn() },
 }));
 
+const compressMock = vi.fn();
+vi.mock("@/lib/images/compress-image", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/images/compress-image")>()),
+  compressImage: (file: File) => compressMock(file),
+}));
+
 import { authKeys } from "@/features/auth/api/auth-api";
 import { AvatarUploader } from "@/features/auth/components/avatar-uploader";
-import { AVATAR_MAX_FILE_SIZE_BYTES } from "@/features/auth/utils/avatar-file";
 import { AppError } from "@/lib/errors/app-error";
+import {
+  ImageProcessingError,
+  MAX_IMAGE_INPUT_BYTES,
+} from "@/lib/images/compress-image";
 import { ar } from "@/lib/i18n";
 import type { AuthUser } from "@/types/common";
 
@@ -70,11 +79,13 @@ describe("AvatarUploader (account avatar upload flow)", () => {
     postMock.mockReset();
     deleteMock.mockReset();
     toastSuccess.mockReset();
+    compressMock.mockReset();
+    compressMock.mockImplementation(async (file: File) => file);
   });
 
-  it("limits the picker to JPEG, PNG and WebP", () => {
+  it("lets the visitor pick any picture", () => {
     const { input } = setup();
-    expect(input).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
+    expect(input).toHaveAttribute("accept", "image/*");
     expect(
       screen.queryByRole("button", { name: ar["account.avatarRemove"] })
     ).not.toBeInTheDocument();
@@ -99,14 +110,42 @@ describe("AvatarUploader (account avatar upload flow)", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("rejects a file above 5 MB on the client without calling the API", () => {
+  it("uploads the compressed copy, not the picked original", async () => {
+    postMock.mockResolvedValue({ ...USER });
+    const small = makeFile("image/jpeg", 500, "me.jpg");
+    compressMock.mockResolvedValue(small);
     const { input } = setup();
 
     fireEvent.change(input, {
-      target: { files: [makeFile("image/jpeg", AVATAR_MAX_FILE_SIZE_BYTES + 1)] },
+      target: { files: [makeFile("image/png", 8 * 1024 * 1024)] },
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(ar["err.fileTooLarge"]);
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect((postMock.mock.calls[0]?.[1] as FormData).get("file")).toBe(small);
+  });
+
+  it("explains a picture the browser cannot open", async () => {
+    compressMock.mockRejectedValue(new ImageProcessingError("unreadable"));
+    const { input } = setup();
+
+    fireEvent.change(input, {
+      target: { files: [makeFile("image/heic", 100, "me.heic")] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      ar["err.imageUnreadable"]
+    );
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a file above the sanity cap without calling the API", () => {
+    const { input } = setup();
+
+    fireEvent.change(input, {
+      target: { files: [makeFile("image/jpeg", MAX_IMAGE_INPUT_BYTES + 1)] },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(ar["err.imageTooLarge"]);
     expect(postMock).not.toHaveBeenCalled();
   });
 
@@ -114,11 +153,11 @@ describe("AvatarUploader (account avatar upload flow)", () => {
     const { input } = setup();
 
     fireEvent.change(input, {
-      target: { files: [makeFile("image/gif", 100, "me.gif")] },
+      target: { files: [makeFile("application/pdf", 100, "me.pdf")] },
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      ar["err.invalidFileType"]
+      ar["err.imageNotImage"]
     );
     expect(postMock).not.toHaveBeenCalled();
   });

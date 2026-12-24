@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Linking,
   Platform,
   ScrollView,
@@ -14,6 +13,7 @@ import {
   View,
   type ViewToken,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import {
   ArrowLeft,
@@ -306,7 +306,10 @@ export default function ListingDetailScreen() {
                 <Image
                   source={{ uri: resolveListingMediaUrl(item.url) }}
                   style={[s.photo, { width }]}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={item.id}
+                  transition={150}
                 />
               )}
               testID="detail-gallery"

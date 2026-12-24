@@ -75,9 +75,9 @@ export function AccountSettingsPanel({
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0 break-words">
               <CardTitle>{user.fullName}</CardTitle>
-              <CardDescription>{user.email}</CardDescription>
+              <CardDescription className="break-all">{user.email}</CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">

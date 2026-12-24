@@ -11271,6 +11271,7 @@
           "attributesJson",
           "status",
           "moderationNote",
+          "rejectionSource",
           "approvedAt",
           "expiresAt",
           "soldAt",
@@ -11380,6 +11381,12 @@
             "type": "string"
           },
           "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rejectionSource": {
             "type": [
               "null",
               "string"
@@ -13093,6 +13100,7 @@
           "condition",
           "status",
           "moderationNote",
+          "rejectionSource",
           "categoryId",
           "categoryNameAr",
           "categoryNameEn",
@@ -13138,6 +13146,12 @@
             "type": "string"
           },
           "moderationNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rejectionSource": {
             "type": [
               "null",
               "string"

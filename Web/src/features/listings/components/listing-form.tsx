@@ -24,6 +24,7 @@ import {
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { ListingReasonAlert } from "@/features/listings/components/listing-reason-alert";
 import { PhotoDropzone } from "@/features/listings/components/photo-dropzone";
 import {
   useCreateListing,
@@ -155,6 +156,7 @@ export function ListingForm({
     () => initialListing?.photos ?? []
   );
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isPreparingPhotos, setIsPreparingPhotos] = useState(false);
   const [requiresPhoneCompletion, setRequiresPhoneCompletion] = useState(false);
   const [attributesMap, setAttributesMap] = useState<
     Record<string, string | number | boolean>
@@ -248,10 +250,11 @@ export function ListingForm({
   const isBusy = createMutation.isPending || isSubmittingEdit;
   const canResubmitEdit =
     mode === "edit" && initialListing?.canResubmit === true;
-  const showModerationNote =
+  // The API refuses edits for final rejections and for listings under review.
+  const isEditLocked =
     mode === "edit" &&
-    (initialListing?.status === "NeedsRevision" ||
-      initialListing?.status === "Rejected");
+    (initialListing?.status === "SuspendedByReports" ||
+      (initialListing?.status === "Rejected" && !canResubmitEdit));
   const isEditApproved =
     mode === "edit" && initialListing?.status === "Approved";
 
@@ -398,14 +401,8 @@ export function ListingForm({
               </Alert>
             ) : null}
 
-            {showModerationNote && initialListing?.moderationNote ? (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertDescription>
-                  <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
-                  {initialListing.moderationNote}
-                </AlertDescription>
-              </Alert>
+            {mode === "edit" && initialListing ? (
+              <ListingReasonAlert listing={initialListing} />
             ) : null}
 
             {rootError ? (
@@ -436,7 +433,7 @@ export function ListingForm({
             ) : null}
 
             {/* Category & Geo */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="listing-parent-cat">
                   {t("listings.parentCategoryLabel")}
@@ -792,6 +789,7 @@ export function ListingForm({
                 minPhotos={3}
                 maxPhotos={8}
                 disabled={isBusy}
+                onBusyChange={setIsPreparingPhotos}
                 error={photoError ?? undefined}
               />
             </div>
@@ -801,7 +799,9 @@ export function ListingForm({
             <Button
               type="submit"
               variant={canResubmitEdit ? "outline" : "default"}
-              disabled={isBusy || isQuotaExhausted}
+              disabled={
+                isBusy || isPreparingPhotos || isQuotaExhausted || isEditLocked
+              }
               className="w-full sm:w-auto"
             >
               {isBusy ? (
@@ -819,7 +819,7 @@ export function ListingForm({
             {canResubmitEdit ? (
               <Button
                 type="button"
-                disabled={isBusy}
+                disabled={isBusy || isPreparingPhotos}
                 onClick={() => void onSaveAndResubmit()}
                 className="w-full sm:w-auto"
               >

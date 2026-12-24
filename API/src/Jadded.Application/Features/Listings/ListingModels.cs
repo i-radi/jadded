@@ -50,6 +50,9 @@ public sealed record SellerListingSummaryDto(
     string Condition,
     string Status,
     string? ModerationNote,
+
+    // Seller-facing only: who rejected it (moderation, takedown, reports, ban). Never on public DTOs.
+    string? RejectionSource,
     Guid CategoryId,
     string CategoryNameAr,
     string CategoryNameEn,
@@ -98,6 +101,7 @@ public sealed record ListingDetailDto(
     string AttributesJson,
     string Status,
     string? ModerationNote,
+    string? RejectionSource,
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
     DateTime? SoldAt,

@@ -1,5 +1,6 @@
 import React from 'react'
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image } from 'expo-image'
 import { Heart, MapPin, Star } from 'phosphor-react-native'
 import { Badge } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
@@ -41,7 +42,12 @@ export function ListingCard({ item, onPress, onToggleFavorite, favoriteBusy }: L
     >
       <View style={s.coverWrap}>
         {item.coverPhotoUrl ? (
-          <Image source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }} style={s.cover} resizeMode="cover" />
+          <Image source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }} style={s.cover}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={item.id}
+            transition={150}
+          />
         ) : (
           <View style={[s.cover, s.coverEmpty]}>
             <Text style={s.coverEmptyTxt}>{t('discovery.noPhoto')}</Text>

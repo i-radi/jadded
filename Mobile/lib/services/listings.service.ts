@@ -38,6 +38,9 @@ export type ListingStatus =
   | 'Expired'
   | 'SuspendedByReports'
 
+/** Why a listing was rejected. Seller-only; never on public DTOs. */
+export type RejectionSource = 'moderation' | 'takedown' | 'reports' | 'ban'
+
 export interface SellerQuotaStatus {
   planCode: string
   activeListingsCount: number
@@ -89,6 +92,7 @@ export interface SellerListingSummary extends ListingLifecycle {
   condition: ListingCondition
   coverPhotoUrl?: string | null
   moderationNote?: string | null
+  rejectionSource?: RejectionSource | null
   createdAt: string
 }
 
@@ -101,6 +105,7 @@ export interface ListingDetail extends ListingLifecycle {
   condition: ListingCondition
   defectDescription?: string | null
   moderationNote?: string | null
+  rejectionSource?: RejectionSource | null
   categoryId: string
   governorateId?: string | null
   districtId: string
@@ -146,7 +151,8 @@ export async function uploadListingMedia(assets: UploadMediaAsset[]): Promise<Up
   return callApi<UploadListingMediaResponse>('/api/listings/media', {
     method: 'POST',
     body: formData,
-    timeoutMs: 30_000,
+    // Several photos in one request can be slow on a mobile network.
+    timeoutMs: 120_000,
   })
 }
 

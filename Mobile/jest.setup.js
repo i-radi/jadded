@@ -111,3 +111,14 @@ jest.mock('expo-notifications', () => ({
   clearLastNotificationResponse: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }))
+
+jest.mock('expo-image', () => {
+  const React = require('react')
+  const { View } = require('react-native')
+  return { Image: (props) => React.createElement(View, props) }
+})
+
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' },
+  ImageManipulator: { manipulate: jest.fn() },
+}))

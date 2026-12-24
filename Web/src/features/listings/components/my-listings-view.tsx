@@ -32,6 +32,7 @@ import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
 import { usePublicConfig } from "@/hooks/use-public-config";
+import { ListingReasonAlert } from "@/features/listings/components/listing-reason-alert";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import {
   useBoostListing,
@@ -335,7 +336,7 @@ export function MyListingsView() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {
               const displayStatus = resolveDisplayStatus(item);
               const statusProps = getStatusBadgeProps(displayStatus);
@@ -358,7 +359,7 @@ export function MyListingsView() {
               return (
                 <Card
                   key={item.id}
-                  className="flex flex-col overflow-hidden border-border"
+                  className="flex min-w-0 flex-col overflow-hidden border-border"
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                     {item.coverPhotoUrl ? (
@@ -394,7 +395,7 @@ export function MyListingsView() {
                         </Badge>
                       </div>
                     </div>
-                    <CardTitle className="line-clamp-1 text-base">
+                    <CardTitle className="line-clamp-1 break-all text-base">
                       {item.title}
                     </CardTitle>
                   </CardHeader>
@@ -409,16 +410,7 @@ export function MyListingsView() {
                       {lang === "ar" ? item.districtNameAr : item.districtNameEn}
                     </p>
 
-                    {(item.status === "NeedsRevision" ||
-                      item.status === "Rejected") &&
-                    item.moderationNote ? (
-                      <Alert variant="destructive" className="py-2">
-                        <AlertDescription className="text-xs">
-                          <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
-                          {item.moderationNote}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
+                    <ListingReasonAlert listing={item} className="py-2 text-xs" />
 
                     {item.expiresAt ? (
                       <p className="text-xs text-muted-foreground">

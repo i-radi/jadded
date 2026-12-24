@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Alert, FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image } from 'expo-image'
 import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
+import { ListingReasonNotice } from '@/components/listings/ListingReasonNotice'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
@@ -296,7 +298,7 @@ export default function MyListingsScreen() {
               !item.canResubmit &&
               (status === 'PendingReview' || status === 'NeedsRevision' || status === 'Approved')
             const canMarkSold = status === 'Approved'
-            const showNote = status === 'NeedsRevision' || status === 'Rejected'
+            const showNote = status === 'NeedsRevision'
             const canDelete = item.status !== 'SuspendedByReports'
             const featured = paidPlansEnabled
               ? (subscription?.listings.find((l) => l.id === item.id && l.isFeatured) ?? null)
@@ -310,7 +312,9 @@ export default function MyListingsScreen() {
                     <Image
                       source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }}
                       style={s.cover}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                      recyclingKey={item.id}
                     />
                   ) : (
                     <View style={s.cover} />
@@ -349,6 +353,8 @@ export default function MyListingsScreen() {
                     </Text>
                   </View>
                 ) : null}
+
+                <ListingReasonNotice listing={item} testID={`listing-reason-${item.id}`} />
 
                 <View style={s.actionsRow}>
                   {canEdit ? (

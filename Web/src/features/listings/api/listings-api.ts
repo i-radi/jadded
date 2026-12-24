@@ -204,6 +204,7 @@ let demoMyListings: ListingDetail[] = [
     attributesJson: JSON.stringify({ brand: "Sharp", capacityLiters: 385 }),
     status: "Rejected",
     moderationNote: "الصور غير واضحة، برجاء إضافة صور حقيقية للمنتج.",
+    rejectionSource: "moderation",
     expiresAt: null,
     soldAt: null,
     photos: [],
@@ -230,7 +231,9 @@ function withDemoSellerFlags(item: ListingDetail): ListingDetail {
       status === "Sold" &&
       Boolean(item.soldAt) &&
       now - Date.parse(item.soldAt ?? "") <= 7 * DAY_MS,
-    canResubmit: status === "NeedsRevision" || status === "Rejected",
+    canResubmit:
+      status === "NeedsRevision" ||
+      (status === "Rejected" && item.rejectionSource === "moderation"),
   };
 }
 
@@ -382,6 +385,7 @@ export const listingsApi = {
           districtNameEn: "Smouha",
           coverPhotoUrl: item.photos[0]?.url ?? null,
           moderationNote: item.moderationNote,
+          rejectionSource: item.rejectionSource,
           expiresAt: item.expiresAt,
           soldAt: item.soldAt,
           canRenew: item.canRenew,
@@ -459,7 +463,11 @@ export const listingsApi = {
         id,
         "canResubmit",
         "LISTING_NOT_RESUBMITTABLE",
-        () => ({ status: "PendingReview", moderationNote: null })
+        () => ({
+          status: "PendingReview",
+          moderationNote: null,
+          rejectionSource: null,
+        })
       );
     }
     return apiClient.post<ListingDetail>(`/listings/${id}/resubmit`);

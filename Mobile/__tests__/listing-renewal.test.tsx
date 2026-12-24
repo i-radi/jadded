@@ -107,3 +107,22 @@ describe('listing renewal', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/create', params: { id: 'l-1' } })
   })
 })
+
+describe('listing reasons', () => {
+  jest.setTimeout(30_000)
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockQuota.mockResolvedValue({ planCode: 'free', activeListingsCount: 1, maxActiveListings: 5 })
+  })
+
+  it('tells the seller a suspended listing is under review', async () => {
+    const screen = await renderScreen({ status: 'SuspendedByReports', rejectionSource: null })
+    expect(screen.getByText(en['listings.reason.suspended'])).toBeTruthy()
+  })
+
+  it('shows the takedown reason as final', async () => {
+    const screen = await renderScreen({ status: 'Rejected', rejectionSource: 'takedown', moderationNote: 'Fake' })
+    expect(screen.getByText(en['listings.reason.takedown'])).toBeTruthy()
+    expect(screen.getByText(en['listings.reason.adminNote'].replace('{{note}}', 'Fake'))).toBeTruthy()
+  })
+})

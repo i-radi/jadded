@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
 import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { ListingPhotoUploader } from '@/components/listings/ListingPhotoUploader'
+import { ListingReasonNotice } from '@/components/listings/ListingReasonNotice'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
@@ -19,6 +21,7 @@ import {
   getCategoriesTree,
   getManagedListing,
   getSellerQuota,
+  resolveListingMediaUrl,
   resubmitListing,
   updateListing,
   type CategoryTreeItem,
@@ -35,6 +38,7 @@ import {
   serializeListingAttributes,
   type AttributeDraftValue,
 } from '@/lib/utils/listing-attributes'
+import { formatPriceNumber } from '@/lib/utils/listing-display'
 
 const CONDITIONS: ListingCondition[] = ['NewSealed', 'LikeNew', 'UsedGood', 'NeedsMaintenance']
 
@@ -71,6 +75,7 @@ export default function CreateListingScreen() {
   const [condition, setCondition] = useState<ListingCondition>('UsedGood')
   const [defectDescription, setDefectDescription] = useState('')
   const [busy, setBusy] = useState(false)
+  const [photosBusy, setPhotosBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   // Set when the API answered PHONE_VERIFICATION_REQUIRED: holds the submit to retry after the OTP.
   const [otpRetry, setOtpRetry] = useState<{ andResubmit: boolean } | null>(null)
@@ -253,6 +258,7 @@ export default function CreateListingScreen() {
   }
 
   const handleSubmit = async (andResubmit = false) => {
+    if (photosBusy) return
     if (quotaExceeded) {
       setErrorMsg(quotaErrorText())
       return
@@ -377,6 +383,42 @@ export default function CreateListingScreen() {
     )
   }
 
+  // A final rejection cannot be saved or resubmitted, so there is nothing to edit.
+  if (editingListing?.status === 'Rejected' && !editingListing.canResubmit) {
+    return (
+      <AuthGuard>
+        <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+          <ScrollView contentContainerStyle={s.scroll} testID="listing-read-only">
+            <View style={s.headerRow}>
+              <TouchableOpacity onPress={() => router.back()}>
+                <Text style={s.backTxt}>{t('common.back')}</Text>
+              </TouchableOpacity>
+              <Text style={[s.title, rtlText(isRTL)]}>{editingListing.title}</Text>
+            </View>
+            <ListingReasonNotice listing={editingListing} testID="edit-listing-reason" />
+            <Card style={s.sectionCard}>
+              <View style={s.chipWrap}>
+                {editingListing.photos.map((photo) => (
+                  <Image
+                    key={photo.storageKey}
+                    source={{ uri: resolveListingMediaUrl(photo.url) }}
+                    style={s.readOnlyPhoto}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                ))}
+              </View>
+              <Text style={[s.sectionLabel, rtlText(isRTL)]}>
+                {t('discovery.priceEgp', { price: formatPriceNumber(editingListing.priceEgp) })}
+              </Text>
+              <Text style={[s.fieldLabel, rtlText(isRTL)]}>{editingListing.description}</Text>
+            </Card>
+          </ScrollView>
+        </SafeAreaView>
+      </AuthGuard>
+    )
+  }
+
   return (
     <AuthGuard>
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
@@ -390,6 +432,16 @@ export default function CreateListingScreen() {
                 {editingId ? t('listings.create.editTitle') : t('listings.create.title')}
               </Text>
             </View>
+
+            {editingListing ? <ListingReasonNotice listing={editingListing} testID="edit-listing-reason" /> : null}
+
+            {editingListing?.status === 'NeedsRevision' && editingListing.moderationNote ? (
+              <View style={s.noteBox} testID="edit-revision-note">
+                <Text style={[s.noteTxt, rtlText(isRTL)]}>
+                  {t('listings.mine.moderationNote', { note: editingListing.moderationNote })}
+                </Text>
+              </View>
+            ) : null}
 
             {quota ? (
               <Card style={quotaExceeded ? s.quotaCardDanger : s.quotaCard}>
@@ -412,7 +464,7 @@ export default function CreateListingScreen() {
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
 
             <Card style={s.sectionCard}>
-              <ListingPhotoUploader photos={photos} onChange={setPhotos} />
+              <ListingPhotoUploader photos={photos} onChange={setPhotos} onBusyChange={setPhotosBusy} />
             </Card>
 
             <Card style={s.sectionCard}>
@@ -690,19 +742,25 @@ export default function CreateListingScreen() {
             </Card>
 
             <Button
-              label={editingId ? t('listings.create.saveChanges') : t('listings.create.submit')}
+              label={
+                photosBusy
+                  ? t('listings.create.waitingForPhotos')
+                  : editingId
+                    ? t('listings.create.saveChanges')
+                    : t('listings.create.submit')
+              }
               onPress={() => handleSubmit(false)}
               loading={busy}
-              disabled={busy || quotaExceeded}
+              disabled={busy || quotaExceeded || photosBusy}
               testID="submit-listing-button"
             />
             {editingId && editingListing?.canResubmit ? (
               <Button
-                label={t('listings.create.saveAndResubmit')}
+                label={t(photosBusy ? 'listings.create.waitingForPhotos' : 'listings.create.saveAndResubmit')}
                 tone="plain"
                 onPress={() => handleSubmit(true)}
                 loading={busy}
-                disabled={busy}
+                disabled={busy || photosBusy}
                 testID="resubmit-listing-button"
               />
             ) : null}
@@ -755,4 +813,7 @@ const s = StyleSheet.create({
   hint: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.textMuted },
   conditionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   error: { color: colors.danger, fontSize: 13 },
+  noteBox: { backgroundColor: '#FEF3C7', borderRadius: radii.sm, padding: spacing.sm },
+  noteTxt: { fontFamily: fonts.medium, fontSize: 12.5, color: '#92400E' },
+  readOnlyPhoto: { width: 96, height: 96, borderRadius: radii.sm, backgroundColor: colors.mutedSurface },
 })

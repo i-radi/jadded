@@ -14,6 +14,13 @@ export type ListingStatus =
   | "Expired"
   | "SuspendedByReports";
 
+/** Why a listing was rejected; seller-facing responses only. */
+export type ListingRejectionSource =
+  | "moderation"
+  | "takedown"
+  | "reports"
+  | "ban";
+
 export interface UploadedListingMedia {
   storageKey: string;
   url: string;
@@ -72,6 +79,7 @@ export interface SellerListingSummary {
   districtNameEn: string;
   coverPhotoUrl: string | null;
   moderationNote?: string | null;
+  rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
   soldAt?: string | null;
   canRenew?: boolean;
@@ -106,6 +114,7 @@ export interface ListingDetail {
   attributesJson: string;
   status: ListingStatus;
   moderationNote?: string | null;
+  rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
   soldAt?: string | null;
   /** Seller actions, returned by the owner get-for-edit endpoint. */

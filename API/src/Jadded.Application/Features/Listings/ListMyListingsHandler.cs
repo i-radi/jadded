@@ -81,6 +81,7 @@ public sealed class ListMyListingsHandler(
                 l.Condition,
                 l.Status,
                 l.ModerationNote,
+                l.RejectionSource,
                 l.CategoryId,
                 db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameAr).FirstOrDefault() ?? string.Empty,
                 db.Categories.Where(c => c.Id == l.CategoryId).Select(c => c.NameEn).FirstOrDefault() ?? string.Empty,

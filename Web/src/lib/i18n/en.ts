@@ -278,7 +278,7 @@ export const en = {
   "account.avatarRemove": "Remove photo",
   "account.avatarUploading": "Uploading...",
   "account.avatarRemoving": "Removing...",
-  "account.avatarHint": "JPEG, PNG or WebP, up to 5 MB.",
+  "account.avatarHint": "Any JPG or PNG photo. We make it smaller for you.",
   "toast.avatarUpdated": "Profile photo updated.",
   "toast.avatarRemoved": "Profile photo removed.",
 
@@ -424,7 +424,7 @@ export const en = {
 
   "listings.dropzoneTitle": "Drag & drop photos here, or click to select",
   "listings.dropzoneHint":
-    "JPEG, PNG, or WebP • Max 5 MB per photo • {min}–{max} photos",
+    "JPG or PNG photos, we make them smaller for you • {min}–{max} photos",
   "listings.uploading": "Uploading photos...",
   "listings.selectPhotosBtn": "Select Photos",
   "listings.coverBadge": "Cover",
@@ -433,8 +433,6 @@ export const en = {
   "listings.moveNext": "Move later",
   "listings.removePhoto": "Remove photo",
   "listings.errMaxPhotos": "You can upload at most {max} photos.",
-  "listings.errInvalidType": "Only JPEG, PNG, and WebP images are supported.",
-  "listings.errFileTooLarge": "Each photo must be 5 MB or smaller.",
   "listings.sellPageTitle": "Create a New Listing",
   "listings.sellPageSubtitle":
     "Describe your item honestly with clear photos and condition grade.",
@@ -925,6 +923,29 @@ export const en = {
   "adminPlans.freeLimitMerchant": "Free active listings (merchants)",
   "adminPlans.freeDurationDays": "Free listing duration (days)",
   "val.wholeNumberRange": "Enter a whole number within the allowed range.",
+  "nav.menu": "Menu",
+  "nav.openMenu": "Open menu",
+  "nav.closeMenu": "Close menu",
+  "listingDetail.contactBarLabel": "Contact the seller",
+  "listingDetail.stickyCall": "Call",
+  "listingDetail.stickyWhatsapp": "WhatsApp",
+  "err.imageNotImage": "Please choose a photo (JPG or PNG).",
+  "err.imageTooLarge": "This photo is larger than 40 MB. Choose a smaller one.",
+  "err.imageUnreadable": "We could not open this photo. Please choose a JPG or PNG.",
+  "err.imageFailed": "We could not prepare this photo. Try another one.",
+  "listings.preparingPhoto": "Preparing photo {current} of {total}...",
+  "listings.photoStatusWaiting": "Waiting",
+  "listings.photoStatusProcessing": "Preparing",
+  "listings.photoStatusDone": "Ready",
+  "listings.photoStatusFailed": "Failed",
+  "listings.reasonModerationTitle": "Your listing was not approved",
+  "listings.reasonModerationNext": "Fix it, then edit and resubmit.",
+  "listings.reasonTakedownTitle": "Our team removed this listing",
+  "listings.reasonReportsTitle": "Removed after reports were reviewed",
+  "listings.reasonBanTitle": "Your account was suspended",
+  "listings.reasonRejectedTitle": "This listing was rejected",
+  "listings.reasonFinal": "This decision is final.",
+  "listings.reasonSuspended": "Paused while our team reviews reports from other users. You do not need to do anything.",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

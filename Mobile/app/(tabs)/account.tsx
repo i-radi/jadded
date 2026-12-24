@@ -12,6 +12,7 @@ import { useI18n } from '@/contexts/I18nContext'
 import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
+import { compressImage } from '@/lib/media/compress-image'
 import {
   deleteMyAccount,
   getMe,
@@ -21,8 +22,6 @@ import {
   type AuthUserProfile,
 } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
-
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 
 export default function AccountScreen() {
   const router = useRouter()
@@ -96,22 +95,22 @@ export default function AccountScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.85,
+      quality: 1,
+      exif: false,
     })
     if (result.canceled || result.assets.length === 0) return
     const asset = result.assets[0]
-    if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_AVATAR_BYTES) {
-      setAvatarError(t('account.avatar.fileTooLarge'))
-      return
-    }
 
     setAvatarBusy('upload')
     try {
-      const updated = await uploadAvatar({
-        uri: asset.uri,
-        name: asset.fileName ?? `avatar-${Date.now()}.jpg`,
-        type: asset.mimeType ?? 'image/jpeg',
-      })
+      let file
+      try {
+        file = await compressImage(asset, `avatar-${Date.now()}`)
+      } catch {
+        setAvatarError(t('account.avatar.processFailed'))
+        return
+      }
+      const updated = await uploadAvatar(file)
       await applyAvatarResult(updated)
     } catch (err) {
       setAvatarError(mapAvatarError(err, 'account.avatar.uploadFailed'))

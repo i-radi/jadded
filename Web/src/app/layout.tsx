@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import { DirectionToggle } from "@/components/shared/direction-toggle";
 import { EnvironmentBadge } from "@/components/shared/environment-badge";
@@ -9,6 +10,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { brandConfig } from "@/config/brand";
 import { AuthNavActions } from "@/features/auth";
 import { GeoLocationSelector } from "@/features/geo";
+import { MobileHeaderActions } from "@/app/mobile-menu";
 import { Providers } from "@/app/providers";
 import "./globals.css";
 
@@ -36,6 +38,11 @@ export const metadata: Metadata = {
   description: brandConfig.description,
 };
 
+/** `cover` makes `env(safe-area-inset-*)` non-zero on notched phones. */
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -48,19 +55,25 @@ export default function RootLayout({
       >
         <Providers>
           <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-            <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
-              <div className="flex items-center gap-2.5">
+            <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-4 lg:gap-4">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <SiteHeaderBrand />
-                <EnvironmentBadge />
+                <span className="hidden lg:inline-flex">
+                  <EnvironmentBadge />
+                </span>
                 <SiteHeaderNav />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 lg:flex">
                 <GeoLocationSelector />
                 <ThemeToggle />
                 <DirectionToggle />
                 <AuthNavActions />
               </div>
+
+              <Suspense fallback={null}>
+                <MobileHeaderActions />
+              </Suspense>
             </div>
           </header>
 

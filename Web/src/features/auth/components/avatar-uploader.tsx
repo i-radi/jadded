@@ -15,6 +15,7 @@ import {
 } from "@/features/auth/utils/avatar-file";
 import { useI18n } from "@/hooks/use-i18n";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
+import { compressImage, toImageErrorKey } from "@/lib/images/compress-image";
 
 interface AvatarUploaderProps {
   name: string;
@@ -28,9 +29,11 @@ export function AvatarUploader({ name, avatarUrl }: AvatarUploaderProps) {
   const uploadMutation = useUploadAvatar();
   const removeMutation = useRemoveAvatar();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const isBusy = uploadMutation.isPending || removeMutation.isPending;
+  const [isPreparing, setIsPreparing] = useState(false);
+  const isUploading = isPreparing || uploadMutation.isPending;
+  const isBusy = isUploading || removeMutation.isPending;
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     // Reset so picking the same file again still fires `change`.
     event.target.value = "";
@@ -43,9 +46,16 @@ export function AvatarUploader({ name, avatarUrl }: AvatarUploaderProps) {
     }
 
     setErrorMsg(null);
-    uploadMutation.mutate(file, {
-      onError: (error) => setErrorMsg(getUserFriendlyErrorMessage(error, lang)),
-    });
+    setIsPreparing(true);
+    try {
+      uploadMutation.mutate(await compressImage(file), {
+        onError: (error) => setErrorMsg(getUserFriendlyErrorMessage(error, lang)),
+      });
+    } catch (error) {
+      setErrorMsg(t(toImageErrorKey(error)));
+    } finally {
+      setIsPreparing(false);
+    }
   };
 
   const handleRemove = () => {
@@ -78,12 +88,12 @@ export function AvatarUploader({ name, avatarUrl }: AvatarUploaderProps) {
               disabled={isBusy}
               onClick={() => inputRef.current?.click()}
             >
-              {uploadMutation.isPending ? (
+              {isUploading ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <Camera className="size-3.5" aria-hidden="true" />
               )}
-              {uploadMutation.isPending
+              {isUploading
                 ? t("account.avatarUploading")
                 : t("account.avatarChange")}
             </Button>

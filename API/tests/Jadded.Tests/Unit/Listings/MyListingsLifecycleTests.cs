@@ -188,6 +188,39 @@ public sealed class MyListingsLifecycleTests
         Assert.Contains("LISTING_DELETED", actions);
     }
 
+    [Fact]
+    public async Task SellerFacingDtos_ExposeRejectionSource_ToTheOwner()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+        await using var db = CreateInMemoryDb();
+        var (seller, _, cat, dist) = await SeedAsync(db, clock);
+        var currentUser = new TestCurrentUser(seller.Id, seller.Email, UserRoles.User);
+
+        var rejected = MakeListing(seller.Id, cat.Id, dist.Id, "Rejected Fridge", ListingStatuses.Rejected, 4000m, clock.GetUtcNow().UtcDateTime);
+        rejected.RejectionSource = ListingRejectionSources.Reports;
+        rejected.ModerationNote = "Reported as fake";
+        db.Listings.Add(rejected);
+        await db.SaveChangesAsync();
+
+        var list = await new ListMyListingsHandler(db, currentUser, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), clock)
+            .Handle(new ListMyListingsRequest(), CancellationToken.None);
+        Assert.Equal(ListingRejectionSources.Reports, Assert.Single(list.Data!.Items).RejectionSource);
+
+        var detail = await new GetManagedListingHandler(db, currentUser, clock)
+            .Handle(new GetManagedListingRequest(rejected.Id), CancellationToken.None);
+        Assert.Equal(ListingRejectionSources.Reports, detail.Data!.RejectionSource);
+        Assert.Equal("Reported as fake", detail.Data.ModerationNote);
+    }
+
+    [Theory]
+    [InlineData(typeof(PublicListingSummaryDto))]
+    [InlineData(typeof(PublicListingDetailDto))]
+    public void PublicDtos_NeverExposeModerationFields(Type publicDto)
+    {
+        Assert.Null(publicDto.GetProperty("ModerationNote"));
+        Assert.Null(publicDto.GetProperty("RejectionSource"));
+    }
+
     private static async Task<(User Seller, User OtherSeller, Category Cat, District Dist)> SeedAsync(ApplicationDBContext db, FakeTimeProvider clock)
     {
         var seller = new User { Id = Guid.NewGuid(), FullName = "Seller", Email = "seller@jadded.eg", PhoneNumber = "+201012345678", Role = UserRoles.User, IsActive = true, IsEmailVerified = true };

@@ -25,6 +25,11 @@ jest.mock('@/components/auth/WhatsAppOtpModal', () => ({
   WhatsAppOtpModal: () => null,
 }))
 
+const mockCompress = jest.fn()
+jest.mock('@/lib/media/compress-image', () => ({
+  compressImage: (...args: unknown[]) => mockCompress(...args),
+}))
+
 const mockGetMe = jest.fn()
 const mockUploadAvatar = jest.fn()
 const mockRemoveAvatar = jest.fn()
@@ -92,6 +97,7 @@ describe('AccountScreen avatar actions', () => {
     jest.clearAllMocks()
     mockGetMe.mockResolvedValue(profile)
     mockUpdateUser.mockResolvedValue(undefined)
+    mockCompress.mockResolvedValue({ uri: 'file:///cache/me.jpg', name: 'me.jpg', type: 'image/jpeg' })
     requestPermission.mockResolvedValue({ granted: true, status: 'granted' })
     launchLibrary.mockResolvedValue({ canceled: false, assets: [pickedAsset] })
   })
@@ -113,7 +119,7 @@ describe('AccountScreen avatar actions', () => {
     await fireEvent.press(getByTestId('avatar-change-button'))
 
     await waitFor(() =>
-      expect(mockUploadAvatar).toHaveBeenCalledWith({ uri: 'file:///tmp/me.png', name: 'me.png', type: 'image/png' }),
+      expect(mockUploadAvatar).toHaveBeenCalledWith({ uri: 'file:///cache/me.jpg', name: 'me.jpg', type: 'image/jpeg' }),
     )
     await waitFor(() =>
       expect(getByTestId('account-avatar').props.source).toEqual({ uri: `${API_BASE}/api/auth/avatars/u1/new.png` }),
@@ -147,17 +153,26 @@ describe('AccountScreen avatar actions', () => {
     expect(launchLibrary).not.toHaveBeenCalled()
   })
 
-  it('rejects a photo over 5 MB without calling the API', async () => {
-    launchLibrary.mockResolvedValue({
-      canceled: false,
-      assets: [{ ...pickedAsset, fileSize: 5 * 1024 * 1024 + 1 }],
-    })
+  it('compresses a large photo instead of rejecting it', async () => {
+    launchLibrary.mockResolvedValue({ canceled: false, assets: [{ ...pickedAsset, fileSize: 12 * 1024 * 1024 }] })
+    mockUploadAvatar.mockResolvedValue(profile)
     const { getByTestId } = await render(<AccountScreen />, { wrapper })
     await waitFor(() => expect(getByTestId('avatar-change-button')).toBeTruthy())
 
     await fireEvent.press(getByTestId('avatar-change-button'))
 
-    await waitFor(() => expect(getByTestId('avatar-error').props.children).toBe(en['account.avatar.fileTooLarge']))
+    await waitFor(() => expect(mockUploadAvatar).toHaveBeenCalledTimes(1))
+    expect(launchLibrary).toHaveBeenCalledWith(expect.objectContaining({ exif: false }))
+  })
+
+  it('shows a message and uploads nothing when the photo cannot be processed', async () => {
+    mockCompress.mockRejectedValue(new Error('decode'))
+    const { getByTestId } = await render(<AccountScreen />, { wrapper })
+    await waitFor(() => expect(getByTestId('avatar-change-button')).toBeTruthy())
+
+    await fireEvent.press(getByTestId('avatar-change-button'))
+
+    await waitFor(() => expect(getByTestId('avatar-error').props.children).toBe(en['account.avatar.processFailed']))
     expect(mockUploadAvatar).not.toHaveBeenCalled()
   })
 

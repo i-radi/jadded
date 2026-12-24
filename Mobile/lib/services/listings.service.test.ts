@@ -56,9 +56,12 @@ describe('listings.service', () => {
       text: async () => JSON.stringify({ success: true, data: responseData }),
     } as unknown as Response)
 
+    const timer = jest.spyOn(global, 'setTimeout')
     const result = await uploadListingMedia([
       { uri: 'file:///tmp/photo.jpg', name: 'photo.jpg', type: 'image/jpeg' },
     ])
+    expect(timer).toHaveBeenCalledWith(expect.any(Function), 120_000)
+    timer.mockRestore()
 
     expect(result).toEqual(responseData)
     const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
