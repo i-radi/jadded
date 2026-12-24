@@ -13,10 +13,10 @@
 | Sprint | Included Epics / Stories | Story Points | End-of-Sprint Deliverable |
 | --- | --- | :---: | --- |
 | **Sprint 1 (Done)** | `EPIC-00` (`STORY-001`–`003`) + `STORY-004`, `STORY-005`, `STORY-030` | 22 | Full `Jadded` rename & branding across API/Web/Mobile/CI + user profiles, merchant verification, account deletion & legal pages |
-| **Sprint 2** | `STORY-031`, `STORY-032`, `STORY-033`, `STORY-034` + `STORY-007` | 21 | Primary Google & Apple Sign-In, mandatory Email OTP for email/password registration, phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
-| **Sprint 3** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 19 | Egypt geo rollout (Alexandria active with ~30 neighborhoods + Coming Soon waitlist), 6-parent/24-sub category tree & pricing rules |
-| **Sprint 4** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
-| **Sprint 5** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
+| **Sprint 2 (Done)** | `STORY-031`, `STORY-032`, `STORY-033`, `STORY-034` + `STORY-007` | 21 | Primary Google & Apple Sign-In, mandatory Email OTP for email/password registration, phone-onboarding gate, plus Admin user ban & role governance (completes `EPIC-01` core identity) |
+| **Sprint 3 (Done)** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 19 | Egypt geo rollout (Alexandria active with ~30 neighborhoods + Coming Soon waitlist), 6-parent/37-sub category tree & pricing rules |
+| **Sprint 4 (Done)** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
+| **Sprint 5 (Done)** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
 | **Sprint 6** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
 | **Sprint 7** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & WhatsApp OTP flag |
 

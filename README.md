@@ -13,7 +13,7 @@ jadded/
 ├── Mobile/         # Expo v54 React Native + Expo Router + EN/AR RTL + EAS (buyer/seller)
 ├── Business/       # Jadded BRD-002, Epics/Stories, Acceptance Criteria & Jira CSV
 ├── docs/           # Architecture Playbook (docs/playbook/) & OpenAPI spec (docs/swagger/jadded-api-v1.json)
-├── .agents/        # 7 specialized agent roles & 20 skills (including story-delivery-workflow)
+├── .agents/        # 7 specialized agent roles & 25 skills (including story-delivery-workflow)
 └── .github/        # CI/CD workflows (Cloud Run API & Web, Neon Postgres, Expo EAS)
 ```
 
@@ -49,7 +49,7 @@ npm run typecheck && npm test
 
 ## Product & Delivery Docs
 - **Approved BRD (`BRD-002`):** [`Business/docs/02-jadded-marketplace-brd.md`](Business/docs/02-jadded-marketplace-brd.md)
-- **Epics, 30 Stories & 6-Sprint Roadmap:** [`Business/docs/02-jadded-epics-and-stories.md`](Business/docs/02-jadded-epics-and-stories.md)
+- **Epics, 34 Stories & 7-Sprint Roadmap:** [`Business/docs/02-jadded-epics-and-stories.md`](Business/docs/02-jadded-epics-and-stories.md)
 - **Multi-Agent Story Delivery Workflow:** [`.agents/skills/story-delivery-workflow/SKILL.md`](.agents/skills/story-delivery-workflow/SKILL.md)
 
 ## Branching & Deployment Strategy

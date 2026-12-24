@@ -8,7 +8,7 @@ This repository is **Jadded (`جَدِّد`)** (`i-radi/jadded`), an Egyptian pe
 - `Web/` — Next.js 16 (App Router) + React 19 + Tailwind CSS v4 + shadcn/ui + RTL + DataTable
 - `Mobile/` — Expo v54 React Native + Expo Router + EN/AR RTL
 - `Business/` — BRDs, Epics, Stories, Acceptance Criteria, and Jira CSV templates
-- `.agents/` — 7 agent roles (`.agents/agents/`) and 20 skills (`.agents/skills/`)
+- `.agents/` — 7 agent roles (`.agents/agents/`) and 25 skills (`.agents/skills/`)
 - `docs/` — Playbook (`docs/playbook/`) and OpenAPI spec (`docs/swagger/jadded-api-v1.json`)
 
 ## Git & Deployment Policy
