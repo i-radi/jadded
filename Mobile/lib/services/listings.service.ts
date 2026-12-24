@@ -246,3 +246,154 @@ export async function reportListing(
     body: payload,
   })
 }
+
+// ---------------------------------------------------------------------------
+// Public discovery (Sprint 6: STORY-021, 022, 023, 024)
+// ---------------------------------------------------------------------------
+
+export const LISTING_CONDITIONS: ListingCondition[] = ['NewSealed', 'LikeNew', 'UsedGood', 'NeedsMaintenance']
+
+export type SellerAccountType = 'Individual' | 'Merchant'
+
+/** `0` = same district only; `10` / `25` km; omitted = whole governorate. */
+export type FeedRadiusKm = 0 | 10 | 25
+
+export interface PublicListingSummary {
+  id: string
+  title: string
+  priceEgp: number
+  isNegotiable: boolean
+  condition: ListingCondition
+  hasDelivery: boolean
+  isFeatured: boolean
+  categoryId: string
+  categoryNameAr: string
+  categoryNameEn: string
+  governorateId: string
+  districtId: string
+  districtNameAr: string
+  districtNameEn: string
+  coverPhotoUrl: string | null
+  distanceKm: number | null
+  sellerAccountType: SellerAccountType
+  sellerIsVerifiedMerchant: boolean
+  isFavorite: boolean
+  createdAt: string
+}
+
+export interface ListPublicListingsParams {
+  governorateId?: string | null
+  districtId?: string | null
+  radiusKm?: FeedRadiusKm | null
+  categoryId?: string | null
+  condition?: ListingCondition | null
+  minPrice?: number | null
+  maxPrice?: number | null
+  individualsOnly?: boolean
+  search?: string | null
+  page?: number
+  pageSize?: number
+}
+
+export interface PublicListingPhoto {
+  id: string
+  url: string
+  sortOrder: number
+  isCover: boolean
+}
+
+export interface PublicListingSeller {
+  id: string
+  displayName: string
+  accountType: SellerAccountType
+  showroomName: string | null
+  isVerifiedMerchant: boolean
+  memberSince: string
+}
+
+export interface PublicListingDetail {
+  id: string
+  title: string
+  description: string
+  priceEgp: number
+  isNegotiable: boolean
+  condition: ListingCondition
+  defectDescription: string | null
+  hasDelivery: boolean
+  isFeatured: boolean
+  attributesJson: string
+  categoryId: string
+  categoryNameAr: string
+  categoryNameEn: string
+  governorateId: string
+  governorateNameAr: string
+  governorateNameEn: string
+  districtId: string
+  districtNameAr: string
+  districtNameEn: string
+  photos: PublicListingPhoto[]
+  seller: PublicListingSeller
+  viewCount: number
+  isFavorite: boolean
+  isOwner: boolean
+  createdAt: string
+  approvedAt: string | null
+}
+
+export type ContactChannel = 'phone' | 'whatsapp'
+
+export interface ContactRevealResponse {
+  channel: ContactChannel
+  phoneNumber: string
+  whatsAppUrl: string
+}
+
+/**
+ * Public discovery feed. The session token is attached when one exists (so `isFavorite` is
+ * personalised), but guests can call it too.
+ */
+export async function listPublicListings(
+  params?: ListPublicListingsParams,
+): Promise<PagedResult<PublicListingSummary>> {
+  const search = params?.search?.trim()
+  const hasDistrict = Boolean(params?.districtId)
+  return callApi<PagedResult<PublicListingSummary>>('/api/listings', {
+    method: 'GET',
+    query: {
+      governorateId: params?.governorateId,
+      districtId: params?.districtId,
+      // The API ignores radiusKm without an origin district, so never send it alone.
+      radiusKm: hasDistrict ? params?.radiusKm : undefined,
+      categoryId: params?.categoryId,
+      condition: params?.condition,
+      minPrice: params?.minPrice,
+      maxPrice: params?.maxPrice,
+      individualsOnly: params?.individualsOnly ? true : undefined,
+      search: search ? search.slice(0, 100) : undefined,
+      page: params?.page,
+      pageSize: params?.pageSize,
+    },
+  })
+}
+
+/** Public listing detail. Each call counts as a view unless the caller is the seller. */
+export async function getPublicListing(id: string): Promise<PublicListingDetail> {
+  return callApi<PublicListingDetail>(`/api/listings/${id}`, {
+    method: 'GET',
+  })
+}
+
+/**
+ * Reveals the seller phone / WhatsApp link. Throws `ApiRequestError` with code
+ * `CONTACT_AUTH_REQUIRED` (guest), `RATE_LIMITED` (30/hour), `SELLER_CONTACT_UNAVAILABLE`
+ * or `LISTING_NOT_FOUND`.
+ */
+export async function revealListingContact(
+  listingId: string,
+  channel: ContactChannel,
+): Promise<ContactRevealResponse> {
+  return callApi<ContactRevealResponse>(`/api/listings/${listingId}/contact-reveal`, {
+    method: 'POST',
+    body: { channel },
+  })
+}

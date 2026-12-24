@@ -14,6 +14,64 @@ namespace Jadded.Api.Controllers;
 [Authorize]
 public sealed class ListingsController : AppControllerBase
 {
+    /// <summary>Public discovery feed. Results never leave the scope governorate.</summary>
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<PagedResult<PublicListingSummaryDto>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ListPublic(
+        [FromQuery] Guid? governorateId = null,
+        [FromQuery] Guid? districtId = null,
+        [FromQuery] int? radiusKm = null,
+        [FromQuery] Guid? categoryId = null,
+        [FromQuery] string? condition = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] bool individualsOnly = false,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken ct = default) =>
+        NewResult(await Mediator.Send(
+            new ListPublicListingsRequest(
+                governorateId,
+                districtId,
+                radiusKm,
+                categoryId,
+                condition,
+                minPrice,
+                maxPrice,
+                individualsOnly,
+                search,
+                page,
+                pageSize),
+            ct));
+
+    /// <summary>Public listing detail. Never returns the seller's phone number; see contact-reveal.</summary>
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<PublicListingDetailDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPublic(Guid id, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new GetPublicListingRequest(id), ct));
+
+    /// <summary>
+    /// Reveals the seller's phone / WhatsApp link. Anonymous-reachable so guests receive
+    /// 401 CONTACT_AUTH_REQUIRED from the handler instead of the generic UNAUTHORIZED.
+    /// </summary>
+    [HttpPost("{id:guid}/contact-reveal")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.ContactRevealPolicy)]
+    [ProducesResponseType<ApiResponse<ListingContactDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> RevealContact(Guid id, RevealListingContactBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new RevealListingContactRequest(id, body.Channel), ct));
+
     [HttpGet("quota")]
     [ProducesResponseType<ApiResponse<SellerQuotaStatusDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]

@@ -16,6 +16,10 @@ public sealed class Listing : BaseSoftDeleteAuditableEntity<Guid>
     public string? DefectDescription { get; set; }
     public bool HasDelivery { get; set; }
     public bool IsFeatured { get; set; }
+    public DateTime? FeaturedUntil { get; set; }
+    public int ViewCount { get; set; }
+    public int PhoneClickCount { get; set; }
+    public int WhatsAppClickCount { get; set; }
     public string AttributesJson { get; set; } = "{}";
     public string Status { get; set; } = ListingStatuses.PendingReview;
     public string? ModerationNote { get; set; }

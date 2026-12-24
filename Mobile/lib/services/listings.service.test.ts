@@ -4,12 +4,15 @@ import {
   deleteListing,
   getCategoriesTree,
   getManagedListing,
+  getPublicListing,
   getSellerQuota,
   listMyListings,
+  listPublicListings,
   markListingSold,
   reportListing,
   resolveListingMediaUrl,
   resubmitListing,
+  revealListingContact,
   updateListing,
   uploadListingMedia,
 } from '@/lib/services/listings.service'
@@ -195,5 +198,138 @@ describe('listings.service', () => {
       expect.stringContaining('/api/listings/l-1/reports'),
       expect.objectContaining({ method: 'POST' })
     )
+  })
+
+  describe('public discovery (Sprint 6)', () => {
+    const mockOk = (data: unknown, status = 200) =>
+      jest.fn().mockResolvedValue({
+        ok: true,
+        status,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data }),
+      } as unknown as Response)
+
+    const mockFail = (status: number, code: string) =>
+      jest.fn().mockResolvedValue({
+        ok: false,
+        status,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: false, error: { code, message: code } }),
+      } as unknown as Response)
+
+    const queryOf = (url: string) => new URL(url).searchParams
+
+    it('listPublicListings sends every filter as a query param on GET /api/listings', async () => {
+      const page = { items: [], page: 2, pageSize: 20, totalCount: 0 }
+      global.fetch = mockOk(page)
+
+      const res = await listPublicListings({
+        governorateId: 'gov-1',
+        districtId: 'dist-1',
+        radiusKm: 0,
+        categoryId: 'cat-1',
+        condition: 'NeedsMaintenance',
+        minPrice: 0,
+        maxPrice: 5000,
+        individualsOnly: true,
+        search: '  fridge  ',
+        page: 2,
+        pageSize: 20,
+      })
+
+      expect(res).toEqual(page)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(init.method).toBe('GET')
+      expect(new URL(url).pathname).toBe('/api/listings')
+      const q = queryOf(url)
+      expect(q.get('governorateId')).toBe('gov-1')
+      expect(q.get('districtId')).toBe('dist-1')
+      expect(q.get('radiusKm')).toBe('0')
+      expect(q.get('categoryId')).toBe('cat-1')
+      expect(q.get('condition')).toBe('NeedsMaintenance')
+      expect(q.get('minPrice')).toBe('0')
+      expect(q.get('maxPrice')).toBe('5000')
+      expect(q.get('individualsOnly')).toBe('true')
+      expect(q.get('search')).toBe('fridge')
+      expect(q.get('page')).toBe('2')
+      expect(q.get('pageSize')).toBe('20')
+    })
+
+    it('listPublicListings omits empty filters, and radiusKm when there is no origin district', async () => {
+      global.fetch = mockOk({ items: [], page: 1, pageSize: 20, totalCount: 0 })
+
+      await listPublicListings({
+        governorateId: 'gov-1',
+        districtId: null,
+        radiusKm: 10,
+        condition: null,
+        minPrice: null,
+        individualsOnly: false,
+        search: '   ',
+        page: 1,
+      })
+
+      const q = queryOf((global.fetch as jest.Mock).mock.calls[0][0])
+      expect([...q.keys()].sort()).toEqual(['governorateId', 'page'])
+    })
+
+    it('listPublicListings works with no params so the API can default to Alexandria', async () => {
+      global.fetch = mockOk({ items: [], page: 1, pageSize: 20, totalCount: 0 })
+
+      await listPublicListings()
+
+      expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/listings$/)
+    })
+
+    it('listPublicListings caps search at 100 characters', async () => {
+      global.fetch = mockOk({ items: [], page: 1, pageSize: 20, totalCount: 0 })
+
+      await listPublicListings({ search: 'a'.repeat(150) })
+
+      expect(queryOf((global.fetch as jest.Mock).mock.calls[0][0]).get('search')).toHaveLength(100)
+    })
+
+    it('getPublicListing fetches GET /api/listings/{id}', async () => {
+      const detail = { id: 'l-9', title: 'Sofa', photos: [], viewCount: 4, isFavorite: false, isOwner: false }
+      global.fetch = mockOk(detail)
+
+      const res = await getPublicListing('l-9')
+
+      expect(res).toEqual(detail)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/listings\/l-9$/)
+      expect(init.method).toBe('GET')
+    })
+
+    it('revealListingContact posts the channel and returns the phone and WhatsApp link', async () => {
+      const contact = {
+        channel: 'whatsapp',
+        phoneNumber: '+201012345678',
+        whatsAppUrl: 'https://wa.me/201012345678?text=hi',
+      }
+      global.fetch = mockOk(contact)
+
+      const res = await revealListingContact('l-9', 'whatsapp')
+
+      expect(res).toEqual(contact)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/listings\/l-9\/contact-reveal$/)
+      expect(init.method).toBe('POST')
+      expect(JSON.parse(init.body)).toEqual({ channel: 'whatsapp' })
+    })
+
+    it.each([
+      [401, 'CONTACT_AUTH_REQUIRED'],
+      [429, 'RATE_LIMITED'],
+      [409, 'SELLER_CONTACT_UNAVAILABLE'],
+      [404, 'LISTING_NOT_FOUND'],
+    ])('revealListingContact surfaces HTTP %i as ApiRequestError code %s', async (status, code) => {
+      global.fetch = mockFail(status, code)
+
+      await expect(revealListingContact('l-9', 'phone')).rejects.toMatchObject({
+        name: 'ApiRequestError',
+        code,
+      })
+    })
   })
 })

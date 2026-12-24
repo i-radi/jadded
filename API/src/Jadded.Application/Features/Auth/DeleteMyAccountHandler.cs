@@ -105,6 +105,13 @@ public sealed class DeleteMyAccountHandler(
             }
         }
 
+        // Favorites are personal data with no historical value: remove them physically.
+        var favorites = await db.ListingFavorites
+            .Where(f => f.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        db.ListingFavorites.RemoveRange(favorites);
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),

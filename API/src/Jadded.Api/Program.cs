@@ -49,6 +49,7 @@ builder.Services.Configure<JobsOptions>(builder.Configuration.GetSection(JobsOpt
 builder.Services.Configure<MigrationOptions>(builder.Configuration.GetSection(MigrationOptions.SectionName));
 builder.Services.Configure<BootstrapAdminOptions>(builder.Configuration.GetSection(BootstrapAdminOptions.SectionName));
 builder.Services.Configure<TestToolsOptions>(builder.Configuration.GetSection(TestToolsOptions.SectionName));
+builder.Services.Configure<PublicWebOptions>(builder.Configuration.GetSection(PublicWebOptions.SectionName));
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.PostConfigure<EmailOptions>(opts => EmailOptionsConfiguration.ApplyFallbacks(opts, builder.Configuration));
 builder.Services.Configure<PaymentProviderOptions>(builder.Configuration.GetSection(PaymentProviderOptions.SectionName));

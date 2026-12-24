@@ -38,6 +38,12 @@ export const env = createEnv({
     AUTH_REFRESH_PATH: z.string().min(1).default("/auth/refresh"),
     AUTH_ME_PATH: z.string().min(1).default("/auth/me"),
     AUTH_COOKIE_SECURE: booleanString,
+    /**
+     * Public origin of this Web app (e.g. https://jadded.eg). Used for absolute
+     * OpenGraph / canonical URLs on shared listing links. Optional: when unset
+     * the origin is derived from the request's forwarded host. Read at runtime.
+     */
+    SITE_URL: z.string().url().optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -70,6 +76,7 @@ export const env = createEnv({
     AUTH_REFRESH_PATH: process.env.AUTH_REFRESH_PATH,
     AUTH_ME_PATH: process.env.AUTH_ME_PATH,
     AUTH_COOKIE_SECURE: process.env.AUTH_COOKIE_SECURE,
+    SITE_URL: process.env.SITE_URL?.trim() || undefined,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,

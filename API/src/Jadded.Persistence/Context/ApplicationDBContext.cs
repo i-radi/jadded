@@ -13,6 +13,7 @@ using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
 using Jadded.Domain.Products;
 using Jadded.Domain.Settings;
+using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
 using Jadded.Domain.Workflows;
 
@@ -41,6 +42,9 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<Listing> Listings => Set<Listing>();
     public DbSet<ListingPhoto> ListingPhotos => Set<ListingPhoto>();
     public DbSet<ListingReport> ListingReports => Set<ListingReport>();
+    public DbSet<ListingFavorite> ListingFavorites => Set<ListingFavorite>();
+    public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
+    public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

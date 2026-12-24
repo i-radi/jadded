@@ -1,0 +1,23 @@
+"use client";
+
+import Link from "next/link";
+import { LayoutGrid } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { useI18n } from "@/hooks/use-i18n";
+
+/** Primary header navigation (public links). Account links live in AuthNavActions. */
+export function SiteHeaderNav() {
+  const { t } = useI18n();
+
+  return (
+    <nav aria-label={t("nav.browse")} className="hidden lg:flex">
+      <Link
+        href="/"
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        <LayoutGrid className="size-4" aria-hidden="true" />
+        <span>{t("nav.browse")}</span>
+      </Link>
+    </nav>
+  );
+}
