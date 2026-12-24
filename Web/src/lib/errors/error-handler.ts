@@ -1,6 +1,32 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { isAppError } from "@/lib/errors/app-error";
-import { createTranslator, type WebLang } from "@/lib/i18n";
+import {
+  createTranslator,
+  type WebLang,
+  type WebTranslationKey,
+} from "@/lib/i18n";
+
+/** Sprint 7 API error codes (subscriptions, payments, boosts, WhatsApp OTP). */
+const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  PHONE_VERIFICATION_REQUIRED: "err.phoneVerificationRequired",
+  PHONE_ALREADY_VERIFIED: "err.phoneAlreadyVerified",
+  WHATSAPP_OTP_UNAVAILABLE: "err.whatsappOtpUnavailable",
+  PLAN_NOT_FOUND: "err.planNotFound",
+  PLAN_NOT_PURCHASABLE: "err.planNotPurchasable",
+  STARTER_PLAN_PROTECTED: "err.starterPlanProtected",
+  PAYMENT_PROVIDER_UNAVAILABLE: "err.paymentProviderUnavailable",
+  PAYMENT_FAILED: "err.paymentFailed",
+  PAYMENT_PROOF_REQUIRED: "err.paymentProofRequired",
+  DUPLICATE_PAYMENT_REFERENCE: "err.duplicatePaymentReference",
+  PAYMENT_PROOF_ALREADY_PENDING: "err.paymentProofAlreadyPending",
+  PAYMENT_PROOF_NOT_FOUND: "err.paymentProofNotFound",
+  PAYMENT_PROOF_NOT_PENDING: "err.paymentProofNotPending",
+  MANUAL_PAYMENT_UNAVAILABLE: "err.manualPaymentUnavailable",
+  SUBSCRIPTION_NOT_FOUND: "err.subscriptionNotFound",
+  LISTING_NOT_BOOSTABLE: "err.listingNotBoostable",
+  LISTING_ALREADY_BOOSTED: "err.listingAlreadyBoosted",
+  BOOST_NOT_AVAILABLE: "err.boostNotAvailable",
+};
 
 function resolveLang(explicitLang?: WebLang): WebLang {
   if (explicitLang) return explicitLang;
@@ -188,6 +214,12 @@ export function getUserFriendlyErrorMessage(
     }
     if (error.apiCode === "NO_OPEN_REPORTS") {
       return t("err.noOpenReports");
+    }
+    const sprint7Key = error.apiCode
+      ? SPRINT7_ERROR_KEYS[error.apiCode]
+      : undefined;
+    if (sprint7Key) {
+      return t(sprint7Key);
     }
 
     const lower = error.message.toLowerCase();

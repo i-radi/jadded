@@ -38,6 +38,9 @@ public interface IApplicationDBContext
     DbSet<ListingFavorite> ListingFavorites { get; }
     DbSet<SubscriptionPlan> SubscriptionPlans { get; }
     DbSet<UserSubscription> UserSubscriptions { get; }
+    DbSet<ManualPaymentProof> ManualPaymentProofs { get; }
+    DbSet<ListingBoost> ListingBoosts { get; }
+    DbSet<DevicePushToken> DevicePushTokens { get; }
     DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

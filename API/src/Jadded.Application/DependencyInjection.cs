@@ -7,6 +7,7 @@ using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Auth;
 using Jadded.Application.Features.Listings;
+using Jadded.Application.Features.Subscriptions;
 
 namespace Jadded.Application;
 
@@ -32,6 +33,11 @@ public static class DependencyInjection
         services.AddScoped<SocialLoginService>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
         services.AddScoped<IListingNotificationDispatcher, LoggingListingNotificationDispatcher>();
+        services.AddScoped<IEffectivePlanResolver, EffectivePlanResolver>();
+        services.AddScoped<ISubscriptionActivator, SubscriptionActivator>();
+        services.AddScoped<ISubscriptionNotificationDispatcher, SubscriptionNotificationDispatcher>();
+        services.AddScoped<PaymentOptionsReader>();
+        services.AddScoped<WhatsappOtpService>();
 
         return services;
     }

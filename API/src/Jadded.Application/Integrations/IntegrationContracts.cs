@@ -48,6 +48,20 @@ public sealed class WhatsappOptions
     public string VerifyToken { get; set; } = string.Empty;
     public string AppSecret { get; set; } = string.Empty;
     public string ApiVersion { get; set; } = "v21.0";
+
+    /// <summary>The WhatsApp Business phone number id that sends verification codes.</summary>
+    public string PhoneNumberId { get; set; } = string.Empty;
+    public string AccessToken { get; set; } = string.Empty;
+
+    /// <summary>Name of the approved AUTHENTICATION template (copy-code button) and its language.</summary>
+    public string OtpTemplateName { get; set; } = "jadded_otp";
+    public string OtpTemplateLanguage { get; set; } = "ar";
+
+    public bool IsOtpConfigured =>
+        !string.IsNullOrWhiteSpace(PhoneNumberId)
+        && !string.IsNullOrWhiteSpace(AccessToken)
+        && !string.IsNullOrWhiteSpace(OtpTemplateName)
+        && !string.IsNullOrWhiteSpace(OtpTemplateLanguage);
 }
 
 public sealed record WhatsappAccount(string PhoneNumberId, string AccessToken);
@@ -56,6 +70,18 @@ public sealed record WhatsappSendResult(bool Succeeded, string? MessageId = null
 public interface IWhatsappGateway
 {
     Task<WhatsappSendResult> SendTextAsync(WhatsappAccount account, string recipientPhone, string text, CancellationToken ct = default);
+
+    /// <summary>
+    /// Sends a one-time code through an approved AUTHENTICATION template, the only way Meta delivers
+    /// business-initiated codes. <paramref name="recipientPhone"/> is country code + digits, no "+".
+    /// </summary>
+    Task<WhatsappSendResult> SendAuthenticationTemplateAsync(
+        WhatsappAccount account,
+        string recipientPhone,
+        string templateName,
+        string languageCode,
+        string code,
+        CancellationToken ct = default);
 }
 
 public sealed class OAuthOptions

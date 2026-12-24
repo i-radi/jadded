@@ -118,3 +118,35 @@ export async function deleteMyAccount(): Promise<void> {
     method: 'DELETE',
   })
 }
+
+// ---------------------------------------------------------------------------
+// WhatsApp phone verification (STORY-006) — never SMS
+// ---------------------------------------------------------------------------
+
+export interface SendWhatsAppOtpResponse {
+  expiresInSeconds: number
+  resendAfterSeconds: number
+}
+
+export interface VerifyWhatsAppOtpResponse {
+  isPhoneVerified: boolean
+}
+
+/**
+ * Sends a 6-digit code to the profile phone over WhatsApp. Throws `ApiRequestError` with
+ * `PROFILE_PHONE_REQUIRED`, `PHONE_ALREADY_VERIFIED`, `OTP_RATE_LIMITED` (60 s cooldown,
+ * 5 per hour) or `WHATSAPP_OTP_UNAVAILABLE`.
+ */
+export async function sendWhatsAppOtp(): Promise<SendWhatsAppOtpResponse> {
+  return callApi<SendWhatsAppOtpResponse>('/api/auth/whatsapp-otp/send', {
+    method: 'POST',
+  })
+}
+
+/** Throws `ApiRequestError` with `OTP_INVALID_OR_EXPIRED` on a wrong / expired code. */
+export async function verifyWhatsAppOtp(code: string): Promise<VerifyWhatsAppOtpResponse> {
+  return callApi<VerifyWhatsAppOtpResponse>('/api/auth/whatsapp-otp/verify', {
+    method: 'POST',
+    body: { code },
+  })
+}

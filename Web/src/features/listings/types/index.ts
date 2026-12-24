@@ -38,8 +38,10 @@ export interface UploadListingMediaResponse {
 
 export interface SellerQuotaStatus {
   activeListingsCount: number;
-  maxActiveListings: number;
-  remainingSlots: number;
+  /** `null` = unlimited (paid plans). */
+  maxActiveListings: number | null;
+  /** `null` = unlimited (paid plans). */
+  remainingSlots: number | null;
   planCode: string;
   listingDurationDays: number;
 }
@@ -73,6 +75,17 @@ export interface SellerListingSummary {
   expiresAt?: string | null;
   soldAt?: string | null;
   createdAt: string;
+  /** Sprint 7 boost state (present when the API returns it). */
+  isFeatured?: boolean;
+  featuredUntil?: string | null;
+}
+
+/** `POST /listings/{id}/boost` */
+export interface BoostListingResponse {
+  listingId: string;
+  isFeatured: boolean;
+  featuredUntil: string;
+  boostsRemaining: number;
 }
 
 export interface ListingDetail {

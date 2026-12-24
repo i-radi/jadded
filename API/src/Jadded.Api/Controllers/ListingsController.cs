@@ -6,6 +6,7 @@ using Jadded.Api.Http;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Listings;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Api.Controllers;
@@ -154,6 +155,16 @@ public sealed class ListingsController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> MarkSold(Guid id, CancellationToken ct) =>
         NewResult(await Mediator.Send(new MarkListingSoldRequest(id), ct));
+
+    /// <summary>Spends one of the plan's monthly boosts to feature the listing for 7 days.</summary>
+    [HttpPost("{id:guid}/boost")]
+    [ProducesResponseType<ApiResponse<BoostListingResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Boost(Guid id, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new BoostListingRequest(id), ct));
 
     [HttpPost("{id:guid}/resubmit")]
     [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status200OK)]

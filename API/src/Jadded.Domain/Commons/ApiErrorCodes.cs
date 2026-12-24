@@ -97,4 +97,24 @@ public static class ApiErrorCodes
 
     public const string ContactAuthRequired = "CONTACT_AUTH_REQUIRED";
     public const string SellerContactUnavailable = "SELLER_CONTACT_UNAVAILABLE";
+
+    public const string PhoneVerificationRequired = "PHONE_VERIFICATION_REQUIRED";
+    public const string PhoneAlreadyVerified = "PHONE_ALREADY_VERIFIED";
+    public const string WhatsappOtpUnavailable = "WHATSAPP_OTP_UNAVAILABLE";
+
+    public const string PlanNotFound = "PLAN_NOT_FOUND";
+    public const string PlanNotPurchasable = "PLAN_NOT_PURCHASABLE";
+    public const string StarterPlanProtected = "STARTER_PLAN_PROTECTED";
+    public const string PaymentProviderUnavailable = "PAYMENT_PROVIDER_UNAVAILABLE";
+    public const string WebhookSignatureInvalid = "WEBHOOK_SIGNATURE_INVALID";
+    public const string PaymentProofRequired = "PAYMENT_PROOF_REQUIRED";
+    public const string DuplicatePaymentReference = "DUPLICATE_PAYMENT_REFERENCE";
+    public const string PaymentProofAlreadyPending = "PAYMENT_PROOF_ALREADY_PENDING";
+    public const string PaymentProofNotFound = "PAYMENT_PROOF_NOT_FOUND";
+    public const string PaymentProofNotPending = "PAYMENT_PROOF_NOT_PENDING";
+    public const string ManualPaymentUnavailable = "MANUAL_PAYMENT_UNAVAILABLE";
+    public const string SubscriptionNotFound = "SUBSCRIPTION_NOT_FOUND";
+    public const string ListingNotBoostable = "LISTING_NOT_BOOSTABLE";
+    public const string ListingAlreadyBoosted = "LISTING_ALREADY_BOOSTED";
+    public const string BoostNotAvailable = "BOOST_NOT_AVAILABLE";
 }

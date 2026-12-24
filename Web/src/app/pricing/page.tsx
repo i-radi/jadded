@@ -1,0 +1,29 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { PricingView } from "@/features/subscriptions";
+import { getSessionUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = {
+  title: "Plans & Pricing",
+  description:
+    "Jadded seller plans: listing limits, listing duration, featured boosts and monthly prices.",
+};
+
+async function PricingContent() {
+  const user = await getSessionUser();
+  return <PricingView isSignedIn={Boolean(user)} />;
+}
+
+export default function PricingPage() {
+  return (
+    <div className="container mx-auto px-4 py-10">
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-xl border border-border bg-muted/40" />
+        }
+      >
+        <PricingContent />
+      </Suspense>
+    </div>
+  );
+}

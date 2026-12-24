@@ -29,7 +29,7 @@ public sealed class MyListingsLifecycleTests
         db.Listings.AddRange(older, newer, other);
         await db.SaveChangesAsync();
 
-        var handler = new ListMyListingsHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User));
+        var handler = new ListMyListingsHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User), clock);
 
         var allMine = await handler.Handle(new ListMyListingsRequest(), CancellationToken.None);
         Assert.True(allMine.Succeeded);

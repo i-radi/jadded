@@ -106,28 +106,125 @@ public sealed class KashierPaymentProviderAdapter(
             return new WebhookVerificationResult(false, null, null, null, null, null, null);
         }
 
-        var computed = Convert.ToHexStringLower(
-            HMACSHA256.HashData(Encoding.UTF8.GetBytes(Gateway.ApiKey), Encoding.UTF8.GetBytes(rawBody ?? string.Empty)));
-        var valid = CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(computed),
-            Encoding.UTF8.GetBytes(signature.Trim().ToLowerInvariant()));
-
         try
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(rawBody) ? "{}" : rawBody);
             var root = doc.RootElement;
-            var txId = root.TryGetProperty("transactionId", out var tx) ? tx.GetString() : null;
-            var merchantOrder = root.TryGetProperty("merchantOrderId", out var mo) ? mo.GetString() : null;
-            var status = root.TryGetProperty("status", out var st) ? st.GetString() : null;
-            decimal? amount = root.TryGetProperty("amount", out var am) && am.TryGetDecimal(out var dec) ? dec : null;
-            var currency = root.TryGetProperty("currency", out var cur) ? cur.GetString() : null;
-            return new WebhookVerificationResult(valid, root.TryGetProperty("event", out var ev) ? ev.GetString() : null, txId, merchantOrder, status, amount, currency);
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("data", out var data)
+                || data.ValueKind != JsonValueKind.Object)
+            {
+                return new WebhookVerificationResult(false, null, null, null, null, null, null);
+            }
+
+            var payload = BuildSignaturePayload(data);
+            if (payload is null)
+            {
+                return new WebhookVerificationResult(false, null, null, null, null, null, null);
+            }
+
+            var computed = Convert.ToHexStringLower(
+                HMACSHA256.HashData(Encoding.UTF8.GetBytes(Gateway.ApiKey), Encoding.UTF8.GetBytes(payload)));
+            var valid = CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(computed),
+                Encoding.UTF8.GetBytes(signature.Trim().ToLowerInvariant()));
+
+            var eventName = root.TryGetProperty("event", out var ev) && ev.ValueKind == JsonValueKind.String ? ev.GetString() : null;
+            var txId = StringOrNull(data, "transactionId");
+            var merchantOrder = StringOrNull(data, "merchantOrderId");
+            var rawStatus = StringOrNull(data, "status");
+            decimal? amount = data.TryGetProperty("amount", out var am) && am.ValueKind == JsonValueKind.Number && am.TryGetDecimal(out var dec)
+                ? dec
+                : null;
+            var currency = StringOrNull(data, "currency");
+
+            // Kashier sends the same `event` for success and failure, and SUCCESS also arrives for refunds and
+            // voids. Only a successful `pay` event is a completed payment.
+            var paid = string.Equals(eventName, "pay", StringComparison.Ordinal)
+                       && string.Equals(rawStatus, "SUCCESS", StringComparison.OrdinalIgnoreCase);
+            var status = paid ? "paid" : $"{eventName ?? "unknown"}:{rawStatus ?? "unknown"}".ToLowerInvariant();
+
+            return new WebhookVerificationResult(valid, eventName, txId, merchantOrder, status, amount, currency);
         }
         catch (JsonException)
         {
             return new WebhookVerificationResult(false, null, null, null, null, null, null);
         }
     }
+
+    /// <summary>
+    /// Kashier webhook signature input: the keys named in <c>data.signatureKeys</c>, sorted, each rendered as
+    /// <c>key=url-encoded value</c> and joined with <c>&amp;</c>. Returns null when the key list is missing,
+    /// empty, or names a field that is absent or not a scalar.
+    /// https://developers.kashier.io/docs/webhooks
+    /// </summary>
+    public static string? BuildSignaturePayload(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object
+            || !data.TryGetProperty("signatureKeys", out var keysElement)
+            || keysElement.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var keys = new List<string>();
+        foreach (var key in keysElement.EnumerateArray())
+        {
+            if (key.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(key.GetString()))
+            {
+                return null;
+            }
+
+            keys.Add(key.GetString()!);
+        }
+
+        if (keys.Count == 0)
+        {
+            return null;
+        }
+
+        keys.Sort(StringComparer.Ordinal);
+
+        var builder = new StringBuilder(256);
+        foreach (var key in keys)
+        {
+            if (!data.TryGetProperty(key, out var value))
+            {
+                return null;
+            }
+
+            string text;
+            switch (value.ValueKind)
+            {
+                case JsonValueKind.String:
+                    text = value.GetString() ?? string.Empty;
+                    break;
+                case JsonValueKind.Number:
+                    text = value.GetRawText();
+                    break;
+                case JsonValueKind.True:
+                    text = "true";
+                    break;
+                case JsonValueKind.False:
+                    text = "false";
+                    break;
+                default:
+                    return null;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append('&');
+            }
+
+            builder.Append(key).Append('=').Append(Uri.EscapeDataString(text));
+        }
+
+        return builder.ToString();
+    }
+
+    private static string? StringOrNull(JsonElement data, string name) =>
+        data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     public async Task<CreatePayoutResult> SendPayoutAsync(CreatePayoutRequest request, CancellationToken ct = default)
     {

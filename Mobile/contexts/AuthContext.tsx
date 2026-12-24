@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { clearSession, loadSession, saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
+import { registerPushToken, unregisterPushToken } from '@/lib/push/push-notifications'
 import { logout } from '@/lib/services/auth.service'
 
 interface AuthContextValue {
@@ -28,16 +29,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void loadSession().then((s) => {
       setSession(s)
       setLoading(false)
+      // Refreshes the device registration for a returning signed-in user (silent no-op otherwise).
+      if (s) void registerPushToken()
     })
   }, [])
 
   const signIn = useCallback(async (next: AuthSession) => {
     await saveSession(next)
     setSession(next)
+    // Best-effort and never awaited: asks for notification permission, then registers the device.
+    void registerPushToken()
   }, [])
 
   const signOut = useCallback(async () => {
     const refreshToken = session?.refreshToken
+    // Must run while the access token is still valid; it never throws.
+    await unregisterPushToken()
     if (refreshToken) {
       await logout(refreshToken).catch(() => {})
     }

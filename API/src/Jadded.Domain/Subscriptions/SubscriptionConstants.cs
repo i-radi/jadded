@@ -48,4 +48,49 @@ public static class SubscriptionPaymentMethods
         InstaPay,
         VodafoneCash,
     };
+
+    public static readonly IReadOnlySet<string> Online = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Paymob,
+        Kashier,
+    };
+
+    public static readonly IReadOnlySet<string> Manual = new HashSet<string>(StringComparer.Ordinal)
+    {
+        InstaPay,
+        VodafoneCash,
+    };
+}
+
+public static class ManualPaymentProofStatuses
+{
+    public const string Pending = "Pending";
+    public const string Approved = "Approved";
+    public const string Rejected = "Rejected";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Pending,
+        Approved,
+        Rejected,
+    };
+}
+
+public static class EffectivePlanSources
+{
+    public const string Subscription = "Subscription";
+    public const string LaunchPromo = "LaunchPromo";
+    public const string Free = "Free";
+}
+
+public static class SubscriptionRules
+{
+    /// <summary>Every paid cycle lasts 30 days.</summary>
+    public const int CycleDays = 30;
+
+    /// <summary>A boost keeps a listing featured for 7 days.</summary>
+    public const int BoostDays = 7;
+
+    /// <summary>Sellers are reminded this many days before their plan ends.</summary>
+    public const int ExpiryReminderDays = 3;
 }

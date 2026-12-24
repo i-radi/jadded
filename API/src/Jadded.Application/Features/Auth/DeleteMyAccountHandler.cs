@@ -112,6 +112,13 @@ public sealed class DeleteMyAccountHandler(
 
         db.ListingFavorites.RemoveRange(favorites);
 
+        // A deleted account must not receive pushes on any device.
+        var pushTokens = await db.DevicePushTokens
+            .Where(t => t.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        db.DevicePushTokens.RemoveRange(pushTokens);
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),

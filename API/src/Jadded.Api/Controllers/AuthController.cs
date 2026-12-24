@@ -100,6 +100,28 @@ public sealed class AuthController : AppControllerBase
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
+    /// <summary>Sends a 6-digit code to the profile phone on WhatsApp (never SMS).</summary>
+    [HttpPost("whatsapp-otp/send")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<SendWhatsappOtpResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> SendWhatsappOtp(CancellationToken ct) =>
+        NewResult(await Mediator.Send(new SendWhatsappOtpRequest(), ct));
+
+    [HttpPost("whatsapp-otp/verify")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<VerifyWhatsappOtpResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> VerifyWhatsappOtp(VerifyWhatsappOtpRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
     [HttpDelete("me")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

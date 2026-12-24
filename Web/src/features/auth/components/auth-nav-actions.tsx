@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   BadgeCheck,
+  Crown,
   Heart,
   List,
   LogOut,
@@ -54,6 +55,14 @@ export function AuthNavActions() {
         >
           <Heart className="size-4" />
           <span className="hidden md:inline">{t("nav.favorites")}</span>
+        </Link>
+        <Link
+          href="/subscription"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          aria-label={t("nav.mySubscription")}
+        >
+          <Crown className="size-4" />
+          <span className="hidden xl:inline">{t("nav.mySubscription")}</span>
         </Link>
         {isAdmin ? (
           <Link

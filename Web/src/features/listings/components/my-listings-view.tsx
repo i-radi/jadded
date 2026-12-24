@@ -10,8 +10,10 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -25,9 +27,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { isAppError } from "@/lib/errors/app-error";
+import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import {
+  useBoostListing,
   useDeleteListing,
   useMarkListingSold,
   useMyListings,
@@ -39,6 +44,10 @@ import type {
   ListingStatus,
   SellerListingSummary,
 } from "@/features/listings/types";
+import {
+  isQuotaExhausted,
+  resolveFeaturedUntil,
+} from "@/features/listings/utils/seller-utils";
 
 const STATUS_FILTERS: {
   value: ListingStatus | "ALL";
@@ -128,8 +137,16 @@ export function MyListingsView() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [confirmAction, setConfirmAction] = useState<{
-    type: "sold" | "delete";
+    type: "sold" | "delete" | "boost";
     item: SellerListingSummary;
+  } | null>(null);
+  // Boosts made in this session, keyed by listing id -> featuredUntil.
+  const [sessionBoosts, setSessionBoosts] = useState<Record<string, string>>(
+    {}
+  );
+  const [boostError, setBoostError] = useState<{
+    message: string;
+    showPricingLink: boolean;
   } | null>(null);
 
   const { data: quota } = useSellerQuota();
@@ -143,6 +160,58 @@ export function MyListingsView() {
   const markSoldMutation = useMarkListingSold();
   const resubmitMutation = useResubmitListing();
   const deleteMutation = useDeleteListing();
+  const boostMutation = useBoostListing();
+  const quotaFull = isQuotaExhausted(quota);
+  const isConfirmBusy =
+    markSoldMutation.isPending ||
+    deleteMutation.isPending ||
+    boostMutation.isPending;
+
+  const closeConfirm = () => {
+    setConfirmAction(null);
+    setBoostError(null);
+  };
+
+  const handleConfirm = async () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === "boost") {
+      setBoostError(null);
+      try {
+        const result = await boostMutation.mutateAsync(confirmAction.item.id);
+        setSessionBoosts((prev) => ({
+          ...prev,
+          [result.listingId]: result.featuredUntil,
+        }));
+        toast.success(
+          t("toast.listingBoosted")
+            .replace(
+              "{date}",
+              new Date(result.featuredUntil).toLocaleDateString()
+            )
+            .replace("{count}", String(result.boostsRemaining))
+        );
+        closeConfirm();
+      } catch (error) {
+        setBoostError({
+          message: getUserFriendlyErrorMessage(error, lang),
+          showPricingLink:
+            isAppError(error) && error.apiCode === "BOOST_NOT_AVAILABLE",
+        });
+      }
+      return;
+    }
+
+    try {
+      if (confirmAction.type === "sold") {
+        await markSoldMutation.mutateAsync(confirmAction.item.id);
+      } else {
+        await deleteMutation.mutateAsync(confirmAction.item.id);
+      }
+      closeConfirm();
+    } catch {
+      // The mutation hooks already toast the localized error.
+    }
+  };
 
   const items = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -165,16 +234,29 @@ export function MyListingsView() {
       </div>
 
       {quota ? (
-        <Alert variant={quota.remainingSlots <= 0 ? "destructive" : "default"}>
+        <Alert variant={quotaFull ? "destructive" : "default"}>
           <Info className="size-4" />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              {t("listings.quotaBanner")
-                .replace("{active}", String(quota.activeListingsCount))
-                .replace("{max}", String(quota.maxActiveListings))}
+              {quota.maxActiveListings === null
+                ? t("listings.quotaBannerUnlimited").replace(
+                    "{active}",
+                    String(quota.activeListingsCount)
+                  )
+                : t("listings.quotaBanner")
+                    .replace("{active}", String(quota.activeListingsCount))
+                    .replace("{max}", String(quota.maxActiveListings))}
             </span>
-            {quota.remainingSlots <= 0 ? (
-              <span className="font-medium">{t("listings.quotaReached")}</span>
+            {quotaFull ? (
+              <span className="flex flex-wrap items-center gap-2 font-medium">
+                {t("listings.quotaReached")}
+                <Link
+                  href="/pricing"
+                  className={buttonVariants({ size: "sm", variant: "outline" })}
+                >
+                  {t("listings.boostUpgradeCta")}
+                </Link>
+              </span>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -249,6 +331,8 @@ export function MyListingsView() {
               const canResubmit = item.status === "NeedsRevision";
               const canMarkSold = item.status === "Approved";
               const canDelete = item.status !== "SuspendedByReports";
+              const featuredUntil = resolveFeaturedUntil(item, sessionBoosts);
+              const canBoost = item.status === "Approved" && !featuredUntil;
 
               return (
                 <Card
@@ -277,9 +361,17 @@ export function MyListingsView() {
                       <Badge variant={statusProps.variant}>
                         {t(statusProps.labelKey)}
                       </Badge>
-                      <Badge variant="outline">
-                        {t(getConditionLabelKey(item.condition))}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {featuredUntil ? (
+                          <Badge className="gap-1">
+                            <Sparkles className="size-3" />
+                            {t("listings.featuredBadge")}
+                          </Badge>
+                        ) : null}
+                        <Badge variant="outline">
+                          {t(getConditionLabelKey(item.condition))}
+                        </Badge>
+                      </div>
                     </div>
                     <CardTitle className="line-clamp-1 text-base">
                       {item.title}
@@ -310,6 +402,14 @@ export function MyListingsView() {
                         {t("listings.expiresOn")}{" "}
                         <span dir="ltr">
                           {new Date(item.expiresAt).toLocaleDateString()}
+                        </span>
+                      </p>
+                    ) : null}
+                    {featuredUntil ? (
+                      <p className="text-xs font-medium text-primary">
+                        {t("listings.featuredUntil")}{" "}
+                        <span dir="ltr">
+                          {new Date(featuredUntil).toLocaleDateString()}
                         </span>
                       </p>
                     ) : null}
@@ -345,6 +445,21 @@ export function MyListingsView() {
                       >
                         <RefreshCw className="size-3.5" />
                         {t("listings.resubmitBtn")}
+                      </Button>
+                    ) : null}
+
+                    {canBoost ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={boostMutation.isPending}
+                        onClick={() => {
+                          setBoostError(null);
+                          setConfirmAction({ type: "boost", item });
+                        }}
+                      >
+                        <Sparkles className="size-3.5" />
+                        {t("listings.boostBtn")}
                       </Button>
                     ) : null}
 
@@ -419,7 +534,9 @@ export function MyListingsView() {
               <CardTitle>
                 {confirmAction.type === "sold"
                   ? t("listings.confirmMarkSoldTitle")
-                  : t("listings.confirmDeleteTitle")}
+                  : confirmAction.type === "boost"
+                    ? t("listings.confirmBoostTitle")
+                    : t("listings.confirmDeleteTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
@@ -429,38 +546,52 @@ export function MyListingsView() {
               <p>
                 {confirmAction.type === "sold"
                   ? t("listings.confirmMarkSoldDesc")
-                  : t("listings.confirmDeleteDesc")}
+                  : confirmAction.type === "boost"
+                    ? t("listings.confirmBoostDesc")
+                    : t("listings.confirmDeleteDesc")}
               </p>
+              {confirmAction.type === "boost" && boostError ? (
+                <Alert variant="destructive" className="mt-3">
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span>{boostError.message}</span>
+                    {boostError.showPricingLink ? (
+                      <Link
+                        href="/pricing"
+                        className={buttonVariants({
+                          size: "sm",
+                          variant: "outline",
+                        })}
+                      >
+                        {t("listings.boostUpgradeCta")}
+                      </Link>
+                    ) : null}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setConfirmAction(null)}
+                disabled={isConfirmBusy}
+                onClick={closeConfirm}
               >
                 {t("account.cancel")}
               </Button>
               <Button
                 type="button"
                 variant={confirmAction.type === "delete" ? "destructive" : "default"}
-                disabled={
-                  markSoldMutation.isPending || deleteMutation.isPending
-                }
-                onClick={async () => {
-                  if (confirmAction.type === "sold") {
-                    await markSoldMutation.mutateAsync(confirmAction.item.id);
-                  } else {
-                    await deleteMutation.mutateAsync(confirmAction.item.id);
-                  }
-                  setConfirmAction(null);
-                }}
+                disabled={isConfirmBusy}
+                onClick={() => void handleConfirm()}
               >
-                {markSoldMutation.isPending || deleteMutation.isPending ? (
+                {isConfirmBusy ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : null}
                 {confirmAction.type === "sold"
                   ? t("listings.markSoldBtn")
-                  : t("listings.deleteBtn")}
+                  : confirmAction.type === "boost"
+                    ? t("listings.boostBtn")
+                    : t("listings.deleteBtn")}
               </Button>
             </CardFooter>
           </Card>

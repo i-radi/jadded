@@ -61,7 +61,11 @@ public sealed record SellerListingSummaryDto(
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
     DateTime? SoldAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+
+    // True only while a boost is running; FeaturedUntil is null otherwise.
+    bool IsFeatured,
+    DateTime? FeaturedUntil);
 
 public sealed record ListingDetailDto(
     Guid Id,
@@ -99,7 +103,9 @@ public sealed record ListingDetailDto(
 
 public sealed record SellerQuotaStatusDto(
     string PlanCode,
-    int MaxActiveListings,
+
+    // Null on an unlimited plan, for both the limit and the remaining slots.
+    int? MaxActiveListings,
     int ActiveListingsCount,
-    int RemainingSlots,
+    int? RemainingSlots,
     int ListingDurationDays);

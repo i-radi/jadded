@@ -41,8 +41,9 @@ export type ListingStatus =
 export interface SellerQuotaStatus {
   planCode: string
   activeListingsCount: number
-  maxActiveListings: number
-  remainingSlots: number
+  /** `null` = unlimited (Sprint 7 plans). */
+  maxActiveListings: number | null
+  remainingSlots: number | null
   listingDurationDays: number
   isMerchant?: boolean
 }

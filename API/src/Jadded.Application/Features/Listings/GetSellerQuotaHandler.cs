@@ -26,11 +26,12 @@ public sealed class GetSellerQuotaHandler(
                 l => l.SellerId == currentUser.Id && ListingStatuses.QuotaConsuming.Contains(l.Status),
                 cancellationToken);
 
-        var remaining = Math.Max(0, quota.MaxActiveListings - activeCount);
+        var max = quota.MaxActiveListings;
+        int? remaining = max is { } limit ? Math.Max(0, limit - activeCount) : null;
 
         return Success(new SellerQuotaStatusDto(
             quota.PlanCode,
-            quota.MaxActiveListings,
+            max,
             activeCount,
             remaining,
             quota.ListingDurationDays));

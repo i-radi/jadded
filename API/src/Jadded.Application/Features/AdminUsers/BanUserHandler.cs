@@ -89,6 +89,12 @@ public sealed partial class BanUserHandler(
             listing.UpdatedAt = now;
         }
 
+        var pushTokens = await db.DevicePushTokens
+            .Where(t => t.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        db.DevicePushTokens.RemoveRange(pushTokens);
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),

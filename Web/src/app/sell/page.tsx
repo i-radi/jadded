@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ListingForm } from "@/features/listings";
+import { SellListingForm } from "@/app/sell/sell-listing-form";
 import { getSessionUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ async function SellGuard() {
     redirect("/login?redirect=/sell");
   }
 
-  return <ListingForm mode="create" />;
+  return <SellListingForm phoneNumber={user.phoneNumber ?? null} />;
 }
 
 export default function SellPage() {

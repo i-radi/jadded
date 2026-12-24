@@ -11,6 +11,7 @@ const PROTECTED_PREFIXES = [
   "/sell",
   "/my-listings",
   "/favorites",
+  "/subscription",
 ];
 const AUTH_PAGES = ["/login", "/register"];
 

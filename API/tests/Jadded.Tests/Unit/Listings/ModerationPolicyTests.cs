@@ -97,7 +97,8 @@ public sealed class ModerationPolicyTests
         var handler = new CreateListingHandler(
             db,
             new TestCurrentUser(seller.Id, seller.Email),
-            new DefaultSellerQuotaProvider(db),
+            Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.QuotaProvider(db),
+            new Jadded.Tests.Unit.Subscriptions.FakeAppSettingsStore(),
             notifier,
             new EmptyHeaderAccessor(),
             clock,
