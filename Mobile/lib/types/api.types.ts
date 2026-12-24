@@ -23,7 +23,10 @@ export type PagedResult<T> = {
   items: T[]
   page: number
   pageSize: number
-  total: number
+  /** Total rows across all pages (API `PagedResult<T>.totalCount`). */
+  totalCount?: number
+  /** @deprecated Legacy name kept for older callers; the API sends `totalCount`. */
+  total?: number
 }
 
 export type KeysetPage<T> = {

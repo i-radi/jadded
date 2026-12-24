@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
 import { Button } from '@/components/ui/Button'
@@ -14,11 +14,14 @@ import { rtlText } from '@/lib/i18n/rtl-style'
 import { login } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { isValidEmail } from '@/lib/utils/format'
+import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
 export default function LoginScreen() {
   const router = useRouter()
   const { signIn } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
+  // Set when a guest was sent here from a gated action (contact, favorite) so we can go back.
+  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -34,7 +37,11 @@ export default function LoginScreen() {
     try {
       const session = await login({ email: email.trim(), password })
       await signIn(session)
-      router.replace('/(tabs)')
+      if (returnTo) {
+        router.dismissTo(returnTo as Href)
+      } else {
+        router.replace('/(tabs)')
+      }
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
         router.push({
@@ -70,7 +77,7 @@ export default function LoginScreen() {
 
           <Card style={{ gap: spacing.sm }}>
             <Text style={[s.title, rtlText(isRTL)]}>{t('auth.loginTitle')}</Text>
-            <SocialAuthButtons />
+            <SocialAuthButtons returnTo={returnTo} />
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
             <Input
               label={t('auth.email')}

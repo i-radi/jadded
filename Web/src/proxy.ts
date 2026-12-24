@@ -10,6 +10,7 @@ const PROTECTED_PREFIXES = [
   "/complete-profile",
   "/sell",
   "/my-listings",
+  "/favorites",
 ];
 const AUTH_PAGES = ["/login", "/register"];
 
@@ -27,6 +28,9 @@ function isAdminCookie(rawUser?: string): boolean {
  * Next.js 16 Route Guard (equivalent to ASP.NET Core auth middleware).
  * Redirects unauthenticated users away from protected routes, enforces Admin
  * role on /admin/*, and redirects signed-in users away from /login and /register.
+ *
+ * Public (guest) routes are everything NOT listed in PROTECTED_PREFIXES — in
+ * particular the discovery feed `/` and listing detail `/listings/[id]`.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -39,7 +43,10 @@ export function proxy(request: NextRequest) {
   );
   if (isProtected && !hasSession) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set(
+      "redirect",
+      `${pathname}${request.nextUrl.search}`
+    );
     return NextResponse.redirect(loginUrl);
   }
 

@@ -6,6 +6,7 @@ using Jadded.Domain.Items;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
+using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Workflows;
 
 namespace Jadded.Persistence.Configurations;
@@ -354,6 +355,10 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.DefectDescription).HasColumnName("defect_description").HasMaxLength(1000);
         builder.Property(x => x.HasDelivery).HasColumnName("has_delivery");
         builder.Property(x => x.IsFeatured).HasColumnName("is_featured");
+        builder.Property(x => x.FeaturedUntil).HasColumnName("featured_until");
+        builder.Property(x => x.ViewCount).HasColumnName("view_count");
+        builder.Property(x => x.PhoneClickCount).HasColumnName("phone_click_count");
+        builder.Property(x => x.WhatsAppClickCount).HasColumnName("whatsapp_click_count");
         builder.Property(x => x.AttributesJson).HasColumnName("attributes_json").HasColumnType("jsonb");
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
         builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
@@ -410,5 +415,60 @@ internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<List
         builder.HasIndex(x => new { x.ListingId, x.ReporterId }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ListingId, x.Status }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingFavoriteConfiguration : IEntityTypeConfiguration<ListingFavorite>
+{
+    public void Configure(EntityTypeBuilder<ListingFavorite> builder)
+    {
+        builder.ToTable("listing_favorites", "public");
+        builder.HasKey(x => new { x.UserId, x.ListingId });
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);
+        builder.HasIndex(x => x.ListingId);
+    }
+}
+
+internal sealed class SubscriptionPlanConfiguration : IEntityTypeConfiguration<SubscriptionPlan>
+{
+    public void Configure(EntityTypeBuilder<SubscriptionPlan> builder)
+    {
+        builder.ToTable("subscription_plans", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.Code).HasColumnName("code").HasMaxLength(32);
+        builder.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(80);
+        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(80);
+        builder.Property(x => x.MaxActiveListings).HasColumnName("max_active_listings");
+        builder.Property(x => x.ListingDurationDays).HasColumnName("listing_duration_days");
+        builder.Property(x => x.MonthlyPriceEgp).HasColumnName("monthly_price_egp").HasPrecision(12, 2);
+        builder.Property(x => x.PriorityWeight).HasColumnName("priority_weight");
+        builder.Property(x => x.FeaturedBoostsPerMonth).HasColumnName("featured_boosts_per_month");
+        builder.Property(x => x.IsActive).HasColumnName("is_active");
+        builder.HasIndex(x => x.Code).IsUnique().HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class UserSubscriptionConfiguration : IEntityTypeConfiguration<UserSubscription>
+{
+    public void Configure(EntityTypeBuilder<UserSubscription> builder)
+    {
+        builder.ToTable("user_subscriptions", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.PlanId).HasColumnName("plan_id");
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
+        builder.Property(x => x.StartsAt).HasColumnName("starts_at");
+        builder.Property(x => x.EndsAt).HasColumnName("ends_at");
+        builder.Property(x => x.PaymentMethod).HasColumnName("payment_method").HasMaxLength(32);
+        builder.Property(x => x.ExternalTransactionId).HasColumnName("external_transaction_id").HasMaxLength(128);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<SubscriptionPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => new { x.UserId, x.Status, x.EndsAt }).HasFilter("is_deleted = false");
     }
 }

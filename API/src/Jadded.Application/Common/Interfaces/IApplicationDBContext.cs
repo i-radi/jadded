@@ -7,6 +7,7 @@ using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
 using Jadded.Domain.Products;
 using Jadded.Domain.Settings;
+using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
 using Jadded.Domain.Workflows;
 
@@ -34,6 +35,9 @@ public interface IApplicationDBContext
     DbSet<Listing> Listings { get; }
     DbSet<ListingPhoto> ListingPhotos { get; }
     DbSet<ListingReport> ListingReports { get; }
+    DbSet<ListingFavorite> ListingFavorites { get; }
+    DbSet<SubscriptionPlan> SubscriptionPlans { get; }
+    DbSet<UserSubscription> UserSubscriptions { get; }
     DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

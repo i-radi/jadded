@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { ApiRequestError } from '@/lib/api/http'
@@ -10,7 +10,7 @@ import { rtlText } from '@/lib/i18n/rtl-style'
 import { loginWithApple, loginWithGoogle, type SocialAuthResponse } from '@/lib/services/social-auth.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
-export function SocialAuthButtons() {
+export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {}) {
   const router = useRouter()
   const { signIn } = useAuth()
   const { t, isRTL } = useI18n()
@@ -76,6 +76,8 @@ export function SocialAuthButtons() {
     await signIn(session)
     if (session.requiresProfileCompletion || session.user?.requiresProfileCompletion) {
       router.replace('/(auth)/complete-profile')
+    } else if (returnTo) {
+      router.dismissTo(returnTo as Href)
     } else {
       router.replace('/(tabs)')
     }

@@ -1,18 +1,15 @@
 import { Suspense } from "react";
 import { HomeHero } from "@/components/shared/home-hero";
-import { ProductCatalog } from "@/features/products";
+import { ListingsFeed, PublicListingGridSkeleton } from "@/features/listings";
+import { getSessionUser } from "@/lib/auth/session";
 
-function CatalogFallback() {
-  return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <div
-          key={index}
-          className="h-80 animate-pulse rounded-xl border border-border bg-muted/40"
-        />
-      ))}
-    </div>
-  );
+/**
+ * Guests can browse the feed; the session only decides whether the heart
+ * toggle acts immediately or sends the visitor to sign in first.
+ */
+async function DiscoveryFeed() {
+  const user = await getSessionUser();
+  return <ListingsFeed isAuthenticated={Boolean(user)} />;
 }
 
 export default function HomePage() {
@@ -20,11 +17,9 @@ export default function HomePage() {
     <div className="container mx-auto space-y-10 px-4 py-10">
       <HomeHero />
 
-      <div id="catalog-section">
-        <Suspense fallback={<CatalogFallback />}>
-          <ProductCatalog />
-        </Suspense>
-      </div>
+      <Suspense fallback={<PublicListingGridSkeleton />}>
+        <DiscoveryFeed />
+      </Suspense>
     </div>
   );
 }
