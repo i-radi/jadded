@@ -119,29 +119,115 @@ public sealed class PaymobPaymentProviderAdapter(
         try
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(rawBody) ? "{}" : rawBody);
-            var obj = doc.RootElement.TryGetProperty("obj", out var o) ? o : doc.RootElement;
-            var txId = obj.TryGetProperty("id", out var idEl) ? idEl.ToString() : null;
-            var merchantRef = obj.TryGetProperty("order", out var ord) && ord.TryGetProperty("merchant_order_id", out var mr)
-                ? mr.GetString()
-                : null;
-            var success = obj.TryGetProperty("success", out var sc) && sc.GetBoolean();
-            var amountCents = obj.TryGetProperty("amount_cents", out var ac) && ac.TryGetDecimal(out var dec) ? dec / 100m : (decimal?)null;
-            var currency = obj.TryGetProperty("currency", out var cur) ? cur.GetString() : null;
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("obj", out var obj)
+                || obj.ValueKind != JsonValueKind.Object)
+            {
+                return new WebhookVerificationResult(false, null, null, null, null, null, null);
+            }
 
-            // Validate HMAC over rawBody when callback secret is configured
+            var payload = BuildTransactionHmacPayload(obj);
+            if (payload is null)
+            {
+                return new WebhookVerificationResult(false, null, null, null, null, null, null);
+            }
+
             var computed = Convert.ToHexStringLower(
-                HMACSHA512.HashData(Encoding.UTF8.GetBytes(gateway.HmacSecret), Encoding.UTF8.GetBytes(rawBody)));
+                HMACSHA512.HashData(Encoding.UTF8.GetBytes(gateway.HmacSecret), Encoding.UTF8.GetBytes(payload)));
             var matches = CryptographicOperations.FixedTimeEquals(
                 Encoding.UTF8.GetBytes(computed),
                 Encoding.UTF8.GetBytes(providedHmac.Trim().ToLowerInvariant()));
 
-            return new WebhookVerificationResult(matches, success ? "payment.succeeded" : "payment.failed", txId, merchantRef, success ? "paid" : "failed", amountCents, currency);
+            var txId = obj.TryGetProperty("id", out var idEl) ? ScalarText(idEl) : null;
+            var merchantRef = obj.TryGetProperty("order", out var ord)
+                              && ord.ValueKind == JsonValueKind.Object
+                              && ord.TryGetProperty("merchant_order_id", out var mr)
+                              && mr.ValueKind != JsonValueKind.Null
+                ? ScalarText(mr)
+                : null;
+            var amount = obj.TryGetProperty("amount_cents", out var ac) && ac.ValueKind == JsonValueKind.Number && ac.TryGetDecimal(out var dec)
+                ? dec / 100m
+                : (decimal?)null;
+            var currency = obj.TryGetProperty("currency", out var cur) && cur.ValueKind == JsonValueKind.String ? cur.GetString() : null;
+
+            // A payment only counts when it succeeded, is final, and was not reversed.
+            var paid = IsTrue(obj, "success")
+                       && !IsTrue(obj, "pending")
+                       && !IsTrue(obj, "is_refunded")
+                       && !IsTrue(obj, "is_voided")
+                       && !IsTrue(obj, "error_occured");
+
+            return new WebhookVerificationResult(matches, paid ? "payment.succeeded" : "payment.failed", txId, merchantRef, paid ? "paid" : "failed", amount, currency);
         }
         catch (JsonException)
         {
             return new WebhookVerificationResult(false, null, null, null, null, null, null);
         }
     }
+
+    /// <summary>
+    /// Paymob "Transaction Processed" callback HMAC input: the values of these keys of <c>obj</c>, in this
+    /// documented order, concatenated with no separator. The order is Paymob's, not a strict sort.
+    /// https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback
+    /// </summary>
+    private static readonly string[][] TransactionHmacKeys =
+    [
+        ["amount_cents"],
+        ["created_at"],
+        ["currency"],
+        ["error_occured"],
+        ["has_parent_transaction"],
+        ["id"],
+        ["integration_id"],
+        ["is_3d_secure"],
+        ["is_auth"],
+        ["is_capture"],
+        ["is_refunded"],
+        ["is_standalone_payment"],
+        ["is_voided"],
+        ["order", "id"],
+        ["owner"],
+        ["pending"],
+        ["source_data", "pan"],
+        ["source_data", "sub_type"],
+        ["source_data", "type"],
+        ["success"],
+    ];
+
+    /// <summary>Returns the string Paymob signs for a transaction callback, or null when a signed key is absent.</summary>
+    public static string? BuildTransactionHmacPayload(JsonElement obj)
+    {
+        var builder = new StringBuilder(256);
+        foreach (var path in TransactionHmacKeys)
+        {
+            var current = obj;
+            foreach (var segment in path)
+            {
+                if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(segment, out current))
+                {
+                    return null;
+                }
+            }
+
+            builder.Append(ScalarText(current));
+        }
+
+        return builder.ToString();
+    }
+
+    private static bool IsTrue(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+    // Booleans as lowercase true/false and numbers as sent, matching Paymob's worked example.
+    // The docs do not say how null is rendered; it is treated as an empty string.
+    private static string ScalarText(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String => value.GetString() ?? string.Empty,
+        JsonValueKind.True => "true",
+        JsonValueKind.False => "false",
+        JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+        _ => value.GetRawText(),
+    };
 }
 
 public sealed class PaymobSendPayoutAdapter(

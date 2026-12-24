@@ -13,7 +13,7 @@
 Sprint 7 is the first sprint that needs real third-party accounts. In order of urgency:
 
 1. **Manual payments (InstaPay / Vodafone Cash)** work with **no external account**: enter the receiving details in the Admin Portal and they are live.
-2. **Online payments (Paymob and/or Kashier)** need merchant accounts **and a code fix before go-live**: the webhook signature checks in the existing adapters have never been run against real provider payloads and are expected to reject them (see section 2.4).
+2. **Online payments (Paymob and/or Kashier)** need merchant accounts and **one sandbox payment per provider before go-live**: the webhook signature checks follow each provider's published documentation but have not been run against a real callback (see section 2.4).
 3. **Push notifications** need a **new EAS build** plus Android FCM credentials.
 4. **WhatsApp OTP** is off by default and needs a Meta WhatsApp Business account and an approved template before the flag is switched on.
 5. **Background jobs:** Production runs with `Jobs__Enabled=false`, so subscription expiry and 3-day reminder notifications are not sent until jobs are enabled. Entitlement itself does not depend on the job.
@@ -73,12 +73,14 @@ Callback URLs to register with the providers:
 - Paymob transaction processed callback: `https://<api-host>/api/webhooks/payments/paymob`
 - Kashier webhook: `https://<api-host>/api/webhooks/payments/kashier`
 
-### 2.4 Known blocker — webhook signature verification
-- The adapters (`PaymobPaymentProviderAdapter`, `KashierPaymentProviderAdapter`) compute their signature over the raw request body. Each provider documents its own scheme (a concatenation of selected fields for Paymob; a signed key list for Kashier), so **real callbacks are expected to fail verification and return `401`**.
-- This fails safe: nothing is activated on an unverified callback. The effect is that a paid subscription would stay `PendingPayment`.
-- **Before enabling a provider:** capture a sandbox callback, fix the adapter's `VerifyWebhook` against it, and add a test using that payload. Until then, keep the provider unconfigured and use manual payments.
+### 2.4 Webhook signature verification — built from the providers' docs, sandbox check still required
+- **Kashier:** the keys in `data.signatureKeys` are sorted, rendered as `key=url-encoded value` joined by `&`, and signed with HMAC-SHA256 using the **Payment API Key** (`PaymentProviders__KashierEg__ApiKey`, not the Secret Key); the result is compared with the `x-kashier-signature` header. The test vector published in Kashier's webhook guide passes in the test suite. Only a `pay` event with status `SUCCESS` activates a subscription.
+- **Paymob:** the 20 documented fields of `obj` are concatenated in Paymob's documented order and signed with HMAC-SHA512 using the HMAC secret; the result is compared with the `hmac` query parameter. The concatenated string matches Paymob's worked example, but Paymob does not publish the secret for that example, so the final hash has **not** been checked against a real Paymob value.
+- **Still to confirm in the Paymob sandbox:** that the callback's `obj.order.merchant_order_id` carries the `special_reference` sent at checkout (Paymob's page does not say which field holds it). If it does not, the callback is acknowledged but nothing activates.
+- Both checks fail safe: an unverified callback returns `401` and activates nothing.
+- **Before going live:** make one sandbox payment per provider and confirm the plan becomes Active.
 
-### 2.5 Smoke Test Checklist (after 2.4 is fixed)
+### 2.5 Smoke Test Checklist
 - [ ] Sandbox card payment for `توضيب`: the callback page turns to success and the plan is Active for 30 days.
 - [ ] Re-send the same callback: nothing changes.
 - [ ] Tamper with the signature: `401`, nothing activated.
@@ -160,8 +162,8 @@ Callback URLs to register with the providers:
 | Integration / Account | Purpose | Sprint | Status |
 | :--- | :--- | :--- | :--- |
 | **InstaPay / Vodafone Cash details** | Manual subscription payments | Sprint 7 | **Needed now** *(Admin Portal, no account)* |
-| **Paymob** | Online checkout + webhook | Sprint 7 | **Needed before online checkout** *(adapter fix required first — §2.4)* |
-| **Kashier** | Alternative online checkout | Sprint 7 | **Optional** *(same adapter caveat)* |
+| **Paymob** | Online checkout + webhook | Sprint 7 | **Needed before online checkout** *(sandbox payment check first — §2.4)* |
+| **Kashier** | Alternative online checkout | Sprint 7 | **Optional** *(same sandbox check)* |
 | **New EAS build** | Ship `expo-notifications` | Sprint 7 | **Needed now** *(for push)* |
 | **Firebase / FCM V1 (Android)** | Push delivery on Android | Sprint 7 | **Needed now** *(for push)* |
 | **Meta WhatsApp Business + template** | WhatsApp OTP (`STORY-006`) | Sprint 7 | **Optional** *(flag off by default)* |
