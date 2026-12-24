@@ -560,6 +560,7 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(endpoint, {
         method: "POST",
+        headers: languageHeaders(request),
         body: JSON.stringify(body),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -662,6 +663,7 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(env.AUTH_OAUTH_GOOGLE_PATH, {
         method: "POST",
+        headers: languageHeaders(request),
         body: JSON.stringify({ idToken }),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -761,6 +763,7 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_VERIFY_PATH, {
         method: "POST",
+        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email, code: body.code }),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -816,6 +819,7 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_RESEND_PATH, {
         method: "POST",
+        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email }),
       });
       const payload = await upstream.json().catch(() => ({}));

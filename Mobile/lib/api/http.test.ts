@@ -1,5 +1,6 @@
 import { apiFetch, callApi, ApiRequestError } from '@/lib/api/http'
 import { clearSession, getSession, saveSession } from '@/lib/api/session'
+import { setCurrentLanguage } from '@/lib/i18n/language'
 
 describe('http client', () => {
   const originalFetch = global.fetch
@@ -31,6 +32,23 @@ describe('http client', () => {
 
     expect(res.success).toBe(true)
     expect(nextCursor).toBe('cursor-abc')
+  })
+
+  it('sends the current app language as Accept-Language', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data: null }),
+    } as unknown as Response)
+    global.fetch = fetchMock
+
+    await apiFetch('/api/auth/register', { method: 'POST', auth: false, body: {} })
+    setCurrentLanguage('en')
+    await apiFetch('/api/auth/register', { method: 'POST', auth: false, body: {} })
+    setCurrentLanguage('ar')
+
+    expect(fetchMock.mock.calls.map(([, init]) => init.headers['Accept-Language'])).toEqual(['ar', 'en'])
   })
 
   it('throws ApiRequestError from callApi on failure envelope', async () => {

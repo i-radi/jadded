@@ -220,7 +220,7 @@ export default function MyListingsScreen() {
   }
 
   return (
-    <AuthGuard>
+    <AuthGuard returnTo="/listings/mine">
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => router.back()}>

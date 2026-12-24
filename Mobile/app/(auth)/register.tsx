@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
 import { Button } from '@/components/ui/Button'
@@ -13,12 +13,14 @@ import { rtlText } from '@/lib/i18n/rtl-style'
 import { register as registerAccount, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { isValidEmail } from '@/lib/utils/format'
+import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 import { isValidPassword } from '@/lib/utils/password'
 
 const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
 export default function RegisterScreen() {
   const router = useRouter()
+  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
   const { t, lang, setLang, isRTL } = useI18n()
 
   const [fullName, setFullName] = useState('')
@@ -62,6 +64,7 @@ export default function RegisterScreen() {
           params: {
             email: res.email || email.trim(),
             cooldown: String(res.resendCooldownSeconds ?? 60),
+            ...(returnTo ? { returnTo } : {}),
           },
         })
       }
@@ -93,7 +96,7 @@ export default function RegisterScreen() {
 
           <Card style={{ gap: spacing.sm }}>
             <Text style={[s.title, rtlText(isRTL)]}>{t('auth.registerTitle')}</Text>
-            <SocialAuthButtons />
+            <SocialAuthButtons returnTo={returnTo} />
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
             <Input
               label={t('auth.fullName')}
@@ -152,7 +155,9 @@ export default function RegisterScreen() {
               secureTextEntry
             />
             <Button label={t('auth.register')} onPress={handleRegister} disabled={!canSubmit} loading={busy} />
-            <TouchableOpacity style={s.linkWrap} onPress={() => router.replace('/(auth)/login')}>
+            <TouchableOpacity style={s.linkWrap} onPress={() =>
+              router.replace(returnTo ? { pathname: '/(auth)/login', params: { returnTo } } : '/(auth)/login')
+            }>
               <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.hasAccount')}</Text>
             </TouchableOpacity>
           </Card>

@@ -45,10 +45,12 @@ export default function LoginScreen() {
       }
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
-        router.push({
-          pathname: '/(auth)/verify-email',
-          params: { email: email.trim() },
-        })
+        if (returnTo) {
+          // Replace, so no login screen is left behind when registration ends on `returnTo`.
+          router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim(), returnTo } })
+        } else {
+          router.push({ pathname: '/(auth)/verify-email', params: { email: email.trim() } })
+        }
         return
       }
       if (err instanceof ApiRequestError && err.code === 'USER_BANNED') {
@@ -111,7 +113,15 @@ export default function LoginScreen() {
               <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.forgot.link')}</Text>
             </TouchableOpacity>
             <Button label={t('auth.signIn')} onPress={handleLogin} disabled={!canSubmit} loading={busy} />
-            <TouchableOpacity style={s.linkWrap} onPress={() => router.push('/(auth)/register')}>
+            <TouchableOpacity
+              style={s.linkWrap}
+              onPress={() =>
+                returnTo
+                  ? router.replace({ pathname: '/(auth)/register', params: { returnTo } })
+                  : router.push('/(auth)/register')
+              }
+              testID="register-link"
+            >
               <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.noAccount')}</Text>
             </TouchableOpacity>
           </Card>

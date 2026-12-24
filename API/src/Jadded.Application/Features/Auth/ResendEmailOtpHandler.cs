@@ -52,7 +52,7 @@ public sealed class ResendEmailOtpHandler(
 
         var code = await emailOtpService.PrepareOtpAsync(user, OtpPurposes.RegisterEmail, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        await emailOtpService.SendOtpEmailAsync(user.Email, OtpPurposes.RegisterEmail, code, cancellationToken);
+        await emailOtpService.SendOtpEmailAsync(user, OtpPurposes.RegisterEmail, code, cancellationToken);
 
         return Success(new ResendEmailOtpResponse(true, EmailOtpService.CooldownSeconds));
     }

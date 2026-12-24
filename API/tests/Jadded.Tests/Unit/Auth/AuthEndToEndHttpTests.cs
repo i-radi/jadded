@@ -266,7 +266,13 @@ public sealed class AuthEndToEndHttpTests
     {
         public Dictionary<string, string> CodesByEmail { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public Task SendAsync(EmailMessage message, CancellationToken ct = default) => Task.CompletedTask;
+        public List<EmailMessage> Messages { get; } = [];
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
+        }
 
         public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default)
         {

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using MediatR;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Jobs;
 
@@ -51,7 +53,18 @@ public sealed class RunScheduledJobsHandler(
             return Unauthorized<RunScheduledJobsResponse>("Authentication required.");
         }
 
-        return Success(new RunScheduledJobsResponse(await runner.RunAllAsync(cancellationToken)));
+        var results = await runner.RunAllAsync(cancellationToken);
+
+        // A non-2xx answer is what makes the external scheduler retry and alert.
+        return results.All(r => r.Succeeded)
+            ? Success(new RunScheduledJobsResponse(results))
+            : new Response<RunScheduledJobsResponse>
+            {
+                StatusCode = HttpStatusCode.InternalServerError,
+                Succeeded = false,
+                ErrorCode = ApiErrorCodes.InternalError,
+                Message = "One or more scheduled jobs failed.",
+            };
     }
 
     // Hashing first gives equal-length inputs, so the comparison time does not depend on the secret.

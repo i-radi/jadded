@@ -33,7 +33,7 @@ public static class DependencyInjection
         services.AddScoped<PasswordChangedNotifier>();
         services.AddScoped<SocialLoginService>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
-        services.AddScoped<IListingNotificationDispatcher, LoggingListingNotificationDispatcher>();
+        services.AddScoped<IListingNotificationDispatcher, ListingNotificationDispatcher>();
         services.AddScoped<IEffectivePlanResolver, EffectivePlanResolver>();
         services.AddScoped<ISubscriptionActivator, SubscriptionActivator>();
         services.AddScoped<ISubscriptionNotificationDispatcher, SubscriptionNotificationDispatcher>();

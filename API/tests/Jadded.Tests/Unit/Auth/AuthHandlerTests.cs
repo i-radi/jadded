@@ -28,7 +28,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         var regResult = await register.Handle(new RegisterRequest("Jadded User", "user@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
 
         Assert.True(regResult.Succeeded);
@@ -145,7 +145,7 @@ public sealed class AuthHandlerTests
         // Register Individual user
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         var regResult = await register.Handle(new RegisterRequest("Ali Seller", "ali@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         Assert.True(regResult.Succeeded);
         var verifyOtp = new VerifyEmailOtpHandler(db, tokenService, clock);
@@ -193,7 +193,7 @@ public sealed class AuthHandlerTests
         var hasher = new PasswordHasherService();
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
 
         // First registration creates unverified user + hashed OtpCode
         var first = await register.Handle(new RegisterRequest("First Name", "otp@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
@@ -245,7 +245,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Unverified", "unverified@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var sendsBeforeLogin = emailSender.SendCodeCount;
 
@@ -287,7 +287,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Attempt User", "attempts@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var validCode = emailSender.CodesByEmail["attempts@jadded.eg"];
         var wrongCode = validCode == "000000" ? "999999" : "000000";
@@ -333,7 +333,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Resend User", "resend@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var firstCode = emailSender.CodesByEmail["resend@jadded.eg"];
 

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
+import { LanguageSync } from "@/features/auth";
 import { makeQueryClient } from "@/lib/query/query-client";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>{children}</NuqsAdapter>
+      <LanguageSync />
       <Toaster
         theme={theme}
         position={dir === "rtl" ? "top-left" : "top-right"}

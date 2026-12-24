@@ -86,6 +86,7 @@ export const ar: Record<TranslationKey, string> = {
   'account.deleteTitle': 'حذف حسابي نهائياً',
   'account.deleteDesc': 'عند حذف حسابك سيتم إخفاء جميع إعلاناتك فوراً وإزالة بياناتك الشخصية ولا يمكن التراجع.',
   'account.deleteConfirm': 'تأكيد الحذف النهائي',
+  'push.channelName': 'تحديثات الإعلانات والحساب',
   'account.legalTitle': 'الشروط والخصوصية والأمان',
   'account.signedOutDesc': 'سجّل الدخول لإدارة إعلاناتك وملفك الشخصي وإعدادات حسابك.',
   'account.avatar.label': 'الصورة الشخصية',

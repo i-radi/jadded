@@ -1,14 +1,18 @@
-import { useEffect } from 'react'
-import { useRouter, type Href } from 'expo-router'
+import { useEffect, useRef } from 'react'
+import { usePathname, useRouter, type Href } from 'expo-router'
 import { loadNotifications, routeForNotificationData } from '@/lib/push/push-notifications'
 
 /**
- * Renders nothing. Shows notifications while the app is open and opens the My Subscription
- * screen when the user taps a subscription notification (including a tap that launched the app).
+ * Renders nothing. Shows notifications while the app is open and opens the matching screen (My
+ * Subscription or My Listings) when the user taps one (including a tap that launched the app).
  * A no-op wherever push is unavailable (Expo Go, web).
  */
 export function PushNotificationRouter() {
   const router = useRouter()
+  const pathname = usePathname()
+  // Read through a ref: the tap listener is registered once.
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
 
   useEffect(() => {
     const Notifications = loadNotifications()
@@ -31,7 +35,10 @@ export function PushNotificationRouter() {
         if (handled.has(request.identifier)) return
         handled.add(request.identifier)
         const route = routeForNotificationData(request.content.data)
-        if (route) router.push(route as Href)
+        if (!route) return
+        // Already there: replace it (which reloads it) instead of stacking a second copy.
+        if (route === pathnameRef.current) router.replace(route as Href)
+        else router.push(route as Href)
       }
 
       const last = Notifications.getLastNotificationResponse()

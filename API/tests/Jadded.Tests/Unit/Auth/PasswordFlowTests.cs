@@ -370,7 +370,7 @@ public sealed class PasswordFlowTests
         public EmailOtpService Otp { get; }
 
         private PasswordChangedNotifier Notifier =>
-            new(Emails, new NullRequestHeaderAccessor(), NullLogger<PasswordChangedNotifier>.Instance);
+            new(Db, Emails, NullLogger<PasswordChangedNotifier>.Instance);
 
         public async Task<User> AddUserAsync(Action<User>? configure = null)
         {

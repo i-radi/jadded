@@ -84,6 +84,7 @@ export const en = {
   'account.deleteTitle': 'Delete My Account',
   'account.deleteDesc': 'Permanently delete your account, hide all listings, and sign out of all sessions.',
   'account.deleteConfirm': 'Confirm Permanent Deletion',
+  'push.channelName': 'Listing and account updates',
   'account.legalTitle': 'Terms, Privacy & Safety',
   'account.signedOutDesc': 'Sign in to manage your listings, profile, and account settings.',
   'account.avatar.label': 'Profile photo',

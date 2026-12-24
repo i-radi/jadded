@@ -36,7 +36,6 @@ public sealed partial class BanUserHandler(
     ICurrentUser currentUser,
     IAccessTokenStateCheck accessTokenStateCheck,
     IEmailSender emailSender,
-    IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider,
     ILogger<BanUserHandler> logger)
     : ResponseHandler, IRequestHandler<BanUserRequest, Response<AdminUserSummaryDto>>
@@ -112,18 +111,17 @@ public sealed partial class BanUserHandler(
         await db.SaveChangesAsync(cancellationToken);
         accessTokenStateCheck.InvalidateUser(user.Id);
 
-        await TrySendBanEmailAsync(user.Email, trimmedReason, cancellationToken);
+        await TrySendBanEmailAsync(user, trimmedReason, cancellationToken);
 
         return Success(AdminUserMapper.ToSummary(user));
     }
 
-    private async Task TrySendBanEmailAsync(string toEmail, string reason, CancellationToken cancellationToken)
+    private async Task TrySendBanEmailAsync(User user, string reason, CancellationToken cancellationToken)
     {
+        var toEmail = user.Email;
         try
         {
-            var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-            var isArabic = string.IsNullOrWhiteSpace(acceptLanguage)
-                || acceptLanguage.Trim().StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+            var isArabic = user.PreferredLanguage == UserLanguages.Arabic;
 
             var (subject, text, html) = isArabic
                 ? (

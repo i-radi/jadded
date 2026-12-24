@@ -21,6 +21,7 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     public DateTime? BannedAt { get; set; }
     public string? AvatarStorageKey { get; set; }
     public string? AvatarUrl { get; set; }
+    public string PreferredLanguage { get; set; } = UserLanguages.Arabic;
 }
 
 public static class UserRoles
@@ -32,6 +33,18 @@ public static class UserRoles
     {
         Admin,
         User,
+    };
+}
+
+public static class UserLanguages
+{
+    public const string Arabic = "ar";
+    public const string English = "en";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Arabic,
+        English,
     };
 }
 

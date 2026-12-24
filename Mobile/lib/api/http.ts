@@ -1,5 +1,6 @@
 import type { ApiResponse } from '@/lib/types/api.types'
 import { clearSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+import { getCurrentLanguage } from '@/lib/i18n/language'
 
 export const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '')
 
@@ -49,6 +50,7 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        'Accept-Language': getCurrentLanguage(),
         ...(options.headers ?? {}),
         ...(options.body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

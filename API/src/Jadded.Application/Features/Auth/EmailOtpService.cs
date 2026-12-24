@@ -98,14 +98,17 @@ public sealed class EmailOtpService(
         return code;
     }
 
-    public Task SendOtpEmailAsync(string email, string purpose, string code, CancellationToken cancellationToken)
+    public Task SendOtpEmailAsync(User user, string purpose, string code, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
+        // The user asked for this code from a screen, so that screen's language wins over the stored one.
         var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-        var language = string.IsNullOrWhiteSpace(acceptLanguage) ? "ar" : acceptLanguage;
+        var language = string.IsNullOrWhiteSpace(acceptLanguage) ? user.PreferredLanguage : acceptLanguage;
         var emailPurpose = purpose == OtpPurposes.ResetPassword
             ? EmailCodePurpose.PasswordReset
             : EmailCodePurpose.EmailVerification;
-        return emailSender.SendCodeAsync(email, emailPurpose, code, language, cancellationToken);
+        return emailSender.SendCodeAsync(user.Email, emailPurpose, code, language, cancellationToken);
     }
 
     public static string ComputeHash(Guid userId, string purpose, string code)

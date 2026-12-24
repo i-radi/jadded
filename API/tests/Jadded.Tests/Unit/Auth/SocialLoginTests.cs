@@ -90,7 +90,7 @@ public sealed class SocialLoginTests
         var emailSender = new NoOpEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Pending User", "linkme@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
 
         var verifier = new FakeExternalIdentityVerifier
@@ -117,6 +117,25 @@ public sealed class SocialLoginTests
         Assert.False(pwLogin.Succeeded);
         Assert.Equal(HttpStatusCode.Unauthorized, pwLogin.StatusCode);
         Assert.Equal(ApiErrorCodes.InvalidCredentials, pwLogin.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("en-GB", "en")]
+    [InlineData(null, "ar")]
+    public async Task SocialLogin_FirstSignIn_StoresTheRequestLanguage(string? acceptLanguage, string expected)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+        await using var db = CreateInMemoryDb();
+        var verifier = new FakeExternalIdentityVerifier
+        {
+            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-lang", "lang@jadded.eg", true, "Lang"),
+        };
+        var handler = new GoogleOAuthLoginHandler(CreateService(db, verifier, clock, acceptLanguage: acceptLanguage));
+
+        var result = await handler.Handle(new GoogleOAuthLoginRequest("token"), CancellationToken.None);
+
+        Assert.Equal(expected, result.Data!.User.PreferredLanguage);
+        Assert.Equal(expected, (await db.Users.SingleAsync()).PreferredLanguage);
     }
 
     [Fact]
@@ -192,7 +211,7 @@ public sealed class SocialLoginTests
         var verifier = new FakeExternalIdentityVerifier();
         var emptyOAuth = Options.Create(new OAuthOptions());
         var tokenService = new JwtTokenService(Options.Create(new AuthOptions()), clock);
-        var service = new SocialLoginService(db, verifier, tokenService, emptyOAuth, clock);
+        var service = new SocialLoginService(db, verifier, tokenService, emptyOAuth, new EmptyHeaderAccessor(), clock);
         var handler = new GoogleOAuthLoginHandler(service);
 
         var result = await handler.Handle(new GoogleOAuthLoginRequest("token"), CancellationToken.None);
@@ -284,7 +303,8 @@ public sealed class SocialLoginTests
         ApplicationDBContext db,
         IExternalIdentityVerifier verifier,
         TimeProvider clock,
-        ITokenService? tokenService = null)
+        ITokenService? tokenService = null,
+        string? acceptLanguage = null)
     {
         var oauth = Options.Create(new OAuthOptions
         {
@@ -296,6 +316,7 @@ public sealed class SocialLoginTests
             verifier,
             tokenService ?? new JwtTokenService(Options.Create(new AuthOptions()), clock),
             oauth,
+            new EmptyHeaderAccessor(acceptLanguage),
             clock);
     }
 
@@ -326,9 +347,9 @@ public sealed class SocialLoginTests
         public Guid? SessionId => null;
     }
 
-    private sealed class EmptyHeaderAccessor : IRequestHeaderAccessor
+    private sealed class EmptyHeaderAccessor(string? acceptLanguage = null) : IRequestHeaderAccessor
     {
-        public string? GetHeader(string name) => null;
+        public string? GetHeader(string name) => name == "Accept-Language" ? acceptLanguage : null;
         public void SetResponseHeader(string name, string value) { }
     }
 

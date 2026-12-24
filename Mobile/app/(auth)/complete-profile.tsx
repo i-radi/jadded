@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -11,11 +11,17 @@ import { useI18n } from '@/contexts/I18nContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { updateProfile, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
 const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
 export default function CompleteProfileScreen() {
   const router = useRouter()
+  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
+  const leave = () => {
+    if (returnTo) router.dismissTo(returnTo as Href)
+    else router.replace('/(tabs)')
+  }
   const { user, updateUser } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
 
@@ -52,7 +58,7 @@ export default function CompleteProfileScreen() {
         showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
       })
       await updateUser(updatedUser)
-      router.replace('/(tabs)')
+      leave()
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
     } finally {
@@ -123,7 +129,7 @@ export default function CompleteProfileScreen() {
             <Button
               label={t('auth.skipForNow')}
               tone="plain"
-              onPress={() => router.replace('/(tabs)')}
+              onPress={leave}
               disabled={busy}
               testID="skip-profile-button"
             />

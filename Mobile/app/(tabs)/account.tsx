@@ -27,7 +27,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 export default function AccountScreen() {
   const router = useRouter()
   const { session, loading, signOut, updateUser } = useAuth()
-  const { t, isRTL } = useI18n()
+  const { t, lang, setLang, isRTL } = useI18n()
   const { paidPlansEnabled } = usePublicConfig()
 
   const [profile, setProfile] = useState<AuthUserProfile | null>(null)
@@ -274,6 +274,12 @@ export default function AccountScreen() {
                 tone="plain"
                 onPress={handlePassword}
                 testID="account-password-button"
+              />
+              <Button
+                label={t('auth.switchLang')}
+                tone="plain"
+                onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}
+                testID="account-language-button"
               />
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>

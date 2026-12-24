@@ -196,7 +196,6 @@ public sealed class CreateListingTests
             new TestCurrentUser(adminId, "admin@jadded.eg"),
             new NoOpAccessTokenStateCheck(),
             new NoOpEmailSender(),
-            new EmptyHeaderAccessor(),
             clock,
             NullLogger<BanUserHandler>.Instance);
         var banRes = await banHandler.Handle(new BanUserRequest(seller.Id, "Fraudulent listing"), CancellationToken.None);

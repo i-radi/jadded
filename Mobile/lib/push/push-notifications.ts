@@ -2,10 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import { Platform } from 'react-native'
+import { ar } from '@/lib/i18n/ar'
+import { en } from '@/lib/i18n/en'
+import { getCurrentLanguage } from '@/lib/i18n/language'
 import { registerDevicePushToken, removeDevicePushToken, type PushPlatform } from '@/lib/services/devices.service'
 
 /**
- * Push registration for subscription events (Sprint 7).
+ * Push registration for subscription (Sprint 7) and listing (STORY-049) events.
  *
  * Everything here is best-effort and must never throw or block sign-in / sign-out:
  * Expo Go, simulators, web, a denied permission, a build without push credentials and a
@@ -14,6 +17,13 @@ import { registerDevicePushToken, removeDevicePushToken, type PushPlatform } fro
 
 export const PUSH_TOKEN_STORAGE_KEY = 'jadded.pushToken'
 export const SUBSCRIPTION_ROUTE = '/subscription'
+export const MY_LISTINGS_ROUTE = '/listings/mine'
+/**
+ * The API sends no `channelId`, so pushes land on one of these: `default` (what Expo's push
+ * service documents) or the channel `expo-notifications` itself falls back to on Android.
+ */
+export const DEFAULT_CHANNEL_ID = 'default'
+export const FALLBACK_CHANNEL_ID = 'expo_notifications_fallback_notification_channel'
 
 type NotificationsModule = typeof import('expo-notifications')
 
@@ -46,6 +56,30 @@ function currentPlatform(): PushPlatform | null {
   return Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null
 }
 
+/**
+ * Android only: creates the channels pushes arrive on, or renames them after a language
+ * change. No `sound` is given, so they keep the system's default notification sound.
+ */
+export async function ensureNotificationChannels(): Promise<void> {
+  try {
+    if (Platform.OS !== 'android') return
+    const Notifications = loadNotifications()
+    if (!Notifications) return
+    const name = (getCurrentLanguage() === 'ar' ? ar : en)['push.channelName']
+    await Notifications.setNotificationChannelAsync(DEFAULT_CHANNEL_ID, {
+      name,
+      importance: Notifications.AndroidImportance.DEFAULT,
+    })
+    // HIGH is what `expo-notifications` itself gives this channel; do not lower it.
+    await Notifications.setNotificationChannelAsync(FALLBACK_CHANNEL_ID, {
+      name,
+      importance: Notifications.AndroidImportance.HIGH,
+    })
+  } catch {
+    // Push is optional.
+  }
+}
+
 /** Asks for permission if needed and returns the Expo push token, or `null` when unavailable. */
 export async function getExpoPushToken(): Promise<string | null> {
   try {
@@ -56,12 +90,8 @@ export async function getExpoPushToken(): Promise<string | null> {
     const Notifications = loadNotifications()
     if (!Notifications) return null
 
-    if (platform === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.DEFAULT,
-      })
-    }
+    // Android 13 needs a channel before it shows the permission prompt.
+    await ensureNotificationChannels()
 
     let permission = await Notifications.getPermissionsAsync()
     if (!permission.granted && permission.canAskAgain !== false) {
@@ -109,12 +139,13 @@ export async function unregisterPushToken(): Promise<void> {
 /**
  * In-app route for a tapped notification: subscription events (`subscription_activated`,
  * `subscription_expiring`, `subscription_expired`) and `payment_proof_rejected` open the
- * My Subscription screen. Anything else is ignored.
+ * My Subscription screen; `listing` events open My Listings. Anything else is ignored.
  */
 export function routeForNotificationData(data: unknown): string | null {
   if (!data || typeof data !== 'object') return null
   const type = (data as { type?: unknown }).type
   if (typeof type !== 'string') return null
+  if (type === 'listing') return MY_LISTINGS_ROUTE
   if (type.startsWith('subscription_') || type === 'payment_proof_rejected') return SUBSCRIPTION_ROUTE
   return null
 }

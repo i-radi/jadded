@@ -5,6 +5,7 @@ import AccountScreen from '@/app/(tabs)/account'
 import { getInitials, UserAvatar } from '@/components/ui/UserAvatar'
 import { I18nProvider } from '@/contexts/I18nContext'
 import { API_BASE, ApiRequestError } from '@/lib/api/http'
+import { ar } from '@/lib/i18n/ar'
 import { en } from '@/lib/i18n/en'
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)
@@ -201,5 +202,16 @@ describe('AccountScreen avatar actions', () => {
 
     await waitFor(() => expect(getByTestId('avatar-error').props.children).toBe(en['account.avatar.removeFailed']))
     expect(getByTestId('account-avatar').props.source).toEqual({ uri: 'https://cdn.example/old.jpg' })
+  })
+})
+
+describe('AccountScreen language switch', () => {
+  it('switches the app language while signed in', async () => {
+    mockGetMe.mockResolvedValue(profile)
+    const { getByTestId, getByText } = await render(<AccountScreen />, { wrapper })
+
+    await fireEvent.press(getByTestId('account-language-button'))
+
+    expect(getByText(ar['account.legalTitle'])).toBeTruthy()
   })
 })

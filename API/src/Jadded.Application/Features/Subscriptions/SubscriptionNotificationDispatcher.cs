@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Integrations;
 using Jadded.Application.Notifications;
+using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Subscriptions;
 
@@ -32,7 +34,6 @@ public sealed partial class SubscriptionNotificationDispatcher(
     IApplicationDBContext db,
     IEmailSender emailSender,
     IPushSender pushSender,
-    IRequestHeaderAccessor headerAccessor,
     ILogger<SubscriptionNotificationDispatcher> logger) : ISubscriptionNotificationDispatcher
 {
     private sealed record Content(string Subject, string Body);
@@ -84,9 +85,7 @@ public sealed partial class SubscriptionNotificationDispatcher(
         Func<bool, Content> build,
         CancellationToken cancellationToken)
     {
-        var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-        var isArabic = string.IsNullOrWhiteSpace(acceptLanguage)
-            || acceptLanguage.Trim().StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        var isArabic = await db.PreferredLanguageOfAsync(userId, cancellationToken) == UserLanguages.Arabic;
         var content = build(isArabic);
 
         try

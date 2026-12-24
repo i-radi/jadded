@@ -541,3 +541,33 @@ describe("BFF password actions", () => {
     expect(mockCookieMap.has("app_access_token")).toBe(false);
   });
 });
+
+describe("BFF language forwarding", () => {
+  beforeEach(() => {
+    mockCookieMap.clear();
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["register", { email: "buyer@jadded.eg" }],
+    ["oauth-google", { idToken: "google-id-token" }],
+    ["email-otp-resend", { email: "buyer@jadded.eg" }],
+  ])("%s forwards Accept-Language to the API", async (action, body) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await POST(
+      new NextRequest(`http://localhost:3000/api/auth/${action}`, {
+        method: "POST",
+        headers: { "Accept-Language": "en" },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ action }) }
+    );
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.headers).toMatchObject({ "Accept-Language": "en" });
+  });
+});

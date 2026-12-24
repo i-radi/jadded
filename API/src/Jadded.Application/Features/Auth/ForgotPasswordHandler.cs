@@ -55,7 +55,7 @@ public sealed partial class ForgotPasswordHandler(
 
         try
         {
-            await emailOtpService.SendOtpEmailAsync(user.Email, OtpPurposes.ResetPassword, code, cancellationToken);
+            await emailOtpService.SendOtpEmailAsync(user, OtpPurposes.ResetPassword, code, cancellationToken);
         }
         catch (Exception ex)
         {

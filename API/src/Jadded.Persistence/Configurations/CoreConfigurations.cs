@@ -132,6 +132,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.BannedAt).HasColumnName("banned_at");
         builder.Property(x => x.AvatarStorageKey).HasColumnName("avatar_storage_key").HasMaxLength(512);
         builder.Property(x => x.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(1024);
+        builder.Property(x => x.PreferredLanguage).HasColumnName("preferred_language");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
     }
 }

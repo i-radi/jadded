@@ -251,7 +251,7 @@ public sealed class BoostAnalyticsAndLifecycleTests
         var email = new RecordingEmailSender();
         var push = new FakePushSender();
         push.InvalidTokens.Add("ExponentPushToken[dead]");
-        var dispatcher = new SubscriptionNotificationDispatcher(db, email, push, new FakeHeaderAccessor(), NullLogger<SubscriptionNotificationDispatcher>.Instance);
+        var dispatcher = new SubscriptionNotificationDispatcher(db, email, push, NullLogger<SubscriptionNotificationDispatcher>.Instance);
 
         await dispatcher.NotifyActivatedAsync(world.Individual.Id, subscriptionId, "عِزال", "Full Move", world.Now.AddDays(30), CancellationToken.None);
 

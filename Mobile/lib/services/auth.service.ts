@@ -1,5 +1,6 @@
 import { callApi } from '@/lib/api/http'
 import { saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
+import type { Language } from '@/lib/i18n/language'
 
 export type { AuthUser }
 export type AuthResponse = AuthSession
@@ -57,6 +58,7 @@ export interface AuthUserProfile {
   isVerifiedMerchant?: boolean
   /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
   avatarUrl?: string | null
+  preferredLanguage?: Language
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -153,6 +155,14 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<Auth
 
 export async function getMe(): Promise<AuthUserProfile> {
   return callApi<AuthUserProfile>('/api/auth/me')
+}
+
+/** Stores the language the server uses for this user's emails and push notifications. */
+export async function updateLanguage(language: Language): Promise<AuthUser> {
+  return callApi<AuthUser>('/api/auth/language', {
+    method: 'PUT',
+    body: { language },
+  })
 }
 
 export async function deleteMyAccount(): Promise<void> {

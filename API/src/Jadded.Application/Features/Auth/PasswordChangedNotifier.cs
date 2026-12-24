@@ -1,22 +1,22 @@
 using Microsoft.Extensions.Logging;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Notifications;
+using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
 
 /// <summary>Tells the account owner their password was changed (after a reset or a change).</summary>
 public sealed partial class PasswordChangedNotifier(
+    IApplicationDBContext db,
     IEmailSender emailSender,
-    IRequestHeaderAccessor headerAccessor,
     ILogger<PasswordChangedNotifier> logger)
 {
     public async Task TrySendAsync(Guid userId, string toEmail, CancellationToken cancellationToken)
     {
         try
         {
-            var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-            var isArabic = string.IsNullOrWhiteSpace(acceptLanguage)
-                || acceptLanguage.Trim().StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+            var isArabic = await db.PreferredLanguageOfAsync(userId, cancellationToken) == UserLanguages.Arabic;
 
             var (subject, text) = isArabic
                 ? (

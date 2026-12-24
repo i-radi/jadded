@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Jobs;
 using Jadded.Domain.Listings;
 using Jadded.Persistence.Context;
 
@@ -76,6 +77,34 @@ public sealed class JobTriggerEndpointTests
         var saved = check.ServiceProvider.GetRequiredService<ApplicationDBContext>();
         Assert.Equal(1, await saved.AuditLogs.CountAsync(x => x.Action == "LISTING_EXPIRED"));
         Assert.Equal(2, await saved.JobHealthLogs.CountAsync(x => x.Source == "listing-expiration" && x.IsHealthy));
+    }
+
+    [Fact]
+    public async Task Run_Returns500WithoutDetails_WhenAJobFails_AfterRunningTheRest()
+    {
+        var runner = new FailingRunner();
+        using var factory = new JobsApiFactory(Secret);
+        using var failing = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IScheduledJobRunner>();
+            services.AddSingleton<IScheduledJobRunner>(runner);
+        }));
+
+        var response = await PostAsync(failing.CreateClient(), Secret);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync();
+        using var body = JsonDocument.Parse(raw);
+        Assert.False(body.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal("INTERNAL_ERROR", body.RootElement.GetProperty("error").GetProperty("code").GetString());
+        Assert.DoesNotContain("secret-job-name", raw, StringComparison.Ordinal);
+    }
+
+    private sealed class FailingRunner : IScheduledJobRunner
+    {
+        public Task<IReadOnlyList<ScheduledJobResult>> RunAllAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ScheduledJobResult>>(
+                [new ScheduledJobResult("secret-job-name", false), new ScheduledJobResult("other", true)]);
     }
 
     private static async Task<Listing> ReadAsync(JobsApiFactory factory, Guid id)

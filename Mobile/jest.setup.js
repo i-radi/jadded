@@ -101,7 +101,7 @@ jest.mock('expo-device', () => ({
 }))
 
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
   getPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' }),
   requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: false, status: 'denied' }),
   getExpoPushTokenAsync: jest.fn().mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[mock]' }),

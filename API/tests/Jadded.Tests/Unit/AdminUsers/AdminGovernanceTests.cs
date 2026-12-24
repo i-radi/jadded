@@ -49,7 +49,6 @@ public sealed class AdminGovernanceTests
             new TestCurrentUser(adminId, "admin@jadded.eg"),
             tokenState,
             emailSender,
-            new EmptyHeaderAccessor(),
             clock,
             NullLogger<BanUserHandler>.Instance);
 

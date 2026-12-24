@@ -136,6 +136,15 @@ public sealed class AuthController : AppControllerBase
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
+    /// <summary>Stores the language (<c>ar</c> or <c>en</c>) used for messages sent to the caller.</summary>
+    [HttpPut("language")]
+    [Authorize]
+    [ProducesResponseType<ApiResponse<AuthUserDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UpdateLanguage(UpdateLanguageRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
     /// <summary>Sets or replaces the profile photo (multipart field <c>file</c>; JPEG, PNG, or WebP up to 5 MB).</summary>
     [HttpPost("me/avatar")]
     [Authorize]

@@ -14,6 +14,7 @@ public sealed class SocialLoginService(
     IExternalIdentityVerifier externalIdentityVerifier,
     ITokenService tokenService,
     IOptions<OAuthOptions> oauthOptions,
+    IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider)
 {
     private readonly ResponseHandler _responses = new();
@@ -202,6 +203,7 @@ public sealed class SocialLoginService(
                     AccountType = UserAccountTypes.Individual,
                     ShowroomName = null,
                     IsVerifiedMerchant = false,
+                    PreferredLanguage = UserLanguageLookup.FromAcceptLanguage(headerAccessor.GetHeader("Accept-Language")),
                     CreatedAt = now,
                     UpdatedAt = now,
                 };

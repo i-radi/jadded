@@ -52,6 +52,7 @@ public sealed class RegisterHandler(
     IApplicationDBContext db,
     IPasswordHasherService passwordHasher,
     EmailOtpService emailOtpService,
+    IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<RegisterRequest, Response<RegisterResponse>>
 {
@@ -78,6 +79,8 @@ public sealed class RegisterHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var isMerchant = string.Equals(request.AccountType, UserAccountTypes.Merchant, StringComparison.Ordinal);
 
+        var language = UserLanguageLookup.FromAcceptLanguage(headerAccessor.GetHeader("Accept-Language"));
+
         User targetUser;
         if (existing is not null)
         {
@@ -95,6 +98,7 @@ public sealed class RegisterHandler(
             existing.PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
             existing.AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual;
             existing.ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null;
+            existing.PreferredLanguage = language;
             existing.UpdatedAt = now;
             targetUser = existing;
         }
@@ -114,6 +118,7 @@ public sealed class RegisterHandler(
                 AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual,
                 ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null,
                 IsVerifiedMerchant = false,
+                PreferredLanguage = language,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -134,7 +139,7 @@ public sealed class RegisterHandler(
                 ApiErrorCodes.EmailAlreadyExists);
         }
 
-        await emailOtpService.SendOtpEmailAsync(targetUser.Email, OtpPurposes.RegisterEmail, code, cancellationToken);
+        await emailOtpService.SendOtpEmailAsync(targetUser, OtpPurposes.RegisterEmail, code, cancellationToken);
 
         return Created(new RegisterResponse(
             true,

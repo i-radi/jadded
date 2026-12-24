@@ -232,7 +232,7 @@ public sealed class ListingLifecycleTests
         await db.SaveChangesAsync();
 
         await new BanUserHandler(db, new DiscoveryTestUser(Guid.NewGuid()), new NoOpTokenState(), new RecordingEmailSender(),
-                new FakeHeaderAccessor(), world.Clock, NullLogger<BanUserHandler>.Instance)
+                world.Clock, NullLogger<BanUserHandler>.Instance)
             .Handle(new BanUserRequest(world.Individual.Id, "Scam listings"), CancellationToken.None);
 
         Assert.Equal(ListingStatuses.Rejected, lapsed.Status);

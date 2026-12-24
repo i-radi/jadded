@@ -17,7 +17,8 @@ public sealed record AuthUserDto(
     string? ShowroomName,
     bool IsVerifiedMerchant,
     string? AvatarUrl,
-    bool HasPassword);
+    bool HasPassword,
+    string PreferredLanguage);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -69,7 +70,8 @@ internal static class AuthMapper
             user.ShowroomName,
             user.IsVerifiedMerchant,
             user.AvatarUrl,
-            !string.IsNullOrWhiteSpace(user.PasswordHash));
+            !string.IsNullOrWhiteSpace(user.PasswordHash),
+            user.PreferredLanguage);
 
     public static AuthResponse ToResponse(User user, TokenPairResult tokens) =>
         new(

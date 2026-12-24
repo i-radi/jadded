@@ -75,7 +75,9 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
   const completeSocialSignIn = async (session: SocialAuthResponse) => {
     await signIn(session)
     if (session.requiresProfileCompletion || session.user?.requiresProfileCompletion) {
-      router.replace('/(auth)/complete-profile')
+      router.replace(
+        (returnTo ? { pathname: '/(auth)/complete-profile', params: { returnTo } } : '/(auth)/complete-profile') as Href,
+      )
     } else if (returnTo) {
       router.dismissTo(returnTo as Href)
     } else {
