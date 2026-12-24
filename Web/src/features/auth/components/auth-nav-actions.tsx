@@ -87,7 +87,7 @@ export function AuthNavActions() {
             size="sm"
             className="bg-background"
           />
-          <span>{user.fullName}</span>
+          <span data-clarity-mask="true">{user.fullName}</span>
           {user.isVerifiedMerchant ? (
             <Badge variant="default" className="ms-1 gap-1 px-1.5 py-0 text-[10px]">
               <BadgeCheck className="size-3" />

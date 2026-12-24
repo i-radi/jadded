@@ -23,6 +23,14 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     public string? AvatarUrl { get; set; }
     public string PreferredLanguage { get; set; } = UserLanguages.Arabic;
 
+    /// <summary>First-touch campaign data captured when the account was created; never updated afterwards.</summary>
+    public string? SignupUtmSource { get; set; }
+    public string? SignupUtmMedium { get; set; }
+    public string? SignupUtmCampaign { get; set; }
+    public string? SignupUtmContent { get; set; }
+    public string? SignupReferrerHost { get; set; }
+    public string? SignupLandingPath { get; set; }
+
     /// <summary>Admin-set active listing limit; applies only while <see cref="ListingLimitOverrideUntil"/> is in the future.</summary>
     public int? ListingLimitOverride { get; set; }
     public DateTime? ListingLimitOverrideUntil { get; set; }

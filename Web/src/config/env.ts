@@ -59,6 +59,10 @@ export const env = createEnv({
       .default("development"),
     NEXT_PUBLIC_DEMO_MODE: booleanString,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    // Tracking (STORY-053). A tool with no ID never loads.
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().min(1).optional(),
+    NEXT_PUBLIC_META_PIXEL_ID: z.string().min(1).optional(),
+    NEXT_PUBLIC_CLARITY_PROJECT_ID: z.string().min(1).optional(),
   },
 
   /**
@@ -83,6 +87,12 @@ export const env = createEnv({
     NEXT_PUBLIC_DEMO_MODE: process.env.NEXT_PUBLIC_DEMO_MODE,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID:
       process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || undefined,
+    NEXT_PUBLIC_GA_MEASUREMENT_ID:
+      process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || undefined,
+    NEXT_PUBLIC_META_PIXEL_ID:
+      process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || undefined,
+    NEXT_PUBLIC_CLARITY_PROJECT_ID:
+      process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim() || undefined,
   },
 
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

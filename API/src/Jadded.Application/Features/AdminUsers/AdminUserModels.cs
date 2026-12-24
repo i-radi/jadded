@@ -32,7 +32,13 @@ public sealed record AdminUserSummaryDto(
 
     // Null means unlimited.
     int? EffectiveListingLimit,
-    int UsedListingSlots);
+    int UsedListingSlots,
+    string? SignupUtmSource,
+    string? SignupUtmMedium,
+    string? SignupUtmCampaign,
+    string? SignupUtmContent,
+    string? SignupReferrerHost,
+    string? SignupLandingPath);
 
 public sealed record VerifyMerchantBody(bool Verified, string? Note);
 
@@ -95,7 +101,13 @@ internal static class AdminUserMapper
             null,
             null,
             null,
-            0);
+            0,
+            user.SignupUtmSource,
+            user.SignupUtmMedium,
+            user.SignupUtmCampaign,
+            user.SignupUtmContent,
+            user.SignupReferrerHost,
+            user.SignupLandingPath);
 }
 
 internal static class AdminUserDataTableMap
@@ -111,5 +123,7 @@ internal static class AdminUserDataTableMap
         .AddBool("isVerifiedMerchant", x => x.IsVerifiedMerchant)
         .AddBool("isActive", x => x.IsActive)
         .AddBool("isBanned", x => x.IsBanned)
+        .AddString("utmSource", x => x.SignupUtmSource)
+        .AddString("utmCampaign", x => x.SignupUtmCampaign)
         .AddDateTime("createdAt", x => x.CreatedAt, isDefaultDesc: true);
 }

@@ -97,7 +97,10 @@ export function MobileHeaderActions() {
         {user ? (
           <div className="flex items-center gap-2 pb-3">
             <UserAvatar name={user.fullName} avatarUrl={user.avatarUrl} size="md" />
-            <span className="min-w-0 truncate text-sm font-semibold">
+            <span
+              data-clarity-mask="true"
+              className="min-w-0 truncate text-sm font-semibold"
+            >
               {user.fullName}
             </span>
           </div>

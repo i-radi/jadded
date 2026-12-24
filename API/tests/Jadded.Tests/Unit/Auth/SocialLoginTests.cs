@@ -65,7 +65,7 @@ public sealed class SocialLoginTests
         };
         var handler = new AppleOAuthLoginHandler(CreateService(db, verifier, clock));
 
-        var first = await handler.Handle(new AppleOAuthLoginRequest("apple-token-1", "Sara Apple"), CancellationToken.None);
+        var first = await handler.Handle(new AppleOAuthLoginRequest("apple-token-1", "Sara Apple", new SignupAttribution("tiktok")), CancellationToken.None);
         Assert.True(first.Succeeded);
         Assert.True(first.Data!.IsNewUser);
         Assert.Equal("Sara Apple", first.Data.User.FullName);
@@ -73,11 +73,14 @@ public sealed class SocialLoginTests
 
         // Subsequent Apple sign-in omits email and fullName
         verifier.AppleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Apple, "apple-sub-1", null, false, null);
-        var second = await handler.Handle(new AppleOAuthLoginRequest("apple-token-2"), CancellationToken.None);
+        var second = await handler.Handle(new AppleOAuthLoginRequest("apple-token-2", null, new SignupAttribution("facebook")), CancellationToken.None);
         Assert.True(second.Succeeded);
         Assert.False(second.Data!.IsNewUser);
         Assert.Equal(first.Data.User.Id, second.Data.User.Id);
         Assert.Equal("Sara Apple", second.Data.User.FullName);
+
+        // First touch: the later sign-in does not overwrite what was stored at creation.
+        Assert.Equal("tiktok", (await db.Users.SingleAsync()).SignupUtmSource);
     }
 
     [Fact]

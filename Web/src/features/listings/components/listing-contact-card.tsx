@@ -5,6 +5,7 @@ import { Loader2, MessageCircle, Phone, ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils/cn";
 import {
   getContactRevealErrorMessage,
@@ -22,6 +23,8 @@ import type {
 
 interface ListingContactCardProps {
   listingId: string;
+  /** Reported with the Contact event. */
+  categoryId?: string;
   isAuthenticated: boolean;
 }
 
@@ -33,6 +36,7 @@ interface ListingContactCardProps {
  */
 export function ListingContactCard({
   listingId,
+  categoryId,
   isAuthenticated,
 }: ListingContactCardProps) {
   const { lang, t } = useI18n();
@@ -57,6 +61,7 @@ export function ListingContactCard({
     try {
       const result = await revealMutation.mutateAsync(channel);
       setRevealed(result);
+      track({ name: "contact", listingId, channel, category: categoryId });
       if (channel === "whatsapp" && isWhatsAppUrl(result.whatsAppUrl)) {
         if (popup) {
           popup.opener = null;
@@ -124,7 +129,10 @@ export function ListingContactCard({
   );
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs">
+    <div
+      data-clarity-mask="true"
+      className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs"
+    >
       <Alert variant="warning" className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <AlertDescription className="font-medium opacity-100">

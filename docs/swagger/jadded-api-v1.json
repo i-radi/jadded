@@ -9573,7 +9573,13 @@
           "listingLimitOverride",
           "listingLimitOverrideUntil",
           "effectiveListingLimit",
-          "usedListingSlots"
+          "usedListingSlots",
+          "signupUtmSource",
+          "signupUtmMedium",
+          "signupUtmCampaign",
+          "signupUtmContent",
+          "signupReferrerHost",
+          "signupLandingPath"
         ],
         "type": "object",
         "properties": {
@@ -9682,6 +9688,42 @@
               "string"
             ],
             "format": "int32"
+          },
+          "signupUtmSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signupUtmMedium": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signupUtmCampaign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signupUtmContent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signupReferrerHost": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signupLandingPath": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10963,7 +11005,8 @@
               "null",
               "string"
             ]
-          }
+          },
+          "attribution": { }
         }
       },
       "ApproveManualPaymentProofBody": {
@@ -11770,7 +11813,8 @@
         "properties": {
           "idToken": {
             "type": "string"
-          }
+          },
+          "attribution": { }
         }
       },
       "GovernorateCatalogDto": {
@@ -13692,7 +13736,8 @@
               "null",
               "string"
             ]
-          }
+          },
+          "attribution": { }
         }
       },
       "RegisterResponse": {

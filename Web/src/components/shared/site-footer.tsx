@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useI18n } from "@/hooks/use-i18n";
 import { usePublicConfig } from "@/hooks/use-public-config";
+import { isTrackingConfigured, openPrivacyChoices } from "@/lib/analytics";
 
 export function SiteFooter() {
   const { t } = useI18n();
@@ -38,6 +39,15 @@ export function SiteFooter() {
               {link.label}
             </Link>
           ))}
+          {isTrackingConfigured() ? (
+            <button
+              type="button"
+              onClick={openPrivacyChoices}
+              className="cursor-pointer transition-colors hover:text-primary"
+            >
+              {t("footer.privacyChoices")}
+            </button>
+          ) : null}
         </nav>
       </div>
     </footer>

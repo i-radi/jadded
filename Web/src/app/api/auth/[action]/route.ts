@@ -611,6 +611,7 @@ export async function POST(
   if (action === "oauth-google") {
     const body = (await request.json().catch(() => ({}))) as {
       idToken?: unknown;
+      attribution?: unknown;
     };
     const idToken =
       typeof body.idToken === "string" ? body.idToken.trim() : "";
@@ -664,7 +665,8 @@ export async function POST(
       const upstream = await forwardToBackend(env.AUTH_OAUTH_GOOGLE_PATH, {
         method: "POST",
         headers: languageHeaders(request),
-        body: JSON.stringify({ idToken }),
+        // The API validates the campaign data and ignores bad shapes.
+        body: JSON.stringify({ idToken, attribution: body.attribution }),
       });
       const payload = await upstream.json().catch(() => ({}));
 

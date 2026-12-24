@@ -133,6 +133,12 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.AvatarStorageKey).HasColumnName("avatar_storage_key").HasMaxLength(512);
         builder.Property(x => x.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(1024);
         builder.Property(x => x.PreferredLanguage).HasColumnName("preferred_language");
+        builder.Property(x => x.SignupUtmSource).HasColumnName("signup_utm_source").HasMaxLength(200);
+        builder.Property(x => x.SignupUtmMedium).HasColumnName("signup_utm_medium").HasMaxLength(200);
+        builder.Property(x => x.SignupUtmCampaign).HasColumnName("signup_utm_campaign").HasMaxLength(200);
+        builder.Property(x => x.SignupUtmContent).HasColumnName("signup_utm_content").HasMaxLength(200);
+        builder.Property(x => x.SignupReferrerHost).HasColumnName("signup_referrer_host").HasMaxLength(200);
+        builder.Property(x => x.SignupLandingPath).HasColumnName("signup_landing_path").HasMaxLength(300);
         builder.Property(x => x.ListingLimitOverride).HasColumnName("listing_limit_override");
         builder.Property(x => x.ListingLimitOverrideUntil).HasColumnName("listing_limit_override_until");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");

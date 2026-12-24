@@ -88,6 +88,9 @@ jobs:
           NEXT_PUBLIC_APP_ENV: ${{ env.WEB_APP_ENV }}
           # The build refuses demo mode in production; QA and Staging may use it.
           NEXT_PUBLIC_DEMO_MODE: ${{ env.WEB_APP_ENV == 'production' && 'false' || vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || '' }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID || '' }}
+          NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CLARITY_PROJECT_ID || '' }}
         run: pnpm build
 
   mobile:

@@ -13,6 +13,7 @@ import type {
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
 import type { AuthUser } from "@/types/common";
 
 export function useCurrentUser() {
@@ -54,6 +55,13 @@ export function useGoogleLogin(redirectTo = "/") {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
+      if (data.isNewUser) {
+        track({
+          name: "complete_registration",
+          method: "google",
+          userId: data.user?.id,
+        });
+      }
       if (data.requiresProfileCompletion) {
         const params = new URLSearchParams();
         if (redirectTo && redirectTo !== "/") {
@@ -164,6 +172,11 @@ export function useVerifyEmailOtp(redirectTo = "/") {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
+      track({
+        name: "complete_registration",
+        method: "email",
+        userId: data.user?.id,
+      });
       toast.success(t("toast.emailVerified"));
       router.push(redirectTo);
       router.refresh();

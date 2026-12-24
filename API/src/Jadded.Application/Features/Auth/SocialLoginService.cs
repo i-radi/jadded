@@ -21,19 +21,22 @@ public sealed class SocialLoginService(
 
     public Task<Response<SocialAuthResponse>> LoginWithGoogleAsync(
         string idToken,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Google, idToken, null, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, cancellationToken);
 
     public Task<Response<SocialAuthResponse>> LoginWithAppleAsync(
         string idToken,
         string? fullName,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, cancellationToken);
 
     private async Task<Response<SocialAuthResponse>> LoginAsync(
         string provider,
         string idToken,
         string? requestFullName,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken)
     {
         var providerOptions = provider == ExternalAuthProviders.Google
@@ -208,6 +211,7 @@ public sealed class SocialLoginService(
                     UpdatedAt = now,
                 };
 
+                attribution?.ApplyTo(user);
                 db.Users.Add(user);
                 db.UserExternalLogins.Add(new UserExternalLogin
                 {

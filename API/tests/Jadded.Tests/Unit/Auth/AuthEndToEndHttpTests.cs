@@ -50,6 +50,7 @@ public sealed class AuthEndToEndHttpTests
             password = "StrongPass123!",
             phoneNumber = "01012345678",
             accountType = "Individual",
+            attribution = new { utmSource = "facebook", utmMedium = 5 },
         });
         Assert.Equal(HttpStatusCode.Created, regRes.StatusCode);
 
@@ -138,6 +139,7 @@ public sealed class AuthEndToEndHttpTests
             email = "deleteme@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01112345678",
+            attribution = "not an object",
         });
         Assert.Equal(HttpStatusCode.Created, reg2Res.StatusCode);
         var verify2Res = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new

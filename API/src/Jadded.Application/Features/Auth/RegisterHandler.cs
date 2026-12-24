@@ -16,7 +16,8 @@ public sealed record RegisterRequest(
     string Password,
     string PhoneNumber,
     string AccountType = UserAccountTypes.Individual,
-    string? ShowroomName = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
+    string? ShowroomName = null,
+    SignupAttribution? Attribution = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -123,6 +124,8 @@ public sealed class RegisterHandler(
                 UpdatedAt = now,
             };
 
+            // Only here: re-registering an unverified account keeps its first values.
+            request.Attribution?.ApplyTo(targetUser);
             db.Users.Add(targetUser);
         }
 

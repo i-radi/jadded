@@ -1,3 +1,4 @@
+import { getAttribution } from "@/lib/analytics";
 import { apiClient, authHttpClient } from "@/lib/api/http-client";
 import type {
   AuthUser,
@@ -43,9 +44,15 @@ export const authApi = {
   login: (payload: LoginFormValues) =>
     authHttpClient.post<AuthResponse>("/login", payload),
   googleLogin: (idToken: string) =>
-    authHttpClient.post<GoogleOAuthResponse>("/oauth-google", { idToken }),
+    authHttpClient.post<GoogleOAuthResponse>("/oauth-google", {
+      idToken,
+      attribution: getAttribution(),
+    }),
   register: (payload: Omit<RegisterFormValues, "confirmPassword">) =>
-    authHttpClient.post<RegisterResponse>("/register", payload),
+    authHttpClient.post<RegisterResponse>("/register", {
+      ...payload,
+      attribution: getAttribution(),
+    }),
   verifyEmailOtp: (payload: VerifyEmailFormValues) =>
     authHttpClient.post<AuthResponse>("/email-otp-verify", payload),
   resendEmailOtp: (payload: { email: string }) =>

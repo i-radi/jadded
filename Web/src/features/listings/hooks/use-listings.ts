@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
 import { listingsApi } from "@/features/listings/api/listings-api";
 import { listingsKeys } from "@/features/listings/api/query-keys";
 import type {
@@ -55,7 +56,12 @@ export function useCreateListing() {
       idempotencyKey?: string;
     }) => listingsApi.createListing(payload, idempotencyKey),
     meta: { skipGlobalErrorToast: true },
-    onSuccess: () => {
+    onSuccess: (listing) => {
+      track({
+        name: "submit_listing",
+        listingId: listing.id,
+        category: listing.categoryId,
+      });
       queryClient.invalidateQueries({ queryKey: listingsKeys.all });
       toast.success(t("toast.listingCreated"));
       router.push("/my-listings");

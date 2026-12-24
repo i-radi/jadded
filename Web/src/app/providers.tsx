@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
+import { TrackingConsent } from "@/components/shared/tracking-consent";
 import { LanguageSync } from "@/features/auth";
 import { makeQueryClient } from "@/lib/query/query-client";
 import { useUiStore } from "@/stores/ui-store";
@@ -40,6 +41,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>{children}</NuqsAdapter>
       <LanguageSync />
+      <Suspense fallback={null}>
+        <TrackingConsent />
+      </Suspense>
       <Toaster
         theme={theme}
         position={dir === "rtl" ? "top-left" : "top-right"}

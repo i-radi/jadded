@@ -366,6 +366,7 @@ export function ListingDetailView({
             <>
               <ListingContactCard
                 listingId={listing.id}
+                categoryId={listing.categoryId}
                 isAuthenticated={isAuthenticated}
               />
               <Button
