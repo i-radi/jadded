@@ -50,3 +50,6 @@ Mobile/dist/
 Mobile/web-build/
 Mobile/build/
 Mobile/.eas/
+
+# Local-only demo data seeder (operator tool, never committed or deployed)
+API/tools/Jadded.DemoSeed/

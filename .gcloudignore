@@ -12,3 +12,6 @@ docker-compose.yml
 **/bin/
 **/obj/
 node_modules/
+
+# Local-only demo data seeder (operator tool, never committed or deployed)
+API/tools/Jadded.DemoSeed/
