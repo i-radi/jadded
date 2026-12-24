@@ -4,6 +4,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Listings;
+using Jadded.Application.Files;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Subscriptions;
@@ -19,8 +20,15 @@ public static partial class PaymentProofStorage
 
     public static string KeyFor(Guid userId, string fileName) => $"{Prefix}/{OwnerFolder(userId)}/{fileName}";
 
-    public static string FallbackUrl(Guid userId, string fileName) =>
-        $"/api/subscriptions/manual-proof/screenshot/{OwnerFolder(userId)}/{fileName}";
+    private const string ApiRoute = "/api/subscriptions/manual-proof/screenshot/";
+
+    /// <summary>The only address of a proof: an authenticated API route, never a storage URL.</summary>
+    public static string ApiUrl(Guid userId, string fileName) => $"{ApiRoute}{OwnerFolder(userId)}/{fileName}";
+
+    public static string ApiUrlForKey(string storageKey) =>
+        storageKey.StartsWith($"{Prefix}/", StringComparison.Ordinal)
+            ? ApiRoute + storageKey[(Prefix.Length + 1)..]
+            : string.Empty;
 
     /// <summary>True only for a key this user could have received from the screenshot upload endpoint.</summary>
     public static bool IsOwnKey(Guid userId, string? storageKey, out string fileName)
@@ -95,9 +103,17 @@ public sealed class UploadPaymentProofScreenshotHandler(
         var fileName = $"{Guid.NewGuid():N}.{extension}";
         var storageKey = PaymentProofStorage.KeyFor(currentUser.Id, fileName);
 
-        await fileStorage.SaveAsync(storageKey, buffered, contentType, cancellationToken);
+        try
+        {
+            await fileStorage.SaveAsync(storageKey, buffered, contentType, cancellationToken);
+        }
+        catch (PrivateStorageUnconfiguredException)
+        {
+            return ServiceUnavailable<PaymentProofScreenshotResponse>(
+                "Screenshot upload is temporarily unavailable.",
+                ApiErrorCodes.PrivateStorageUnconfigured);
+        }
 
-        var url = fileStorage.GetPublicUrl(storageKey) ?? PaymentProofStorage.FallbackUrl(currentUser.Id, fileName);
-        return Created(new PaymentProofScreenshotResponse(storageKey, url));
+        return Created(new PaymentProofScreenshotResponse(storageKey, PaymentProofStorage.ApiUrl(currentUser.Id, fileName)));
     }
 }

@@ -3,13 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  BadgeCheck,
-  Loader2,
-  MessageCircle,
-  Trash2,
-} from "lucide-react";
+import { BadgeCheck, MessageCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,8 +16,9 @@ import {
 } from "@/components/ui/card";
 import { authKeys } from "@/features/auth/api/auth-api";
 import { AvatarUploader } from "@/features/auth/components/avatar-uploader";
+import { DeleteAccountCard } from "@/features/auth/components/delete-account-card";
 import { PasswordSettingsCard } from "@/features/auth/components/password-settings-card";
-import { useCurrentUser, useDeleteAccount } from "@/features/auth/hooks/use-auth";
+import { useCurrentUser } from "@/features/auth/hooks/use-auth";
 import { useI18n } from "@/hooks/use-i18n";
 
 interface AccountSettingsPanelProps {
@@ -44,8 +39,6 @@ export function AccountSettingsPanel({
   const queryClient = useQueryClient();
   const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
   const { data: user, isLoading } = useCurrentUser();
-  const deleteMutation = useDeleteAccount();
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const { t } = useI18n();
 
   if (isLoading) {
@@ -141,48 +134,10 @@ export function AccountSettingsPanel({
         hasPassword={user.hasPassword !== false}
       />
 
-      <Card className="border-destructive/40">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="size-5" />
-            <span>{t("account.deleteTitle")}</span>
-          </CardTitle>
-          <CardDescription>{t("account.deleteDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!confirmOpen ? (
-            <Button
-              variant="destructive"
-              onClick={() => setConfirmOpen(true)}
-            >
-              <Trash2 className="size-4" />
-              {t("account.deleteBtn")}
-            </Button>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="destructive"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
-              >
-                {deleteMutation.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
-                {t("account.deleteConfirm")}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={deleteMutation.isPending}
-                onClick={() => setConfirmOpen(false)}
-              >
-                {t("account.cancel")}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <DeleteAccountCard
+        email={user.email}
+        hasPassword={user.hasPassword !== false}
+      />
 
       {phoneDialogOpen && renderPhoneVerification && phoneNumber
         ? renderPhoneVerification({

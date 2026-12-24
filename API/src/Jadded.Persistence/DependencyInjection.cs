@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenStateCheck, Security.CachedAccessTokenStateCheck>();
         services.AddSingleton<IAppSettingsStore, Settings.AppSettingsStore>();
         services.AddSingleton<IOperationLockManager, OperationLockManager>();
+        services.AddSingleton<IAuthThrottle, Security.AuthThrottleStore>();
         services.AddSingleton<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
 

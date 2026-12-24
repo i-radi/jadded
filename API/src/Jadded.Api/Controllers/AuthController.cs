@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
@@ -47,6 +48,7 @@ public sealed class AuthController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
@@ -112,6 +114,8 @@ public sealed class AuthController : AppControllerBase
     [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Refresh(RefreshTokenRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
@@ -133,6 +137,7 @@ public sealed class AuthController : AppControllerBase
     [ProducesResponseType<ApiResponse<AuthUserDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
@@ -232,10 +237,20 @@ public sealed class AuthController : AppControllerBase
     public async Task<IActionResult> VerifyWhatsappOtp(VerifyWhatsappOtpRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
+    /// <summary>
+    /// Deletes the account. The body carries the password, or a provider (<c>google</c>/<c>apple</c>) and a
+    /// freshly issued ID token.
+    /// </summary>
     [HttpDelete("me")]
     [Authorize]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> DeleteMe(CancellationToken ct) =>
-        NewResult(await Mediator.Send(new DeleteMyAccountRequest(), ct));
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> DeleteMe(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DeleteMyAccountRequest? request,
+        CancellationToken ct) =>
+        NewResult(await Mediator.Send(request ?? new DeleteMyAccountRequest(), ct));
 }

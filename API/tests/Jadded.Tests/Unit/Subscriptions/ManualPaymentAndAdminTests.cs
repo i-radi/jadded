@@ -37,7 +37,6 @@ public sealed class ManualPaymentAndAdminTests
                 world.Db,
                 new DiscoveryTestUser(userId),
                 SubscriptionTestKit.PaymentOptions(settings ?? SubscriptionTestKit.ManualSettings()),
-                storage,
                 SubscriptionTestKit.PaidSettings(),
                 world.Clock)
             .Handle(new SubmitManualPaymentProofRequest(planCode, method, reference, key), CancellationToken.None);
@@ -54,7 +53,7 @@ public sealed class ManualPaymentAndAdminTests
         Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
         Assert.StartsWith($"payment-proofs/{userId:N}/", ok.Data!.StorageKey, StringComparison.Ordinal);
         Assert.EndsWith(".jpg", ok.Data.StorageKey, StringComparison.Ordinal);
-        Assert.Equal($"https://cdn.jadded.test/{ok.Data.StorageKey}", ok.Data.Url);
+        Assert.Equal($"/api/subscriptions/manual-proof/screenshot/{ok.Data.StorageKey["payment-proofs/".Length..]}", ok.Data.Url);
         Assert.True(storage.Files.ContainsKey(ok.Data.StorageKey));
 
         var missing = await handler.Handle(new UploadPaymentProofScreenshotRequest(null, 0), CancellationToken.None);

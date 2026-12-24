@@ -158,6 +158,9 @@ public sealed class SocialLoginService(
                 {
                     existingUser.IsEmailVerified = true;
                     existingUser.PasswordHash = string.Empty;
+                    // Whoever registered the unverified account may have been a stranger.
+                    existingUser.PhoneNumber = null;
+                    existingUser.IsPhoneVerified = false;
                     existingUser.UpdatedAt = now;
 
                     var unconsumedOtps = await db.OtpCodes
@@ -252,7 +255,7 @@ public sealed class SocialLoginService(
                 ApiErrorCodes.Conflict);
         }
 
-        var userDto = AuthMapper.ToDto(user);
+        var userDto = await AuthMapper.ToDtoAsync(db, user, cancellationToken);
         return _responses.Success(new SocialAuthResponse(
             tokens.AccessToken,
             tokens.RefreshToken,

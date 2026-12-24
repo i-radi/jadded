@@ -995,4 +995,30 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.accountAlreadyIndividual": "الحساب ده حساب فرد بالفعل.",
   "err.concurrencyConflict": "الإعلان ده اتغيّر. حدّث الصفحة وجرّب تاني.",
   "err.listingNotTakedownable": "الإعلان ده مبقاش ينفع يتسحب.",
+  "account.deletePasswordLabel": "اكتب كلمة المرور للتأكيد",
+  "account.deleteGoogleHint":
+    "أكمل بحساب Google للتأكيد. الحساب هيتحذف نهائياً أول ما تختار حسابك.",
+  "account.deleteSetPasswordHint":
+    "الحساب ده مش مربوط بـ Google أو Google مش متاح هنا؟ اعمل كلمة مرور الأول وبعدين احذف الحساب بيها.",
+  "err.phoneAlreadyInUse":
+    "رقم الموبايل ده مستخدم في حساب تاني. استخدم رقم غيره أو تواصل مع الدعم.",
+  "err.tooManyAttempts": "محاولات كتير. جرّب تاني بعد حوالي {minutes} دقيقة.",
+  "err.tooManyAttemptsGeneric": "محاولات كتير. جرّب تاني بعد شوية.",
+  "err.reauthRequired": "أكّد هويتك الأول علشان تحذف الحساب.",
+  "err.reauthFailed":
+    "مقدرناش نتأكد إنه إنت. سجّل بحساب Google المربوط بالحساب ده، أو اعمل كلمة مرور واستخدمها.",
+  "err.adminSelfDelete": "حسابات الإدارة ماتقدرش تحذف نفسها.",
+  "err.privateStorageUnconfigured": "رفع صورة التحويل مش متاح دلوقتي. جرّب تاني بعدين.",
+  "deleteInfo.title": "حذف حسابك في جَدِّد",
+  "deleteInfo.intro":
+    "تقدر تحذف حسابك نهائياً في أي وقت من داخل جَدِّد، من تطبيق الموبايل أو من الموقع.",
+  "deleteInfo.proof":
+    "علشان نحميك، بنطلب الأول تأكيد إنه إنت: بكلمة المرور، أو بتسجيل الدخول تاني بـ Google أو Apple.",
+  "deleteInfo.effectListings": "كل إعلاناتك بتختفي فوراً.",
+  "deleteInfo.effectFiles":
+    "صور إعلاناتك وصورتك الشخصية وصور التحويلات بتتمسح. ولو فيه بلاغ مفتوح على إعلان، بنحتفظ بيها لحد 30 يوم الأول.",
+  "deleteInfo.effectData":
+    "بياناتك الشخصية (الاسم، البريد، رقم الموبايل، اسم المعرض) بتتشال.",
+  "deleteInfo.effectSessions": "كل جلسات الدخول بتنتهي فوراً.",
+  "deleteInfo.cta": "روح لحذف الحساب",
 };

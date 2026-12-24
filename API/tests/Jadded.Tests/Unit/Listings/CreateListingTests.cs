@@ -15,6 +15,7 @@ using Jadded.Domain.Listings;
 using Jadded.Domain.Users;
 using Jadded.Persistence.Context;
 using Jadded.Tests.Unit.Subscriptions;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Listings;
 
@@ -207,8 +208,8 @@ public sealed class CreateListingTests
         Assert.Equal("Account banned", listingAfterBan.ModerationNote);
 
         // DeleteMyAccountHandler soft-deletes seller's listings and photos
-        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(seller.Id, seller.Email), new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
-        var delRes = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var deleteHandler = SecurityHandlers.DeleteAccount(db, seller.Id, clock);
+        var delRes = await deleteHandler.Handle(new DeleteMyAccountRequest("Password123!"), CancellationToken.None);
         Assert.True(delRes.Succeeded);
 
         Assert.True((await db.Listings.IgnoreQueryFilters().SingleAsync()).IsDeleted);

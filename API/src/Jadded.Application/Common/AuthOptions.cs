@@ -12,6 +12,9 @@ public sealed class AuthOptions
     public int AccessTokenMinutes { get; set; } = 15;
     public int RefreshTokenDays { get; set; } = 30;
 
+    /// <summary>"Forgot password" never answers sooner than this, so timing reveals nothing.</summary>
+    public double ForgotPasswordFloorSeconds { get; set; } = 2;
+
     public static bool IsValidSigningKey(string? signingKey) =>
         !string.IsNullOrWhiteSpace(signingKey)
         && Encoding.UTF8.GetByteCount(signingKey) >= 32

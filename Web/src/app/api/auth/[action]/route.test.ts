@@ -43,6 +43,7 @@ vi.mock("@/config/env", () => ({
 }));
 
 import { GET, POST } from "@/app/api/auth/[action]/route";
+import { resetRefreshCache } from "@/lib/auth/refresh";
 
 describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
   beforeEach(() => {
@@ -464,6 +465,7 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
 
     const req = new NextRequest("http://localhost:3000/api/auth/delete-account", {
       method: "POST",
+      body: JSON.stringify({ password: "StrongPass123!", extra: "dropped" }),
     });
     const res = await POST(req, {
       params: Promise.resolve({ action: "delete-account" }),
@@ -472,7 +474,10 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:5000/api/auth/me",
-      expect.objectContaining({ method: "DELETE" })
+      expect.objectContaining({
+        method: "DELETE",
+        body: JSON.stringify({ password: "StrongPass123!" }),
+      })
     );
     expect(mockCookieMap.has("app_access_token")).toBe(false);
   });
@@ -570,4 +575,82 @@ describe("BFF language forwarding", () => {
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(init.headers).toMatchObject({ "Accept-Language": "en" });
   });
+});
+
+describe("BFF delete-account and busy refresh", () => {
+  beforeEach(() => {
+    mockCookieMap.clear();
+    vi.clearAllMocks();
+    resetRefreshCache();
+    mockCookieMap.set("app_access_token", "jwt");
+    mockCookieMap.set("app_refresh_token", "ref");
+  });
+
+  const post = (action: string, body?: unknown) =>
+    POST(
+      new NextRequest(`http://localhost:3000/api/auth/${action}`, {
+        method: "POST",
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ action }) }
+    );
+
+  const answer = (status: number, code: string, headers = {}) =>
+    new Response(JSON.stringify({ success: false, error: { code } }), {
+      status,
+      headers,
+    });
+
+  it("forwards the social proof", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await post("delete-account", { provider: "google", idToken: "fresh" });
+
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      body: JSON.stringify({ provider: "google", idToken: "fresh" }),
+    });
+  });
+
+  it.each([
+    [400, "PASSWORD_CURRENT_INVALID"],
+    [403, "REAUTH_FAILED"],
+    [429, "TOO_MANY_ATTEMPTS"],
+  ])("passes %s %s through and stays signed in", async (status, code) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(answer(status, code, { "Retry-After": "120" }))
+    );
+
+    const res = await post("delete-account", { password: "x" });
+
+    expect(res.status).toBe(status);
+    expect(res.headers.get("Retry-After")).toBe("120");
+    expect(await res.json()).toMatchObject({ error: { code } });
+    expect(mockCookieMap.get("app_refresh_token")).toBe("ref");
+  });
+
+  it.each(["refresh", "me"])(
+    "%s keeps the cookies on 409 REFRESH_ALREADY_ROTATED",
+    async (action) => {
+      mockCookieMap.delete("app_access_token");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(answer(409, "REFRESH_ALREADY_ROTATED"))
+      );
+
+      const res =
+        action === "me"
+          ? await GET(new NextRequest("http://localhost:3000/api/auth/me"), {
+              params: Promise.resolve({ action }),
+            })
+          : await post(action);
+
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("1");
+      expect(mockCookieMap.get("app_refresh_token")).toBe("ref");
+    }
+  );
 });

@@ -13,6 +13,7 @@ using Jadded.Domain.Users;
 using Jadded.Infrastructure.Security;
 using Jadded.Persistence.Context;
 using Jadded.Persistence.Security;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -54,7 +55,7 @@ public sealed class AuthHandlerTests
         Assert.Equal(ApiErrorCodes.EmailAlreadyExists, dupResult.ErrorCode);
 
         // Invalid login returns 401
-        var login = new LoginHandler(db, hasher, tokenService, clock);
+        var login = SecurityHandlers.Login(db, hasher, tokenService, clock);
         var badLogin = await login.Handle(new LoginRequest("user@jadded.eg", "WrongPass"), CancellationToken.None);
         Assert.False(badLogin.Succeeded);
         Assert.Equal(HttpStatusCode.Unauthorized, badLogin.StatusCode);
@@ -66,16 +67,16 @@ public sealed class AuthHandlerTests
         Assert.Equal(HttpStatusCode.OK, okLogin.StatusCode);
 
         // Refresh rotates token
-        var refresh = new RefreshTokenHandler(db, tokenService, clock);
+        var refresh = SecurityHandlers.Refresh(db, tokenService, clock);
         var firstRefresh = await refresh.Handle(new RefreshTokenRequest(okLogin.Data!.RefreshToken), CancellationToken.None);
         Assert.True(firstRefresh.Succeeded);
         Assert.NotEqual(okLogin.Data.RefreshToken, firstRefresh.Data!.RefreshToken);
 
-        // Reusing old refresh token fails with 401
+        // Reusing the old refresh token right away is treated as a race between two honest requests
         var replay = await refresh.Handle(new RefreshTokenRequest(okLogin.Data.RefreshToken), CancellationToken.None);
         Assert.False(replay.Succeeded);
-        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
-        Assert.Equal(ApiErrorCodes.InvalidRefreshToken, replay.ErrorCode);
+        Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
+        Assert.Equal(ApiErrorCodes.RefreshAlreadyRotated, replay.ErrorCode);
 
         // Current user
         var currentUser = new TestCurrentUser(verifyResult.Data.User.Id, verifyResult.Data.User.Email);
@@ -118,7 +119,7 @@ public sealed class AuthHandlerTests
         Assert.Equal(UserRoles.Admin, admins[0].Role);
         Assert.True(admins[0].IsActive);
 
-        var login = new LoginHandler(db, hasher, tokenService, clock);
+        var login = SecurityHandlers.Login(db, hasher, tokenService, clock);
         var loginResult = await login.Handle(new LoginRequest("admin@jadded.eg", "Admin@123456"), CancellationToken.None);
 
         Assert.True(loginResult.Succeeded);
@@ -169,8 +170,8 @@ public sealed class AuthHandlerTests
 
         // Self-service account deletion anonymizes PII, revokes tokens, and logs audit
         var userCtx = new TestCurrentUser(userId, "ali@jadded.eg");
-        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
-        var deleteResult = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var deleteHandler = SecurityHandlers.DeleteAccount(db, userCtx.Id, clock);
+        var deleteResult = await deleteHandler.Handle(new DeleteMyAccountRequest("Password123!"), CancellationToken.None);
         Assert.True(deleteResult.Succeeded);
         Assert.Equal(HttpStatusCode.NoContent, deleteResult.StatusCode);
 
@@ -249,7 +250,7 @@ public sealed class AuthHandlerTests
         await register.Handle(new RegisterRequest("Unverified", "unverified@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var sendsBeforeLogin = emailSender.SendCodeCount;
 
-        var login = new LoginHandler(db, hasher, tokenService, clock);
+        var login = SecurityHandlers.Login(db, hasher, tokenService, clock);
         var unverifiedLogin = await login.Handle(new LoginRequest("unverified@jadded.eg", "StrongPass123!"), CancellationToken.None);
         Assert.False(unverifiedLogin.Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, unverifiedLogin.StatusCode);

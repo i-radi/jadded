@@ -22,6 +22,7 @@ export function Input({ label, error, style, ...props }: InputProps) {
       <TextInput
         style={[s.input, error ? s.inputError : null, rtlText(isRTL), style]}
         placeholderTextColor={colors.textMuted}
+        accessibilityLabel={label}
         {...props}
       />
       <View style={s.errorSlot}>

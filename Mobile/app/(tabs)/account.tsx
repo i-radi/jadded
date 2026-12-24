@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import * as ImagePicker from 'expo-image-picker'
 import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeleteAccountCard } from '@/components/account/DeleteAccountCard'
 import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
@@ -14,7 +15,6 @@ import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { compressImage } from '@/lib/media/compress-image'
 import {
-  deleteMyAccount,
   getMe,
   removeAvatar,
   uploadAvatar,
@@ -30,9 +30,6 @@ export default function AccountScreen() {
   const { paidPlansEnabled } = usePublicConfig()
 
   const [profile, setProfile] = useState<AuthUserProfile | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [otpVisible, setOtpVisible] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState<'upload' | 'remove' | null>(null)
   const [avatarError, setAvatarError] = useState<string | null>(null)
@@ -44,20 +41,6 @@ export default function AccountScreen() {
     }
     void getMe().then(setProfile).catch(() => {})
   }, [session])
-
-  const handleDelete = async () => {
-    setBusy(true)
-    setErrorMsg(null)
-    try {
-      await deleteMyAccount()
-      await signOut()
-      router.replace('/(auth)/login')
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const applyAvatarResult = async (updated: AuthUser) => {
     setProfile((prev) => (prev ? { ...prev, avatarUrl: updated.avatarUrl ?? null } : prev))
@@ -286,35 +269,14 @@ export default function AccountScreen() {
               <Button label={t('auth.signOut')} tone="plain" onPress={handleSignOut} />
             </Card>
 
-            <Card style={{ gap: spacing.sm, borderColor: colors.danger }}>
-              <Text style={[s.dangerTitle, rtlText(isRTL)]}>{t('account.deleteTitle')}</Text>
-              <Text style={[s.muted, rtlText(isRTL)]}>{t('account.deleteDesc')}</Text>
-              {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
-
-              {!confirmDelete ? (
-                <Button
-                  label={t('account.deleteTitle')}
-                  tone="danger"
-                  onPress={() => setConfirmDelete(true)}
-                />
-              ) : (
-                <View style={{ gap: spacing.xs }}>
-                  <Button
-                    label={t('account.deleteConfirm')}
-                    tone="danger"
-                    onPress={handleDelete}
-                    loading={busy}
-                    disabled={busy}
-                  />
-                  <Button
-                    label={t('common.cancel')}
-                    tone="plain"
-                    onPress={() => setConfirmDelete(false)}
-                    disabled={busy}
-                  />
-                </View>
-              )}
-            </Card>
+            <DeleteAccountCard
+              hasPassword={hasPassword}
+              onSetPassword={handlePassword}
+              onDeleted={async () => {
+                await signOut()
+                router.replace('/(auth)/login')
+              }}
+            />
           </>
         ) : null}
       </ScrollView>
@@ -348,6 +310,5 @@ const s = StyleSheet.create({
   muted: { fontSize: 13, color: colors.textMuted },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
-  dangerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.danger },
   error: { color: colors.danger, fontSize: 13 },
 })

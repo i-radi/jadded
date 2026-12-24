@@ -10,5 +10,9 @@ public static class LockKeys
     // Hashed so a long address cannot overflow operation_locks.operation_key.
     public static string PasswordReset(string email) =>
         $"password-reset:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())))}";
+    public static string PasswordForgot(string email) =>
+        $"password-forgot:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())))}";
+    /// <summary>Serialises everything that rotates or revokes one user's sessions.</summary>
+    public static string UserSessions(Guid userId) => $"user-sessions:{userId}";
     public static string Job(string jobName) => $"job:{jobName}";
 }

@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddTransient<OperationLockCleanupJob>();
         services.AddTransient<IdempotencyCleanupJob>();
         services.AddTransient<HousekeepingPurgeJob>();
+        services.AddTransient<FilePurgeJob>();
         services.AddScoped<Application.Features.Jobs.IScheduledJobRunner, ScheduledJobRunner>();
 
         services.AddSingleton<BackgroundWorkQueue>();

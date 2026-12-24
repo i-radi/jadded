@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Files;
+using Jadded.Application.Files;
 
 namespace Jadded.BackgroundJobs;
 
@@ -71,6 +73,12 @@ public sealed class HousekeepingPurgeJob(
                 // The hourly trigger writes several job rows per call, so they share the error-log retention.
                 var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-Math.Max(1, options.ErrorLogRetentionDays));
                 await persistence.ExecuteDeleteOrRemoveAsync(db.JobHealthLogs.Where(j => j.RecordedAt < cutoff), ct);
+
+                var now = clock.GetUtcNow().UtcDateTime;
+                var throttleCutoff = now.AddDays(-1);
+                await persistence.ExecuteDeleteOrRemoveAsync(
+                    db.AuthThrottles.Where(t => t.LastFailedAt < throttleCutoff && (t.BlockedUntil == null || t.BlockedUntil < now)),
+                    ct);
             },
             cancellationToken);
 }
@@ -95,4 +103,38 @@ public static class ErrorLogPurger
 
         return persistence.ExecuteDeleteOrRemoveAsync(oldLogs, ct);
     }
+}
+
+/// <summary>Moves private files out of the public bucket, then deletes the files queued for deletion.</summary>
+[AutomaticRetry(Attempts = 0)]
+public sealed partial class FilePurgeJob(
+    IServiceScopeFactory scopes,
+    ILogger<FilePurgeJob> logger)
+{
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
+        DistributedJobRunner.RunRecurringAsync(
+            scopes,
+            "job:file-purge",
+            "file-purge",
+            TimeSpan.FromMinutes(10),
+            logger,
+            async (services, ct) =>
+            {
+                var move = await services.GetRequiredService<IPrivateFileMover>().MoveToPrivateAsync(ct);
+                var purge = await services.GetRequiredService<FilePurgeProcessor>().RunAsync(ct);
+                if (purge.Failed > 0)
+                {
+                    LogPurgeFailures(logger, purge.Failed);
+                }
+
+                // Private files left in the public bucket must show up in the job health.
+                if (move.Failed > 0)
+                {
+                    throw new InvalidOperationException($"{move.Failed} private file(s) could not be moved out of the public bucket.");
+                }
+            },
+            cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} queued file deletion(s) failed and will be retried")]
+    private static partial void LogPurgeFailures(ILogger logger, int count);
 }

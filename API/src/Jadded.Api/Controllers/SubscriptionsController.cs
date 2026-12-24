@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Users;
 
 namespace Jadded.Api.Controllers;
 
@@ -60,6 +62,7 @@ public sealed class SubscriptionsController : AppControllerBase
     [ProducesResponseType<ApiResponse<PaymentProofScreenshotResponse>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> UploadProofScreenshot(IFormFile? file, CancellationToken ct)
     {
         if (file is null)
@@ -71,20 +74,29 @@ public sealed class SubscriptionsController : AppControllerBase
         return NewResult(await Mediator.Send(new UploadPaymentProofScreenshotRequest(stream, file.Length), ct));
     }
 
-    /// <summary>
-    /// Serves a proof screenshot when storage has no public URL (local storage). The file name is an
-    /// unguessable 128-bit value, the same protection a storage public URL gives.
-    /// </summary>
+    /// <summary>Serves a proof screenshot to the person who uploaded it or to an Admin.</summary>
     [HttpGet("manual-proof/screenshot/{ownerId:regex(^[[a-f0-9]]{{32}}$)}/{fileName:regex(^[[a-f0-9]]{{32}}\\.(jpg|png|webp)$)}")]
-    [AllowAnonymous]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetProofScreenshot(
         string ownerId,
         string fileName,
         [FromServices] IFileStorage fileStorage,
+        [FromServices] ICurrentUser currentUser,
         CancellationToken ct)
     {
+        if (!string.Equals(ownerId, PaymentProofStorage.OwnerFolder(currentUser.Id), StringComparison.Ordinal)
+            && !string.Equals(currentUser.Role, UserRoles.Admin, StringComparison.Ordinal))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiErrorResponse.Create(
+                ApiErrorCodes.Forbidden,
+                "Access denied.",
+                requestId: HttpContext.TraceIdentifier));
+        }
+
         var stream = await fileStorage.OpenReadAsync($"{PaymentProofStorage.Prefix}/{ownerId}/{fileName}", ct);
         if (stream is null)
         {
@@ -94,7 +106,7 @@ public sealed class SubscriptionsController : AppControllerBase
                 requestId: HttpContext.TraceIdentifier));
         }
 
-        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers.CacheControl = "private, no-store";
         var contentType = Path.GetExtension(fileName).ToLowerInvariant() switch
         {
             ".png" => "image/png",

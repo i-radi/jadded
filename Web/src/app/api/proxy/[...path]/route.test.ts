@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("server-only", () => ({}));
+
 vi.mock("@/config/env", () => ({
   env: {
     API_BASE_URL: "http://api.test/api",

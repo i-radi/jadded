@@ -1,32 +1,57 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Files;
+using Jadded.Application.Features.Subscriptions;
+using Jadded.Application.Integrations;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
+using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
 
-public sealed record DeleteMyAccountRequest : IRequest<Response<Unit>>, ITransactionalRequest;
+public sealed record DeleteMyAccountRequest(
+    string? Password = null,
+    string? Provider = null,
+    string? IdToken = null) : IRequest<Response<Unit>>, ITransactionalRequest;
 
 public sealed class DeleteMyAccountHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IPasswordHasherService passwordHasher,
+    IExternalIdentityVerifier externalIdentityVerifier,
+    IAuthThrottle throttle,
+    IPessimisticLockService lockService,
+    IPostCommitActions postCommit,
     IAccessTokenStateCheck accessTokenStateCheck,
-    IFileStorage fileStorage,
-    TimeProvider timeProvider,
-    ILogger<DeleteMyAccountHandler> logger)
+    TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<DeleteMyAccountRequest, Response<Unit>>
 {
+    public static readonly TimeSpan MaxReauthTokenAge = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan EvidenceHold = TimeSpan.FromDays(30);
+
     public async Task<Response<Unit>> Handle(DeleteMyAccountRequest request, CancellationToken cancellationToken)
     {
+        await lockService.AcquireAdvisoryLockAsync(LockKeys.UserSessions(currentUser.Id), cancellationToken);
+
         var user = await db.Users.FirstOrDefaultAsync(x => x.Id == currentUser.Id, cancellationToken);
         if (user is null)
         {
             return NotFound<Unit>("User not found.", ApiErrorCodes.UserNotFound);
+        }
+
+        if (user.Role == UserRoles.Admin)
+        {
+            return Forbidden<Unit>("Admin accounts cannot delete themselves.", ApiErrorCodes.AdminSelfDeleteNotAllowed);
+        }
+
+        if (await VerifyIdentityAsync(user, request, cancellationToken) is { } refused)
+        {
+            return refused;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -36,11 +61,16 @@ public sealed class DeleteMyAccountHandler(
         user.PhoneNumber = null;
         user.IsPhoneVerified = false;
         user.ShowroomName = null;
-        var avatarStorageKey = user.AvatarStorageKey;
         user.AvatarStorageKey = null;
         user.AvatarUrl = null;
         user.IsVerifiedMerchant = false;
         user.MerchantVerifiedAt = null;
+        user.SignupUtmSource = null;
+        user.SignupUtmMedium = null;
+        user.SignupUtmCampaign = null;
+        user.SignupUtmContent = null;
+        user.SignupReferrerHost = null;
+        user.SignupLandingPath = null;
         user.IsActive = false;
         user.IsDeleted = true;
         user.DeletedAt = now;
@@ -57,12 +87,15 @@ public sealed class DeleteMyAccountHandler(
             token.UpdatedAt = now;
         }
 
+        // Unlinked and consumed rows are included: they still hold the email address.
         var externalLogins = await db.UserExternalLogins
+            .IgnoreQueryFilters()
             .Where(x => x.UserId == user.Id)
             .ToListAsync(cancellationToken);
 
         foreach (var login in externalLogins)
         {
+            login.ProviderEmail = null;
             login.IsDeleted = true;
             login.DeletedAt = now;
             login.DeletedBy = user.Id;
@@ -70,11 +103,13 @@ public sealed class DeleteMyAccountHandler(
         }
 
         var activeOtps = await db.OtpCodes
+            .IgnoreQueryFilters()
             .Where(x => x.UserId == user.Id)
             .ToListAsync(cancellationToken);
 
         foreach (var otp in activeOtps)
         {
+            otp.Destination = string.Empty;
             otp.ConsumedAt ??= now;
             otp.IsDeleted = true;
             otp.DeletedAt = now;
@@ -136,9 +171,95 @@ public sealed class DeleteMyAccountHandler(
             UpdatedAt = now,
         });
 
+        await QueueFilesAsync(user.Id, now, cancellationToken);
+
         await db.SaveChangesAsync(cancellationToken);
-        await UserAvatarStorage.TryDeleteAsync(fileStorage, avatarStorageKey, logger);
-        accessTokenStateCheck.InvalidateUser(user.Id);
+        await postCommit.RunAfterCommitAsync(_ =>
+        {
+            accessTokenStateCheck.InvalidateUser(user.Id);
+            return Task.CompletedTask;
+        });
         return NoContent();
+    }
+
+    /// <summary>Null when the caller proved who they are. Never 401: clients would treat that as an expired session.</summary>
+    private async Task<Response<Unit>?> VerifyIdentityAsync(
+        User user,
+        DeleteMyAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(request.IdToken))
+        {
+            return await VerifyFreshTokenAsync(user.Id, request.Provider, request.IdToken, cancellationToken);
+        }
+
+        if (string.IsNullOrEmpty(request.Password) || string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            return BadRequest<Unit>("Confirm your password or sign in again to delete the account.", ApiErrorCodes.ReauthRequired);
+        }
+
+        var subject = user.Id.ToString("N");
+        if (await throttle.ReserveAsync(ThrottleScopes.PasswordCheck, subject, null, cancellationToken) is { } wait)
+        {
+            return TooManyRequests<Unit>(
+                "Too many failed attempts. Please try again later.",
+                ApiErrorCodes.TooManyAttempts,
+                wait);
+        }
+
+        if (!passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+        {
+            return BadRequest<Unit>("The current password is incorrect.", ApiErrorCodes.PasswordCurrentInvalid);
+        }
+
+        await throttle.ResetAsync(ThrottleScopes.PasswordCheck, subject, null, cancellationToken);
+        return null;
+    }
+
+    private async Task<Response<Unit>?> VerifyFreshTokenAsync(
+        Guid userId,
+        string? provider,
+        string idToken,
+        CancellationToken cancellationToken)
+    {
+        var name = provider?.Trim().ToLowerInvariant();
+        var claims = name switch
+        {
+            ExternalAuthProviders.Google => await externalIdentityVerifier.VerifyGoogleIdTokenAsync(idToken, cancellationToken),
+            ExternalAuthProviders.Apple => await externalIdentityVerifier.VerifyAppleIdTokenAsync(idToken, cancellationToken),
+            _ => null,
+        };
+
+        var now = timeProvider.GetUtcNow();
+        if (claims?.IssuedAt is { } issuedAt
+            && now - issuedAt <= MaxReauthTokenAge
+            && await db.UserExternalLogins.AnyAsync(
+                x => x.UserId == userId && x.Provider == name && x.ProviderSubject == claims.Subject,
+                cancellationToken))
+        {
+            return null;
+        }
+
+        return Forbidden<Unit>("The sign-in could not be confirmed. Please sign in again.", ApiErrorCodes.ReauthFailed);
+    }
+
+    private async Task QueueFilesAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        // Photos of a reported listing are evidence, so everything is held until the report can be handled.
+        // Read separately: IgnoreQueryFilters would otherwise also count deleted reports.
+        var listingIds = await db.Listings.IgnoreQueryFilters()
+            .Where(l => l.SellerId == userId)
+            .Select(l => l.Id)
+            .ToListAsync(cancellationToken);
+        var hasOpenReport = await db.ListingReports.AnyAsync(
+            r => r.Status == ListingReportStatuses.Open && listingIds.Contains(r.ListingId),
+            cancellationToken);
+        var notBefore = hasOpenReport ? now.Add(EvidenceHold) : now;
+
+        var owner = userId.ToString("N");
+        foreach (var prefix in new[] { $"listings/{owner}/", $"{UserAvatarStorage.Prefix}/{owner}/", $"{PaymentProofStorage.Prefix}/{owner}/" })
+        {
+            await PendingFileDeletions.QueueAsync(db, prefix, isPrefix: true, notBefore, now, cancellationToken);
+        }
     }
 }

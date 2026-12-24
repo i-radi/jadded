@@ -3,7 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { authApi, authKeys } from "@/features/auth/api/auth-api";
+import {
+  authApi,
+  authKeys,
+  type DeleteAccountProof,
+} from "@/features/auth/api/auth-api";
 import type {
   ChangePasswordFormValues,
   CompleteProfileFormValues,
@@ -260,10 +264,12 @@ export function useLogout() {
 export function useDeleteAccount() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   return useMutation({
-    mutationFn: () => authApi.deleteAccount(),
+    mutationFn: (proof: DeleteAccountProof) =>
+      authApi.deleteAccount(proof, lang),
+    meta: { skipGlobalErrorToast: true },
     onSuccess: () => {
       queryClient.setQueryData(authKeys.me(), null);
       queryClient.clear();

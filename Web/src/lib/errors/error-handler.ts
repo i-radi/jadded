@@ -29,6 +29,15 @@ const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
   PAID_PLANS_DISABLED: "err.paidPlansDisabled",
 };
 
+/** Security hardening codes (STORY-056). */
+const STORY056_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  PHONE_ALREADY_IN_USE: "err.phoneAlreadyInUse",
+  REAUTH_REQUIRED: "err.reauthRequired",
+  REAUTH_FAILED: "err.reauthFailed",
+  ADMIN_SELF_DELETE_NOT_ALLOWED: "err.adminSelfDelete",
+  PRIVATE_STORAGE_UNCONFIGURED: "err.privateStorageUnconfigured",
+};
+
 /** Admin listing-limit, reclassification and takedown codes (STORY-052). */
 const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
@@ -101,6 +110,15 @@ export function getUserFriendlyErrorMessage(
     }
     if (error.apiCode === "SELLER_CONTACT_UNAVAILABLE") {
       return t("err.sellerContactUnavailable");
+    }
+    // Before the generic 429: this lock is measured in minutes.
+    if (error.apiCode === "TOO_MANY_ATTEMPTS") {
+      return error.retryAfterSeconds && error.retryAfterSeconds > 0
+        ? t("err.tooManyAttempts").replace(
+            "{minutes}",
+            String(Math.ceil(error.retryAfterSeconds / 60))
+          )
+        : t("err.tooManyAttemptsGeneric");
     }
     if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
       if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
@@ -248,7 +266,8 @@ export function getUserFriendlyErrorMessage(
     }
     const sprint7Key = error.apiCode
       ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
-        STORY052_ERROR_KEYS[error.apiCode])
+        STORY052_ERROR_KEYS[error.apiCode] ??
+        STORY056_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);

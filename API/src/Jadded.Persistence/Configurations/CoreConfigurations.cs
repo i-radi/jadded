@@ -142,6 +142,10 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.ListingLimitOverride).HasColumnName("listing_limit_override");
         builder.Property(x => x.ListingLimitOverrideUntil).HasColumnName("listing_limit_override_until");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.PhoneNumber)
+            .IsUnique()
+            .HasDatabaseName("ux_users_phone_active")
+            .HasFilter("is_deleted = false AND phone_number IS NOT NULL");
     }
 }
 
@@ -520,5 +524,31 @@ internal sealed class DevicePushTokenConfiguration : IEntityTypeConfiguration<Ja
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(x => x.Token).IsUnique();
         builder.HasIndex(x => x.UserId);
+    }
+}
+
+internal sealed class AuthThrottleConfiguration : IEntityTypeConfiguration<Jadded.Domain.Security.AuthThrottle>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Security.AuthThrottle> builder)
+    {
+        builder.ToTable("auth_throttles", "public");
+        builder.HasKey(x => x.KeyHash);
+        builder.Property(x => x.KeyHash).HasColumnName("key_hash").HasMaxLength(64);
+        builder.Property(x => x.Scope).HasColumnName("scope").HasMaxLength(32);
+        builder.Property(x => x.FailedCount).HasColumnName("failed_count");
+        builder.Property(x => x.LastFailedAt).HasColumnName("last_failed_at");
+        builder.Property(x => x.BlockedUntil).HasColumnName("blocked_until");
+    }
+}
+
+internal sealed class PendingFileDeletionConfiguration : IEntityTypeConfiguration<Jadded.Domain.Files.PendingFileDeletion>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Files.PendingFileDeletion> builder)
+    {
+        builder.ToTable("pending_file_deletions", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.StorageKey).HasColumnName("storage_key").HasMaxLength(512);
+        builder.Property(x => x.LastError).HasColumnName("last_error").HasMaxLength(500);
+        builder.HasIndex(x => x.StorageKey).IsUnique().HasDatabaseName("ux_pending_file_deletions_storage_key");
     }
 }

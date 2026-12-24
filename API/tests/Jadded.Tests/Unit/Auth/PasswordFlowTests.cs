@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -14,6 +15,7 @@ using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
 using Jadded.Infrastructure.Security;
 using Jadded.Persistence.Context;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -132,7 +134,7 @@ public sealed class PasswordFlowTests
         Assert.Contains(kit.Db.AuditLogs, a => a.Action == "PASSWORD_RESET");
         Assert.Equal(Email, Assert.Single(kit.Emails.Messages).To);
 
-        var refresh = new RefreshTokenHandler(kit.Db, kit.Tokens, kit.Clock);
+        var refresh = SecurityHandlers.Refresh(kit.Db, kit.Tokens, kit.Clock);
         Assert.False((await refresh.Handle(new RefreshTokenRequest(login.Data!.RefreshToken), CancellationToken.None)).Succeeded);
         Assert.Equal(ApiErrorCodes.InvalidCredentials, (await kit.LoginAsync(OldPassword)).ErrorCode);
         Assert.True((await kit.LoginAsync(NewPassword)).Succeeded);
@@ -261,7 +263,7 @@ public sealed class PasswordFlowTests
         Assert.Equal([user.Id], kit.TokenState.Invalidated);
         Assert.Single(kit.Emails.Messages);
 
-        var refresh = new RefreshTokenHandler(kit.Db, kit.Tokens, kit.Clock);
+        var refresh = SecurityHandlers.Refresh(kit.Db, kit.Tokens, kit.Clock);
         Assert.False((await refresh.Handle(new RefreshTokenRequest(otherDevice.Data!.RefreshToken), CancellationToken.None)).Succeeded);
         Assert.True((await refresh.Handle(new RefreshTokenRequest(result.Data.RefreshToken), CancellationToken.None)).Succeeded);
         Assert.False((await kit.LoginAsync(OldPassword)).Succeeded);
@@ -350,6 +352,28 @@ public sealed class PasswordFlowTests
         return response.StatusCode;
     }
 
+    [Fact]
+    public async Task AdminCanResetByEmail_AndIsToldThePasswordChanged()
+    {
+        using var kit = new Kit();
+        var db = kit.Db;
+        var admin = await kit.AddUserAsync(u =>
+        {
+            u.Email = "boss@jadded.eg";
+            u.Role = UserRoles.Admin;
+        });
+        db.DevicePushTokens.Add(new DevicePushToken { Id = Guid.NewGuid(), UserId = admin.Id, Token = "ExponentPushToken[admin]" });
+        await db.SaveChangesAsync();
+
+        await kit.ForgotAsync(admin.Email);
+        var result = await kit.ResetAsync(kit.Emails.LastCode, "NewAdmin456!", admin.Email);
+
+        Assert.True(result.Succeeded);
+        Assert.True(kit.Hasher.VerifyPassword("NewAdmin456!", admin.PasswordHash));
+        Assert.Empty(db.DevicePushTokens);
+        Assert.Equal(admin.Email, Assert.Single(kit.Emails.Messages).To);
+    }
+
     private sealed class Kit : IDisposable
     {
         public Kit()
@@ -359,6 +383,10 @@ public sealed class PasswordFlowTests
                 .Options);
             Tokens = new JwtTokenService(Options.Create(new AuthOptions()), Clock);
             Otp = new EmailOtpService(Db, Emails, new NullRequestHeaderAccessor(), Clock);
+            Background = new ServiceCollection()
+                .AddSingleton<IApplicationDBContext>(Db)
+                .AddSingleton(Otp)
+                .BuildServiceProvider();
         }
 
         public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -368,6 +396,8 @@ public sealed class PasswordFlowTests
         public RecordingEmailSender Emails { get; } = new();
         public RecordingTokenState TokenState { get; } = new();
         public EmailOtpService Otp { get; }
+        public IAuthThrottle Throttle { get; set; } = new NoThrottle();
+        private ServiceProvider Background { get; }
 
         private PasswordChangedNotifier Notifier =>
             new(Db, Emails, NullLogger<PasswordChangedNotifier>.Instance);
@@ -394,20 +424,28 @@ public sealed class PasswordFlowTests
         }
 
         public Task<Jadded.Application.Common.Bases.Response<ForgotPasswordResponse>> ForgotAsync(string email) =>
-            new ForgotPasswordHandler(Db, Otp, NullLogger<ForgotPasswordHandler>.Instance)
+            new ForgotPasswordHandler(
+                    Db,
+                    Throttle,
+                    new InlineDispatcher(Background),
+                    new NullRequestHeaderAccessor(),
+                    new TestUser(Guid.Empty, "203.0.113.7"),
+                    Options.Create(new AuthOptions { ForgotPasswordFloorSeconds = 0 }),
+                    Clock,
+                    NullLogger<ForgotPasswordHandler>.Instance)
                 .Handle(new ForgotPasswordRequest(email), CancellationToken.None);
 
         public Task<Jadded.Application.Common.Bases.Response<ResetPasswordResponse>> ResetAsync(
             string code, string newPassword, string email = Email) =>
-            new ResetPasswordHandler(Db, Hasher, TokenState, Notifier, Clock)
+            new ResetPasswordHandler(Db, Hasher, TokenState, Notifier, Throttle, new NoLock(), SecurityHandlers.PostCommit(), Clock)
                 .Handle(new ResetPasswordRequest(email, code, newPassword), CancellationToken.None);
 
         public Task<Jadded.Application.Common.Bases.Response<AuthResponse>> ChangeAsync(Guid userId, string current, string next) =>
-            new ChangePasswordHandler(Db, new SignedInUser(userId), Hasher, Tokens, TokenState, Notifier, Clock)
+            new ChangePasswordHandler(Db, new SignedInUser(userId), Hasher, Tokens, TokenState, Notifier, Throttle, new NoLock(), SecurityHandlers.PostCommit(), Clock)
                 .Handle(new ChangePasswordRequest(current, next), CancellationToken.None);
 
         public Task<Jadded.Application.Common.Bases.Response<AuthResponse>> LoginAsync(string password) =>
-            new LoginHandler(Db, Hasher, Tokens, Clock).Handle(new LoginRequest(Email, password), CancellationToken.None);
+            SecurityHandlers.Login(Db, Hasher, Tokens, Clock).Handle(new LoginRequest(Email, password), CancellationToken.None);
 
         public void Dispose() => Db.Dispose();
     }

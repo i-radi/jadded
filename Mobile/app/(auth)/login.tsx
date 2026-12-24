@@ -13,6 +13,7 @@ import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { login } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { describeAuthError } from '@/lib/utils/auth-errors'
 import { isValidEmail } from '@/lib/utils/format'
 import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
@@ -57,6 +58,10 @@ export default function LoginScreen() {
         setErrorMsg(t('auth.userBanned'))
         return
       }
+      if (err instanceof ApiRequestError && err.code === 'TOO_MANY_ATTEMPTS') {
+        setErrorMsg(describeAuthError(err, t))
+        return
+      }
       setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
     } finally {
       setBusy(false)
@@ -86,7 +91,11 @@ export default function LoginScreen() {
               </Text>
             ) : null}
             <SocialAuthButtons returnTo={returnTo} />
-            {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+            {errorMsg ? (
+              <Text style={[s.error, rtlText(isRTL)]} testID="login-error">
+                {errorMsg}
+              </Text>
+            ) : null}
             <Input
               label={t('auth.email')}
               value={email}

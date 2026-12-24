@@ -9,6 +9,8 @@ export type ApiError = {
   message: string
   details?: unknown
   fieldCodes?: Record<string, string>
+  /** From the `Retry-After` header; set by the client, not sent in the body. */
+  retryAfterSeconds?: number
 }
 
 export type ApiFailure = {

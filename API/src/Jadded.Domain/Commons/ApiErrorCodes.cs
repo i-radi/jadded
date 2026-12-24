@@ -123,4 +123,12 @@ public static class ApiErrorCodes
     public const string ListingNotBoostable = "LISTING_NOT_BOOSTABLE";
     public const string ListingAlreadyBoosted = "LISTING_ALREADY_BOOSTED";
     public const string BoostNotAvailable = "BOOST_NOT_AVAILABLE";
+
+    public const string PhoneAlreadyInUse = "PHONE_ALREADY_IN_USE";
+    public const string TooManyAttempts = "TOO_MANY_ATTEMPTS";
+    public const string ReauthRequired = "REAUTH_REQUIRED";
+    public const string ReauthFailed = "REAUTH_FAILED";
+    public const string AdminSelfDeleteNotAllowed = "ADMIN_SELF_DELETE_NOT_ALLOWED";
+    public const string RefreshAlreadyRotated = "REFRESH_ALREADY_ROTATED";
+    public const string PrivateStorageUnconfigured = "PRIVATE_STORAGE_UNCONFIGURED";
 }

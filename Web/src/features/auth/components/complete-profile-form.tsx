@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isAppError } from "@/lib/errors/app-error";
 import {
   applyServerValidationErrors,
   getUserFriendlyErrorMessage,
@@ -84,6 +85,14 @@ export function CompleteProfileForm({
     form.clearErrors("root");
     updateProfileMutation.mutate(values, {
       onError: (error) => {
+        if (isAppError(error) && error.apiCode === "PHONE_ALREADY_IN_USE") {
+          form.setError(
+            "phoneNumber",
+            { type: "server", message: getUserFriendlyErrorMessage(error, lang) },
+            { shouldFocus: true }
+          );
+          return;
+        }
         const mappedToFields = applyServerValidationErrors(error, form.setError);
         if (!mappedToFields) {
           form.setError("root", {

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Users;
 
@@ -18,7 +19,8 @@ public sealed record AuthUserDto(
     bool IsVerifiedMerchant,
     string? AvatarUrl,
     bool HasPassword,
-    string PreferredLanguage);
+    string PreferredLanguage,
+    IReadOnlyList<string> LinkedProviders);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -55,7 +57,20 @@ public sealed record SocialAuthResponse(
 
 internal static class AuthMapper
 {
-    public static AuthUserDto ToDto(User user) =>
+    /// <summary>Only ever built for the signed-in user themselves; it says how they can prove who they are.</summary>
+    public static async Task<AuthUserDto> ToDtoAsync(IApplicationDBContext db, User user, CancellationToken cancellationToken)
+    {
+        var providers = await db.UserExternalLogins
+            .AsNoTracking()
+            .Where(x => x.UserId == user.Id)
+            .Select(x => x.Provider)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync(cancellationToken);
+        return ToDto(user, providers);
+    }
+
+    private static AuthUserDto ToDto(User user, IReadOnlyList<string> linkedProviders) =>
         new(
             user.Id,
             user.FullName,
@@ -71,13 +86,15 @@ internal static class AuthMapper
             user.IsVerifiedMerchant,
             user.AvatarUrl,
             !string.IsNullOrWhiteSpace(user.PasswordHash),
-            user.PreferredLanguage);
+            user.PreferredLanguage,
+            linkedProviders);
 
-    public static AuthResponse ToResponse(User user, TokenPairResult tokens) =>
+    public static async Task<AuthResponse> ToResponseAsync(
+        IApplicationDBContext db, User user, TokenPairResult tokens, CancellationToken cancellationToken) =>
         new(
             tokens.AccessToken,
             tokens.RefreshToken,
             tokens.ExpiresAt,
             tokens.ExpiresIn,
-            ToDto(user));
+            await ToDtoAsync(db, user, cancellationToken));
 }

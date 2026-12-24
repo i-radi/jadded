@@ -17,7 +17,7 @@ public sealed record RegisterRequest(
     string PhoneNumber,
     string AccountType = UserAccountTypes.Individual,
     string? ShowroomName = null,
-    SignupAttribution? Attribution = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
+    SignupAttribution? Attribution = null) : IRequest<Response<RegisterResponse>>, IRollbackOnFailure;
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -82,7 +82,8 @@ public sealed class RegisterHandler(
 
         var language = UserLanguageLookup.FromAcceptLanguage(headerAccessor.GetHeader("Accept-Language"));
 
-        User targetUser;
+        var phone = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
+
         if (existing is not null)
         {
             var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, OtpPurposes.RegisterEmail, cancellationToken);
@@ -93,10 +94,19 @@ public sealed class RegisterHandler(
                     ApiErrorCodes.OtpRateLimited,
                     retryAfter);
             }
+        }
 
+        if (!await PhoneNumberClaim.TryClaimAsync(db, phone, existing?.Id ?? Guid.Empty, now, cancellationToken))
+        {
+            return Conflict<RegisterResponse>(PhoneNumberClaim.Message, ApiErrorCodes.PhoneAlreadyInUse);
+        }
+
+        User targetUser;
+        if (existing is not null)
+        {
             existing.FullName = request.FullName.Trim();
             existing.PasswordHash = passwordHasher.HashPassword(request.Password);
-            existing.PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
+            existing.PhoneNumber = phone;
             existing.AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual;
             existing.ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null;
             existing.PreferredLanguage = language;
@@ -114,7 +124,7 @@ public sealed class RegisterHandler(
                 Role = UserRoles.User,
                 IsActive = true,
                 IsEmailVerified = false,
-                PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber),
+                PhoneNumber = phone,
                 IsPhoneVerified = false,
                 AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual,
                 ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null,
@@ -134,6 +144,10 @@ public sealed class RegisterHandler(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex, PhoneNumberClaim.IndexName))
+        {
+            return Conflict<RegisterResponse>(PhoneNumberClaim.Message, ApiErrorCodes.PhoneAlreadyInUse);
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {

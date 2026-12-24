@@ -21,6 +21,7 @@ using Jadded.Persistence;
 using Jadded.Persistence.Context;
 using Jadded.Tests.Unit.Discovery;
 using Jadded.Tests.Unit.Subscriptions;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -227,25 +228,19 @@ public sealed class UserAvatarTests
     }
 
     [Fact]
-    public async Task DeleteMyAccount_DeletesTheAvatarObject_AndNullsBothFields()
+    public async Task DeleteMyAccount_QueuesTheAvatarForPurge_AndNullsBothFields()
     {
         await using var db = CreateInMemoryDb();
-        var user = await AddUserAsync(db);
+        var user = await AddUserAsync(db, u => u.PasswordHash = "hash");
         var storage = new FakeFileStorage();
         await UploadAsync(db, storage, user.Id, JpegBytes);
         Assert.Single(storage.Files);
 
-        var res = await new DeleteMyAccountHandler(
-                db,
-                new DiscoveryTestUser(user.Id),
-                new NoOpAccessTokenStateCheck(),
-                storage,
-                Clock,
-                NullLogger<DeleteMyAccountHandler>.Instance)
-            .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var res = await SecurityHandlers.DeleteAccount(db, user.Id, Clock)
+            .Handle(new DeleteMyAccountRequest("Password123!"), CancellationToken.None);
 
         Assert.True(res.Succeeded);
-        Assert.Empty(storage.Files);
+        Assert.Contains(db.PendingFileDeletions, x => x.IsPrefix && x.StorageKey == $"avatars/{user.Id:N}/");
         var deleted = await db.Users.IgnoreQueryFilters().AsNoTracking().SingleAsync(u => u.Id == user.Id);
         Assert.True(deleted.IsDeleted);
         Assert.Null(deleted.AvatarStorageKey);
@@ -367,6 +362,9 @@ public sealed class UserAvatarTests
             DeleteAttempts++;
             throw new IOException("Storage is unavailable.");
         }
+
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
 
         public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
         public string? CreatePresignedDownload(string key, TimeSpan lifetime) => null;

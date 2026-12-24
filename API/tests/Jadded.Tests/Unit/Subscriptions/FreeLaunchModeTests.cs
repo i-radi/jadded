@@ -149,7 +149,7 @@ public sealed class FreeLaunchModeTests
         using var content = new MemoryStream([0xFF, 0xD8, 0xFF]);
         var upload = await new UploadPaymentProofScreenshotHandler(storage, user, settings)
             .Handle(new UploadPaymentProofScreenshotRequest(content, content.Length), CancellationToken.None);
-        var proof = await new SubmitManualPaymentProofHandler(db, user, SubscriptionTestKit.PaymentOptions(settings), storage, settings, world.Clock)
+        var proof = await new SubmitManualPaymentProofHandler(db, user, SubscriptionTestKit.PaymentOptions(settings), settings, world.Clock)
             .Handle(new SubmitManualPaymentProofRequest(SubscriptionPlanCodes.HomeRefresh, "InstaPay", "REF-1", "x"), CancellationToken.None);
         var boost = await new BoostListingHandler(db, user, SubscriptionTestKit.Resolver(db, settings, world.Clock), settings, world.Clock)
             .Handle(new BoostListingRequest(Guid.NewGuid()), CancellationToken.None);

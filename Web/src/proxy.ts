@@ -1,4 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { env } from "@/config/env";
+import {
+  buildContentSecurityPolicy,
+  parseMediaOrigins,
+} from "@/config/security-headers";
 
 const ACCESS_TOKEN_COOKIE = "app_access_token";
 const REFRESH_TOKEN_COOKIE = "app_refresh_token";
@@ -29,6 +34,30 @@ function isAdminCookie(rawUser?: string): boolean {
   }
 }
 
+let warnedAboutMedia = false;
+
+function withSecurityHeaders(response: NextResponse): NextResponse {
+  if (
+    !warnedAboutMedia &&
+    parseMediaOrigins(env.MEDIA_PUBLIC_ORIGINS).length === 0
+  ) {
+    warnedAboutMedia = true;
+    console.warn(
+      "MEDIA_PUBLIC_ORIGINS is not set: the Content-Security-Policy allows images from any https origin."
+    );
+  }
+  response.headers.set(
+    "Content-Security-Policy",
+    buildContentSecurityPolicy({
+      mediaOrigins: env.MEDIA_PUBLIC_ORIGINS,
+      apiBaseUrl: env.API_BASE_URL,
+      sentryDsns: [env.NEXT_PUBLIC_SENTRY_DSN, env.SENTRY_DSN],
+      isDevelopment: env.NODE_ENV === "development",
+    })
+  );
+  return response;
+}
+
 /**
  * Next.js 16 Route Guard (equivalent to ASP.NET Core auth middleware).
  * Redirects unauthenticated users away from protected routes, enforces Admin
@@ -40,6 +69,10 @@ function isAdminCookie(rawUser?: string): boolean {
  * particular the discovery feed `/` and listing detail `/listings/[id]`.
  */
 export function proxy(request: NextRequest) {
+  return withSecurityHeaders(guard(request));
+}
+
+function guard(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   const hasSession =
     request.cookies.has(ACCESS_TOKEN_COOKIE) ||

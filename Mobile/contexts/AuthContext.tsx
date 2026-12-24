@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { clearSession, loadSession, saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
+import { clearSession, getSession, loadSession, saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
 import { registerPushToken, unregisterPushToken } from '@/lib/push/push-notifications'
 import { logout } from '@/lib/services/auth.service'
 
@@ -42,9 +42,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
-    const refreshToken = session?.refreshToken
     // Must run while the access token is still valid; it never throws.
     await unregisterPushToken()
+    // The stored token, not the one in state: the HTTP client rotates it without telling us.
+    const refreshToken = getSession()?.refreshToken ?? session?.refreshToken
     if (refreshToken) {
       await logout(refreshToken).catch(() => {})
     }
@@ -55,7 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateUser = useCallback(
     async (user: AuthUser) => {
       if (!session) return
-      const next: AuthSession = { ...session, user }
+      // Built on the stored session: writing back a rotated refresh token would sign the user out everywhere.
+      const next: AuthSession = { ...(getSession() ?? session), user }
       await saveSession(next)
       setSession(next)
     },

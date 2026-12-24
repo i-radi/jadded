@@ -29,6 +29,6 @@ public sealed class GetCurrentUserHandler(
             return Unauthorized<AuthUserDto>("User session is no longer valid.");
         }
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

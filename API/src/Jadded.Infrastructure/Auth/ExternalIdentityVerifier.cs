@@ -107,7 +107,10 @@ internal sealed class ExternalIdentityVerifier(
             var email = principal.FindFirst("email")?.Value;
             var verified = string.Equals(principal.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
             var name = principal.FindFirst("name")?.Value;
-            return new ExternalIdentityClaims(provider, sub, email, verified, name);
+            var issuedAt = long.TryParse(principal.FindFirst("iat")?.Value, out var seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+                : (DateTimeOffset?)null;
+            return new ExternalIdentityClaims(provider, sub, email, verified, name, issuedAt);
         }
         catch (SecurityTokenInvalidSignatureException)
         {

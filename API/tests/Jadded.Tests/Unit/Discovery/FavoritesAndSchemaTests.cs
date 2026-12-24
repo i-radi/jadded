@@ -10,6 +10,7 @@ using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Persistence.Context;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Discovery;
 
@@ -126,8 +127,8 @@ public sealed class FavoritesAndSchemaTests
         await AddAsync(world, world.Buyer.Id, other.Id);
         await AddAsync(world, world.ProSeller.Id, listing.Id);
 
-        var response = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Buyer.Id), new NoOpTokenState(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), world.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance)
-            .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var response = await SecurityHandlers.DeleteAccount(db, world.Buyer.Id, world.Clock)
+            .Handle(new DeleteMyAccountRequest("Password123!"), CancellationToken.None);
         Assert.True(response.Succeeded);
 
         var remaining = await db.ListingFavorites.IgnoreQueryFilters().ToListAsync();

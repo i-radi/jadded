@@ -1,12 +1,18 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { assertBuildConfig } from "./src/config/build-guard";
+import { STATIC_SECURITY_HEADERS } from "./src/config/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  // The CSP depends on runtime env, so `src/proxy.ts` sets it.
+  async headers() {
+    return [{ source: "/(.*)", headers: STATIC_SECURITY_HEADERS }];
+  },
   turbopack: {
     rules: {
       "*.css": {

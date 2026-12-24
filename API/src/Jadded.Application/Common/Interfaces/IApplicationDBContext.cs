@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Domain.Categories;
+using Jadded.Domain.Files;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
+using Jadded.Domain.Security;
 using Jadded.Domain.Settings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -38,6 +40,8 @@ public interface IApplicationDBContext
     DbSet<ManualPaymentProof> ManualPaymentProofs { get; }
     DbSet<ListingBoost> ListingBoosts { get; }
     DbSet<DevicePushToken> DevicePushTokens { get; }
+    DbSet<AuthThrottle> AuthThrottles { get; }
+    DbSet<PendingFileDeletion> PendingFileDeletions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

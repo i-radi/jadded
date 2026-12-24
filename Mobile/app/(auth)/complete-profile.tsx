@@ -8,6 +8,7 @@ import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/Keyboa
 import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { getMe, updateProfile, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
@@ -39,6 +40,8 @@ export default function CompleteProfileScreen() {
   const [showroomName, setShowroomName] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // The number the server refused; the field error disappears once it is edited.
+  const [takenPhone, setTakenPhone] = useState<string | null>(null)
   const [confirmingMerchant, setConfirmingMerchant] = useState(false)
 
   useEffect(() => {
@@ -49,7 +52,12 @@ export default function CompleteProfileScreen() {
   }, [user?.fullName])
 
   const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
-  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const phoneError =
+    phoneNumber.length > 0 && !phoneValid
+      ? t('auth.phoneInvalid')
+      : takenPhone !== null && phoneNumber.trim() === takenPhone
+        ? t('auth.err.phoneInUse')
+        : null
   const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
 
   const canSubmit = fullName.trim().length >= 2 && phoneValid && showroomValid && !busy
@@ -64,6 +72,7 @@ export default function CompleteProfileScreen() {
   const save = async () => {
     setBusy(true)
     setErrorMsg(null)
+    setTakenPhone(null)
     try {
       const updatedUser = await updateProfile({
         fullName: fullName.trim(),
@@ -74,7 +83,12 @@ export default function CompleteProfileScreen() {
       await updateUser(updatedUser)
       leave()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      if (err instanceof ApiRequestError && err.code === 'PHONE_ALREADY_IN_USE') {
+        setTakenPhone(phoneNumber.trim())
+        setConfirmingMerchant(false)
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      }
     } finally {
       setBusy(false)
     }

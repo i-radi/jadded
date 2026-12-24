@@ -245,6 +245,9 @@ public sealed class UploadListingMediaTests
 
         public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult<Stream?>(null);
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
         public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
         public string? CreatePresignedDownload(string key, TimeSpan lifetime) => null;
         public string? GetPublicUrl(string key) => $"https://cdn.jadded.eg/{key}";

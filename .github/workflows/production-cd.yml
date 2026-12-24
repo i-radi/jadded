@@ -122,6 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       api_url: ${{ steps.deploy_api.outputs.api_url }}
+      bff_secret: ${{ steps.deploy_api.outputs.bff_secret }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -162,6 +163,9 @@ jobs:
           EXTRA_API_ENV_VARS: ${{ vars.CLOUDRUN_API_ENV_VARS || '' }}
           BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL || vars.BOOTSTRAP_ADMIN_EMAIL }}
           SITE_URL: ${{ vars.SITE_URL || '' }}
+          # Optional further CORS origins (e.g. https://www.jadded.eg), comma or space separated.
+          CORS_EXTRA_ORIGINS: ${{ vars.CORS_EXTRA_ORIGINS || '' }}
+          WEB_SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'jadded-web' }}
           BOOTSTRAP_ADMIN_FULLNAME: ${{ secrets.BOOTSTRAP_ADMIN_FULLNAME || vars.BOOTSTRAP_ADMIN_FULLNAME || 'Jadded Admin' }}
         run: |
           trap 'rm -f Dockerfile' EXIT
@@ -174,6 +178,47 @@ jobs:
           if [[ "${SITE_URL}" == https://* && "${SITE_URL}" != *"|"* && "${EXTRA_API_ENV_VARS}" != *"PublicWeb__BaseUrl="* ]]; then
             API_ENV_VARS="${API_ENV_VARS}|PublicWeb__BaseUrl=${SITE_URL%/}"
           fi
+          # The API refuses to start in Production without https CORS origins.
+          # A value given in CLOUDRUN_API_ENV_VARS wins over everything derived here.
+          if [[ "${EXTRA_API_ENV_VARS}" != *"Cors__AllowedOrigins"* ]]; then
+            ORIGIN_PATTERN='^https://[^]/,|?#@*[:space:]]+$'
+            ORIGIN="${SITE_URL%/}"
+            if [[ ! "${ORIGIN}" =~ ${ORIGIN_PATTERN} ]]; then
+              ORIGIN="$(gcloud run services describe "${WEB_SERVICE_NAME}" \
+                --project="${GCP_PROJECT_ID}" \
+                --region="${GCP_REGION}" \
+                --format="value(status.url)" \
+                --quiet 2>/dev/null || true)"
+            fi
+            if [[ ! "${ORIGIN}" =~ ${ORIGIN_PATTERN} ]]; then
+              echo "::error title=No CORS origin for the API::Set the repository variable SITE_URL to the website origin (e.g. https://jadded.eg). It is not a valid https origin and the Cloud Run web service ${WEB_SERVICE_NAME} has no URL yet."
+              exit 1
+            fi
+            API_ENV_VARS="${API_ENV_VARS}|Cors__AllowedOrigins__0=${ORIGIN}"
+            INDEX=1
+            read -r -a EXTRA_ORIGINS <<< "$(echo "${CORS_EXTRA_ORIGINS}" | tr ',\n' '  ')"
+            for EXTRA in "${EXTRA_ORIGINS[@]}"; do
+              EXTRA="${EXTRA%/}"
+              if [[ ! "${EXTRA}" =~ ${ORIGIN_PATTERN} ]]; then
+                echo "::error title=Invalid CORS origin::CORS_EXTRA_ORIGINS contains '${EXTRA}', which is not an https origin."
+                exit 1
+              fi
+              API_ENV_VARS="${API_ENV_VARS}|Cors__AllowedOrigins__${INDEX}=${EXTRA}"
+              INDEX=$((INDEX + 1))
+            done
+          fi
+          # Lets the API believe the client IP forwarded by the Web server. Optional until the secret exists.
+          BFF_SECRET=false
+          if gcloud secrets describe BFF_CLIENT_IP_SECRET --project="${GCP_PROJECT_ID}" >/dev/null 2>&1 \
+            || gcloud secrets versions access latest --secret=BFF_CLIENT_IP_SECRET --project="${GCP_PROJECT_ID}" >/dev/null 2>&1; then
+            BFF_SECRET=true
+            if [[ ",${API_SECRETS}" != *",Bff__ClientIpSecret="* ]]; then
+              API_SECRETS="${API_SECRETS},Bff__ClientIpSecret=BFF_CLIENT_IP_SECRET:latest"
+            fi
+          else
+            echo "::warning title=Client IP forwarding is off::Secret BFF_CLIENT_IP_SECRET was not found, so rate limits see the Web server's address. Create it with: openssl rand -hex 32 | tr -d '\n' | gcloud secrets create BFF_CLIENT_IP_SECRET --data-file=-"
+          fi
+          echo "bff_secret=${BFF_SECRET}" >> "${GITHUB_OUTPUT}"
           # The job trigger secret is required even when CLOUDRUN_API_SECRETS overrides the default list.
           if [[ ",${API_SECRETS}" != *",Jobs__TriggerSecret="* ]]; then
             API_SECRETS="${API_SECRETS},Jobs__TriggerSecret=JOBS_TRIGGER_SECRET:latest"
@@ -352,23 +397,35 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || '' }}
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
+          MEDIA_PUBLIC_ORIGINS: ${{ vars.MEDIA_PUBLIC_ORIGINS || vars.MEDIA_PUBLIC_ORIGIN || '' }}
+          HAS_BFF_SECRET: ${{ needs.deploy-api.outputs.bff_secret }}
         run: |
           RESOLVED_API_BASE_URL="${EXPLICIT_API_BASE_URL}"
           if [ -z "${RESOLVED_API_BASE_URL}" ] && [ -n "${DEPLOYED_API_URL}" ]; then
             RESOLVED_API_BASE_URL="${DEPLOYED_API_URL%/}/api"
           fi
 
-          ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME},NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
+          # "|" separates the variables because some values are lists with commas.
+          ENV_VARS="^|^HOSTNAME=0.0.0.0|NODE_ENV=production|AUTH_COOKIE_SECURE=true|NEXT_PUBLIC_APP_ENV=production|NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME}|NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
           if [ -n "${RESOLVED_API_BASE_URL}" ]; then
-            ENV_VARS="${ENV_VARS},API_BASE_URL=${RESOLVED_API_BASE_URL}"
+            ENV_VARS="${ENV_VARS}|API_BASE_URL=${RESOLVED_API_BASE_URL}"
           fi
           # Read by the Web server at runtime (share links, OpenGraph). An invalid URL would fail
           # env validation and break every page, so it is left out instead.
-          SITE_URL_PATTERN='^https://[^/,[:space:]]+/?$'
+          SITE_URL_PATTERN='^https://[^/,|[:space:]]+/?$'
           if [[ "${SITE_URL}" =~ ${SITE_URL_PATTERN} ]]; then
-            ENV_VARS="${ENV_VARS},SITE_URL=${SITE_URL%/}"
+            ENV_VARS="${ENV_VARS}|SITE_URL=${SITE_URL%/}"
           else
             echo "::warning::Repository variable SITE_URL is missing or is not an https origin (e.g. https://jadded.eg). The Web app will derive its origin from the request host."
+          fi
+
+          # Public media hosts allowed by the Content-Security-Policy.
+          if [ -n "${MEDIA_PUBLIC_ORIGINS}" ] && [[ "${MEDIA_PUBLIC_ORIGINS}" != *"|"* ]]; then
+            ENV_VARS="${ENV_VARS}|MEDIA_PUBLIC_ORIGINS=${MEDIA_PUBLIC_ORIGINS}"
+          fi
+          SECRET_FLAGS=()
+          if [ "${HAS_BFF_SECRET}" = "true" ]; then
+            SECRET_FLAGS+=(--update-secrets=BFF_CLIENT_IP_SECRET=BFF_CLIENT_IP_SECRET:latest)
           fi
 
           CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy "${SERVICE_NAME}" \
@@ -383,5 +440,6 @@ jobs:
             --max-instances=2 \
             --no-cpu-boost \
             --set-env-vars="${ENV_VARS}" \
+            "${SECRET_FLAGS[@]}" \
             --labels=managed-by=antigravity \
             --quiet

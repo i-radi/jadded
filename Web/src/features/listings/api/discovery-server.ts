@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { env } from "@/config/env";
+import { clientIpHeaders } from "@/lib/api/client-ip";
 import { createHttpClient } from "@/lib/api/http-client";
 import { isAppError } from "@/lib/errors/app-error";
 import { getAccessToken } from "@/lib/auth/session";
@@ -30,13 +32,17 @@ export const getPublicListingForRequest = cache(
 
     try {
       const token = await getAccessToken();
+      const forwarded = clientIpHeaders(await headers());
       const client = createHttpClient(env.API_BASE_URL);
       const listing = await client.get<PublicListingDetail>(
         `/listings/${encodeURIComponent(id)}`,
         {
           cache: "no-store",
           timeoutMs: env.API_TIMEOUT_MS,
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          headers: {
+            ...forwarded,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
         }
       );
       return { status: "ok", listing };

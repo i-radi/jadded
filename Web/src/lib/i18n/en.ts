@@ -1005,6 +1005,33 @@ export const en = {
   "err.accountAlreadyIndividual": "This account is already an individual.",
   "err.concurrencyConflict": "This listing changed. Reload and try again.",
   "err.listingNotTakedownable": "This listing can no longer be taken down.",
+  "account.deletePasswordLabel": "Enter your password to confirm",
+  "account.deleteGoogleHint":
+    "Continue with Google to confirm. Your account is deleted permanently as soon as you choose your Google account.",
+  "account.deleteSetPasswordHint":
+    "No Google on this account or device? Set a password first, then delete the account with it.",
+  "err.phoneAlreadyInUse":
+    "This mobile number is already used by another account. Use a different number or contact support.",
+  "err.tooManyAttempts": "Too many attempts. Try again in about {minutes} min.",
+  "err.tooManyAttemptsGeneric": "Too many attempts. Please try again later.",
+  "err.reauthRequired": "Please confirm your identity to delete the account.",
+  "err.reauthFailed":
+    "We could not confirm it is you. Sign in with the Google account linked to this profile, or set a password and use it.",
+  "err.adminSelfDelete": "Admin accounts cannot delete themselves.",
+  "err.privateStorageUnconfigured":
+    "Screenshot upload is not available right now. Please try again later.",
+  "deleteInfo.title": "Delete your Jadded account",
+  "deleteInfo.intro":
+    "You can permanently delete your account at any time from inside Jadded, on the mobile app or the website.",
+  "deleteInfo.proof":
+    "To protect you, we first ask you to prove it is you: your password, or signing in again with Google or Apple.",
+  "deleteInfo.effectListings": "All your listings are hidden right away.",
+  "deleteInfo.effectFiles":
+    "Your listing photos, profile picture and payment screenshots are deleted. If a listing has an open report, they are kept for up to 30 days first.",
+  "deleteInfo.effectData":
+    "Your personal data (name, email, mobile number, showroom name) is removed.",
+  "deleteInfo.effectSessions": "All signed-in sessions end immediately.",
+  "deleteInfo.cta": "Go to account deletion",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

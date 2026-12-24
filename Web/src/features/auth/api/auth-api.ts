@@ -30,6 +30,11 @@ export interface ForgotPasswordResponse {
   cooldownSeconds: number;
 }
 
+/** Proof of identity for account deletion. */
+export type DeleteAccountProof =
+  | { password: string }
+  | { provider: "google"; idToken: string };
+
 export interface AuthResponse {
   user: AuthUser | null;
 }
@@ -103,6 +108,10 @@ export const authApi = {
   /** `DELETE /auth/me/avatar` — idempotent; returns the updated user. */
   removeAvatar: () => apiClient.delete<AuthUser>("/auth/me/avatar"),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
-  deleteAccount: () =>
-    authHttpClient.post<{ success: boolean }>("/delete-account"),
+  deleteAccount: (proof: DeleteAccountProof, lang: WebLang) =>
+    authHttpClient.post<{ success: boolean }>(
+      "/delete-account",
+      proof,
+      inLanguage(lang)
+    ),
 };

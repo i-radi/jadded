@@ -23,6 +23,8 @@ public sealed class R2StorageOptions
 {
     public string AccountId { get; set; } = string.Empty;
     public string Bucket { get; set; } = string.Empty;
+    /// <summary>Bucket with no public access, for payment proofs and other private files.</summary>
+    public string PrivateBucket { get; set; } = string.Empty;
     public string AccessKeyId { get; set; } = string.Empty;
     public string SecretAccessKey { get; set; } = string.Empty;
 }
@@ -30,6 +32,8 @@ public sealed class R2StorageOptions
 public sealed class S3StorageOptions
 {
     public string Bucket { get; set; } = string.Empty;
+    /// <summary>Bucket with no public access, for payment proofs and other private files.</summary>
+    public string PrivateBucket { get; set; } = string.Empty;
     public string Region { get; set; } = string.Empty;
     public string AccessKeyId { get; set; } = string.Empty;
     public string SecretAccessKey { get; set; } = string.Empty;
@@ -47,4 +51,30 @@ public interface IPendingUploads
 {
     bool IsTracking { get; }
     Task ConfirmAsync(string key, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Keys under these prefixes are private: they live in the private bucket, have no public URL and are
+/// only served by authenticated API routes. New sensitive file kinds (KYC) must be added here.
+/// </summary>
+public static class PrivateFileKeys
+{
+    public const string PaymentProofs = "payment-proofs/";
+
+    public static bool IsPrivate(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return key.TrimStart('/').StartsWith(PaymentProofs, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+public sealed class PrivateStorageUnconfiguredException()
+    : InvalidOperationException("Private file storage is not configured (FileStorage:R2:PrivateBucket or FileStorage:S3:PrivateBucket).");
+
+public sealed record PrivateFileMoveResult(int Moved, int Failed);
+
+/// <summary>Moves private files that are still in the public bucket into the private one.</summary>
+public interface IPrivateFileMover
+{
+    Task<PrivateFileMoveResult> MoveToPrivateAsync(CancellationToken cancellationToken = default);
 }

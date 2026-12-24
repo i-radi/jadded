@@ -84,32 +84,8 @@ builder.Services.AddOptions<DeploymentOptions>()
         "Deployment:Environment must be 'development', 'qa', 'sit', 'staging', 'uat', or 'production'.")
     .ValidateOnStart();
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(cors =>
-{
-    cors.AddDefaultPolicy(policy =>
-    {
-        if (allowedOrigins.Length > 0)
-        {
-            policy.WithOrigins(allowedOrigins)
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials()
-                .WithExposedHeaders(
-                    RequestContextLoggingMiddleware.RequestIdHeader,
-                    RequestContextLoggingMiddleware.CorrelationIdHeader);
-        }
-        else
-        {
-            policy.AllowAnyOrigin()
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .WithExposedHeaders(
-                    RequestContextLoggingMiddleware.RequestIdHeader,
-                    RequestContextLoggingMiddleware.CorrelationIdHeader);
-        }
-    });
-});
+builder.Services.AddAppCors(writesSwaggerFile);
+builder.Services.Configure<BffOptions>(builder.Configuration.GetSection(BffOptions.SectionName));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRequestHeaderAccessor, HttpContextRequestHeaderAccessor>();
@@ -145,8 +121,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(forwarded =>
 
 var app = builder.Build();
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseForwardedHeaders();
+app.UseMiddleware<ForwardedClientIpMiddleware>();
 app.UseMiddleware<RequestContextLoggingMiddleware>();
 app.UseExceptionHandler(_ => { });
 app.UseResponseCompression();

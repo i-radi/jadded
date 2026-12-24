@@ -12,6 +12,7 @@ using Jadded.Domain.Users;
 using Jadded.Infrastructure.Security;
 using Jadded.Persistence.Context;
 using Jadded.Persistence.Security;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -115,7 +116,7 @@ public sealed class SocialLoginTests
         Assert.NotNull(otp.ConsumedAt);
 
         // Old password login now fails with 401 INVALID_CREDENTIALS
-        var loginHandler = new LoginHandler(db, hasher, tokenService, clock);
+        var loginHandler = SecurityHandlers.Login(db, hasher, tokenService, clock);
         var pwLogin = await loginHandler.Handle(new LoginRequest("linkme@jadded.eg", "StrongPass123!"), CancellationToken.None);
         Assert.False(pwLogin.Succeeded);
         Assert.Equal(HttpStatusCode.Unauthorized, pwLogin.StatusCode);
@@ -264,13 +265,17 @@ public sealed class SocialLoginTests
         await using var db = CreateInMemoryDb();
         var verifier = new FakeExternalIdentityVerifier
         {
-            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-resignup", "resignup@jadded.eg", true, "Re Signup"),
+            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-resignup", "resignup@jadded.eg", true, "Re Signup", clock.GetUtcNow()),
         };
         var googleHandler = new GoogleOAuthLoginHandler(CreateService(db, verifier, clock));
 
         var firstLogin = await googleHandler.Handle(new GoogleOAuthLoginRequest("token-1"), CancellationToken.None);
         Assert.True(firstLogin.Succeeded);
         var firstUserId = firstLogin.Data!.User.Id;
+        Assert.Equal(["google"], firstLogin.Data.User.LinkedProviders);
+        Assert.False(firstLogin.Data.User.HasPassword);
+        var me = await new GetCurrentUserHandler(db, new TestUser(firstUserId)).Handle(new GetCurrentUserRequest(), CancellationToken.None);
+        Assert.Equal(["google"], me.Data!.LinkedProviders);
 
         db.OtpCodes.Add(new OtpCode
         {
@@ -286,8 +291,8 @@ public sealed class SocialLoginTests
         });
         await db.SaveChangesAsync();
 
-        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(firstUserId, "resignup@jadded.eg"), new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
-        var deleteRes = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var deleteHandler = SecurityHandlers.DeleteAccount(db, firstUserId, clock, verifier: verifier);
+        var deleteRes = await deleteHandler.Handle(new DeleteMyAccountRequest(Provider: "google", IdToken: "fresh"), CancellationToken.None);
         Assert.True(deleteRes.Succeeded);
 
         var deletedExternalLogin = await db.UserExternalLogins.IgnoreQueryFilters().SingleAsync();

@@ -1,10 +1,12 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
@@ -24,27 +26,40 @@ public sealed class RefreshTokenRequestValidator : AbstractValidator<RefreshToke
 public sealed class RefreshTokenHandler(
     IApplicationDBContext db,
     ITokenService tokenService,
+    IPessimisticLockService lockService,
+    IPostCommitActions postCommit,
+    IAccessTokenStateCheck accessTokenStateCheck,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<RefreshTokenRequest, Response<AuthResponse>>
 {
+    /// <summary>Two honest requests may race with the same token; inside this window nothing is revoked.</summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
+
     public async Task<Response<AuthResponse>> Handle(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var tokenHash = tokenService.HashRefreshToken(request.RefreshToken);
-        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        var existing = await db.RefreshTokens
-            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken);
+        var owner = await db.RefreshTokens
+            .AsNoTracking()
+            .Where(x => x.TokenHash == tokenHash)
+            .Select(x => (Guid?)x.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (existing is null)
+        if (owner is null)
         {
             return Unauthorized<AuthResponse>("Refresh token is invalid or expired.", ApiErrorCodes.InvalidRefreshToken);
         }
 
+        await lockService.AcquireAdvisoryLockAsync(LockKeys.UserSessions(owner.Value), cancellationToken);
+
+        // Read again under the lock: a password change or another refresh may just have revoked it.
+        var existing = await db.RefreshTokens
+            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken);
         var user = await db.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == existing.UserId, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == owner.Value, cancellationToken);
 
-        if (user is null)
+        if (existing is null || user is null)
         {
             return Unauthorized<AuthResponse>("Refresh token is invalid.", ApiErrorCodes.InvalidRefreshToken);
         }
@@ -53,6 +68,23 @@ public sealed class RefreshTokenHandler(
         if (user.IsBanned)
         {
             return Forbidden<AuthResponse>("This account has been banned.", ApiErrorCodes.UserBanned);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Only a rotated token proves re-use. Logout, password change, ban and deletion revoke without
+        // a replacement, and must not sign out the session that was created afterwards.
+        if (existing.RevokedAt is { } rotatedAt && existing.ReplacedByTokenHash is not null && existing.ExpiresAt > now)
+        {
+            if (now - rotatedAt <= RotationGrace)
+            {
+                return Conflict<AuthResponse>(
+                    "This refresh token was just rotated by another request.",
+                    ApiErrorCodes.RefreshAlreadyRotated);
+            }
+
+            await RevokeEverySessionAsync(user.Id, now, cancellationToken);
+            return Unauthorized<AuthResponse>("Refresh token is invalid or expired.", ApiErrorCodes.InvalidRefreshToken);
         }
 
         if (existing.RevokedAt is not null || existing.ExpiresAt <= now)
@@ -84,6 +116,41 @@ public sealed class RefreshTokenHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(AuthMapper.ToResponse(user, tokens));
+        return Success(await AuthMapper.ToResponseAsync(db, user, tokens, cancellationToken));
+    }
+
+    private async Task RevokeEverySessionAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        var activeTokens = await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAt = now;
+            token.UpdatedAt = now;
+        }
+
+        var pushTokens = await db.DevicePushTokens
+            .Where(t => t.UserId == userId)
+            .ToListAsync(cancellationToken);
+        db.DevicePushTokens.RemoveRange(pushTokens);
+
+        db.AuditLogs.Add(new AuditLogRecord
+        {
+            Id = Guid.NewGuid(),
+            ActorId = userId,
+            Action = "REFRESH_TOKEN_REUSE",
+            Target = $"user:{userId}",
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await postCommit.RunAfterCommitAsync(_ =>
+        {
+            accessTokenStateCheck.InvalidateUser(userId);
+            return Task.CompletedTask;
+        });
     }
 }

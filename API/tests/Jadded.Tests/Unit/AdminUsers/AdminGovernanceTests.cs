@@ -13,6 +13,7 @@ using Jadded.Domain.Users;
 using Jadded.Infrastructure.Security;
 using Jadded.Persistence.Context;
 using Jadded.Persistence.Security;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.AdminUsers;
 
@@ -198,7 +199,7 @@ public sealed class AdminGovernanceTests
         });
         await db.SaveChangesAsync();
 
-        var refreshHandler = new RefreshTokenHandler(db, tokenService, clock);
+        var refreshHandler = SecurityHandlers.Refresh(db, tokenService, clock);
         var res = await refreshHandler.Handle(new RefreshTokenRequest(pair.RefreshToken), CancellationToken.None);
 
         Assert.False(res.Succeeded);

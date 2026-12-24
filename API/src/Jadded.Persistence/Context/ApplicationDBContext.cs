@@ -6,10 +6,12 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Files;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
+using Jadded.Domain.Security;
 using Jadded.Domain.Settings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -45,6 +47,8 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();
     public DbSet<ListingBoost> ListingBoosts => Set<ListingBoost>();
     public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
+    public DbSet<AuthThrottle> AuthThrottles => Set<AuthThrottle>();
+    public DbSet<PendingFileDeletion> PendingFileDeletions => Set<PendingFileDeletion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

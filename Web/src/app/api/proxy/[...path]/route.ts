@@ -1,61 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/config/env";
-import {
-  clearAuthCookies,
-  getAccessToken,
-  getRefreshToken,
-  setAuthCookies,
-} from "@/lib/auth/session";
-import type { AuthTokenResponse } from "@/types/common";
-
-async function tryRefreshAccessToken(): Promise<string | null> {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) return null;
-
-  const base = env.API_BASE_URL.replace(/\/$/, "");
-  const refreshPath = env.AUTH_REFRESH_PATH.startsWith("/")
-    ? env.AUTH_REFRESH_PATH
-    : `/${env.AUTH_REFRESH_PATH}`;
-
-  try {
-    const res = await fetch(`${base}${refreshPath}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ refreshToken }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
-    });
-
-    if (!res.ok) {
-      await clearAuthCookies();
-      return null;
-    }
-
-    const raw = (await res.json()) as
-      | AuthTokenResponse
-      | { success?: boolean; data?: AuthTokenResponse };
-    const tokens =
-      raw &&
-      typeof raw === "object" &&
-      "success" in raw &&
-      raw.success === true &&
-      raw.data
-        ? raw.data
-        : (raw as AuthTokenResponse);
-    await setAuthCookies({
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      user: tokens.user,
-      accessTokenMaxAge: tokens.expiresIn,
-    });
-    return tokens.accessToken;
-  } catch {
-    return null;
-  }
-}
+import { clientIpHeaders } from "@/lib/api/client-ip";
+import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
+import { getAccessToken } from "@/lib/auth/session";
 
 async function handleProxy(
   request: NextRequest,
@@ -89,30 +36,43 @@ async function handleProxy(
     const acceptLanguage = request.headers.get("accept-language");
     if (acceptLanguage) headers.set("Accept-Language", acceptLanguage);
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    for (const [name, value] of Object.entries(
+      clientIpHeaders(request.headers)
+    )) {
+      headers.set(name, value);
+    }
     return headers;
   };
 
-  try {
-    const accessToken = await getAccessToken();
-    let upstream = await fetch(targetUrl, {
+  const send = (token?: string) =>
+    fetch(targetUrl, {
       method: request.method,
-      headers: buildHeaders(accessToken),
+      headers: buildHeaders(token),
       body,
       cache: "no-store",
       signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
     });
 
+  try {
+    let accessToken = await getAccessToken();
+    let refreshed = false;
+    // The access cookie expired: refresh first, so that public endpoints do not
+    // silently answer as if the caller were a guest (blocking depends on it).
+    if (!accessToken) {
+      const refresh = await refreshSession(request.headers);
+      if (refresh.status === "busy") return sessionBusyResponse();
+      if (refresh.status === "ok") accessToken = refresh.tokens.accessToken;
+      refreshed = refresh.status !== "none";
+    }
+
+    let upstream = await send(accessToken);
+
     // Transparent silent refresh on 401 Unauthorized
-    if (upstream.status === 401) {
-      const newAccessToken = await tryRefreshAccessToken();
-      if (newAccessToken) {
-        upstream = await fetch(targetUrl, {
-          method: request.method,
-          headers: buildHeaders(newAccessToken),
-          body,
-          cache: "no-store",
-          signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
-        });
+    if (upstream.status === 401 && !refreshed) {
+      const refresh = await refreshSession(request.headers);
+      if (refresh.status === "busy") return sessionBusyResponse();
+      if (refresh.status === "ok") {
+        upstream = await send(refresh.tokens.accessToken);
       }
     }
 

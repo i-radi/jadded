@@ -44,6 +44,14 @@ export const env = createEnv({
      * the origin is derived from the request's forwarded host. Read at runtime.
      */
     SITE_URL: z.string().url().optional(),
+    /** Public media hosts (R2) allowed in the CSP, space or comma separated. */
+    MEDIA_PUBLIC_ORIGINS: z.string().optional(),
+    /** Server-side Sentry DSN; only its origin is used here (CSP). */
+    SENTRY_DSN: z.string().optional(),
+    /** Shared with the API so it trusts the forwarded client IP. Unset = off. */
+    BFF_CLIENT_IP_SECRET: z.string().min(1).optional(),
+    /** Position of the client IP in `x-forwarded-for`, counted from the right. */
+    CLIENT_IP_XFF_HOPS: z.coerce.number().int().positive().default(1),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -59,6 +67,7 @@ export const env = createEnv({
       .default("development"),
     NEXT_PUBLIC_DEMO_MODE: booleanString,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    NEXT_PUBLIC_SENTRY_DSN: z.string().optional(),
     // Tracking (STORY-053). A tool with no ID never loads.
     NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().min(1).optional(),
     NEXT_PUBLIC_META_PIXEL_ID: z.string().min(1).optional(),
@@ -81,6 +90,13 @@ export const env = createEnv({
     AUTH_ME_PATH: process.env.AUTH_ME_PATH,
     AUTH_COOKIE_SECURE: process.env.AUTH_COOKIE_SECURE,
     SITE_URL: process.env.SITE_URL?.trim() || undefined,
+    MEDIA_PUBLIC_ORIGINS: process.env.MEDIA_PUBLIC_ORIGINS?.trim() || undefined,
+    SENTRY_DSN: process.env.SENTRY_DSN?.trim() || undefined,
+    BFF_CLIENT_IP_SECRET:
+      process.env.BFF_CLIENT_IP_SECRET?.trim() || undefined,
+    CLIENT_IP_XFF_HOPS: process.env.CLIENT_IP_XFF_HOPS,
+    NEXT_PUBLIC_SENTRY_DSN:
+      process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,

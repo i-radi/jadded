@@ -128,6 +128,6 @@ public sealed class UploadUserAvatarHandler(
 
         await UserAvatarStorage.TryDeleteAsync(fileStorage, previousKey, logger);
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

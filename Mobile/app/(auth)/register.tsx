@@ -31,10 +31,17 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // The number the server refused; the field error disappears once it is edited.
+  const [takenPhone, setTakenPhone] = useState<string | null>(null)
 
   const emailError = email.length > 0 && !isValidEmail(email) ? t('auth.emailInvalid') : null
   const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
-  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const phoneError =
+    phoneNumber.length > 0 && !phoneValid
+      ? t('auth.phoneInvalid')
+      : takenPhone !== null && phoneNumber.trim() === takenPhone
+        ? t('auth.err.phoneInUse')
+        : null
   const passwordError = password.length > 0 && !isValidPassword(password) ? t('auth.passwordRule') : null
   const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
 
@@ -49,6 +56,7 @@ export default function RegisterScreen() {
   const handleRegister = async () => {
     setBusy(true)
     setErrorMsg(null)
+    setTakenPhone(null)
     try {
       const res = await registerAccount({
         fullName: fullName.trim(),
@@ -69,7 +77,9 @@ export default function RegisterScreen() {
         })
       }
     } catch (err) {
-      if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {
+      if (err instanceof ApiRequestError && err.code === 'PHONE_ALREADY_IN_USE') {
+        setTakenPhone(phoneNumber.trim())
+      } else if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {
         setErrorMsg(t('auth.otpRateLimited'))
       } else {
         setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))

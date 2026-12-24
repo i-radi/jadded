@@ -6,6 +6,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Auth;
+using Jadded.Application.Features.Files;
 using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Subscriptions;
 
@@ -31,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IPostCommitActions, PostCommitActions>();
         services.AddScoped<EmailOtpService>();
         services.AddScoped<PasswordChangedNotifier>();
+        services.AddScoped<FilePurgeProcessor>();
         services.AddScoped<SocialLoginService>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
         services.AddScoped<IListingNotificationDispatcher, ListingNotificationDispatcher>();

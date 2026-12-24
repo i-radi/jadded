@@ -46,12 +46,30 @@ public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFi
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+        var clean = prefix.TrimStart('/');
+        ArgumentException.ThrowIfNullOrWhiteSpace(clean, nameof(prefix));
+
+        var slash = clean.LastIndexOf('/');
+        var directory = ResolveSafePath(slash < 0 ? string.Empty : clean[..slash]);
+        IReadOnlyList<string> keys = Directory.Exists(directory)
+            ? [.. Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(_root, path).Replace(Path.DirectorySeparatorChar, '/'))
+                .Where(key => key.StartsWith(clean, StringComparison.Ordinal))]
+            : [];
+        return Task.FromResult(keys);
+    }
+
     public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
 
     public string? CreatePresignedDownload(string key, TimeSpan lifetime) => GetPublicUrl(key);
 
     public string? GetPublicUrl(string key) =>
-        string.IsNullOrWhiteSpace(_publicBaseUrl) ? null : $"{_publicBaseUrl}/{key.TrimStart('/')}";
+        string.IsNullOrWhiteSpace(_publicBaseUrl) || PrivateFileKeys.IsPrivate(key)
+            ? null
+            : $"{_publicBaseUrl}/{key.TrimStart('/')}";
 
     public Task ConfirmAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
 

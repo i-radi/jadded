@@ -39,6 +39,7 @@ export default function ChangePasswordScreen() {
     setDone(false)
     try {
       const next = await changePassword({ currentPassword, newPassword })
+      // The server dropped every push token; signing in again re-registers this device.
       await signIn(next)
       setCurrentPassword('')
       setNewPassword('')

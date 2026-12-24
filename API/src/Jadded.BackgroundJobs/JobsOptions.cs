@@ -8,6 +8,7 @@ public sealed class JobsOptions
     public string OperationLockCleanupCron { get; set; } = "*/5 * * * *";
     public string IdempotencyCleanupCron { get; set; } = "0 * * * *";
     public string HousekeepingPurgeCron { get; set; } = "30 2 * * *";
+    public string FilePurgeCron { get; set; } = "20 * * * *";
     public string ListingExpirationCron { get; set; } = "0 3 * * *";
 
     /// <summary>Daily: expire ended subscriptions and send the 3-day renewal reminder.</summary>

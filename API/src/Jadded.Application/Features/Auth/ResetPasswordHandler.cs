@@ -11,12 +11,13 @@ using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
 
-// CRITICAL: Must NOT implement IRollbackOnFailure so failed OTP attempt increments persist.
+// CRITICAL: Must NOT implement IRollbackOnFailure so failed OTP attempt increments persist
+// (ITransactionalRequest alone commits them).
 // The lock serialises guesses for one email, so parallel requests cannot bypass the attempt limit.
 public sealed record ResetPasswordRequest(
     string Email,
     string Code,
-    string NewPassword) : IRequest<Response<ResetPasswordResponse>>, IDistributedLockRequest
+    string NewPassword) : IRequest<Response<ResetPasswordResponse>>, IDistributedLockRequest, ITransactionalRequest
 {
     public string GetLockKey(ICurrentUser currentUser) => LockKeys.PasswordReset(Email);
 
@@ -43,12 +44,28 @@ public sealed class ResetPasswordHandler(
     IPasswordHasherService passwordHasher,
     IAccessTokenStateCheck accessTokenStateCheck,
     PasswordChangedNotifier notifier,
+    IAuthThrottle throttle,
+    IPessimisticLockService lockService,
+    IPostCommitActions postCommit,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ResetPasswordRequest, Response<ResetPasswordResponse>>
 {
     public async Task<Response<ResetPasswordResponse>> Handle(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+
+#pragma warning disable CA1304, CA1311, CA1862
+        var userId = await db.Users
+            .AsNoTracking()
+            .Where(x => x.Email.ToLower() == normalizedEmail)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+#pragma warning restore CA1304, CA1311, CA1862
+
+        if (userId is not null)
+        {
+            await lockService.AcquireAdvisoryLockAsync(LockKeys.UserSessions(userId.Value), cancellationToken);
+        }
 
 #pragma warning disable CA1304, CA1311, CA1862
         var user = await db.Users
@@ -127,9 +144,13 @@ public sealed class ResetPasswordHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
-        accessTokenStateCheck.InvalidateUser(user.Id);
-
-        await notifier.TrySendAsync(user.Id, user.Email, cancellationToken);
+        await postCommit.RunAfterCommitAsync(async ct =>
+        {
+            accessTokenStateCheck.InvalidateUser(user.Id);
+            await throttle.ResetAsync(ThrottleScopes.Login, normalizedEmail, null, ct);
+            await throttle.ResetAsync(ThrottleScopes.ResetRequest, normalizedEmail, null, ct);
+            await notifier.TrySendAsync(user.Id, user.Email, ct);
+        });
 
         return Success(new ResetPasswordResponse(true));
     }

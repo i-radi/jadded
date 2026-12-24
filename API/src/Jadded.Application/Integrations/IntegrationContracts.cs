@@ -96,7 +96,13 @@ public sealed class OAuthProviderOptions
     public List<string> ClientIds { get; set; } = [];
 }
 
-public sealed record ExternalIdentityClaims(string Provider, string Subject, string? Email, bool EmailVerified, string? FullName);
+public sealed record ExternalIdentityClaims(
+    string Provider,
+    string Subject,
+    string? Email,
+    bool EmailVerified,
+    string? FullName,
+    DateTimeOffset? IssuedAt = null);
 
 public interface IExternalIdentityVerifier
 {
