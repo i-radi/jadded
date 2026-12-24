@@ -37,6 +37,8 @@ export function useFavoriteToggle(returnTo: string) {
         emitFavoriteChanged(listingId, currentlyFavorite)
         if (isAuthRequiredError(err)) {
           goToLogin(returnTo)
+        } else if (err instanceof ApiRequestError && err.code === 'SELLER_BLOCKED_BY_YOU') {
+          Alert.alert(t('block.err.blockedByYou'))
         } else if (err instanceof ApiRequestError && err.code === 'LISTING_NOT_FOUND') {
           Alert.alert(t('discovery.errListingGone'))
         } else {

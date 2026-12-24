@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Blocks;
 using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
@@ -62,6 +63,9 @@ public sealed class GetPublicListingHandler(
                              .AsNoTracking()
                              .AnyAsync(f => f.UserId == viewerId && f.ListingId == listing.Id, cancellationToken);
 
+        var isSellerBlocked = currentUser.IsAuthenticated
+                              && await db.HasBlockedAsync(viewerId, listing.SellerId, cancellationToken);
+
         var viewCount = listing.ViewCount;
         if (!isOwner)
         {
@@ -105,6 +109,7 @@ public sealed class GetPublicListingHandler(
             isFavorite,
             isOwner,
             listing.CreatedAt,
-            listing.ApprovedAt));
+            listing.ApprovedAt,
+            isSellerBlocked));
     }
 }

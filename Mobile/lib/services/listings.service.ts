@@ -366,6 +366,8 @@ export interface PublicListingDetail {
   viewCount: number
   isFavorite: boolean
   isOwner: boolean
+  /** The signed-in viewer blocked this seller. */
+  isSellerBlocked?: boolean
   createdAt: string
   approvedAt: string | null
 }

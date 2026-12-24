@@ -97,7 +97,7 @@ async function ListingDetailLoader({ params }: ListingPageProps) {
     <ListingDetailView
       listingId={id}
       initialListing={result.status === "ok" ? result.listing : undefined}
-      isAuthenticated={Boolean(user)}
+      isAuthenticated={Boolean(user) || result.status === "needs-session"}
     />
   );
 }

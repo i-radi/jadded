@@ -27,4 +27,12 @@ function assertProductionEnv(env) {
   }
 }
 
-module.exports = { assertProductionEnv }
+/** The host to claim links for, or `null` for a missing, local, plain-http, IP or ported origin. */
+function publicHttpsHost(value) {
+  if (problemWith(value)) return null
+  const url = new URL(value.trim())
+  const isIp = /^[\d.]+$/.test(url.hostname) || url.hostname.startsWith('[')
+  return url.port || isIp || !url.hostname.includes('.') ? null : url.hostname
+}
+
+module.exports = { assertProductionEnv, publicHttpsHost }

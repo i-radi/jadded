@@ -1,0 +1,10 @@
+# Store credentials live in EAS, never in git.
+*service-account*.json
+google-play*.json
+google-services.json
+GoogleService-Info.plist
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision

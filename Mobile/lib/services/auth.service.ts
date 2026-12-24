@@ -166,7 +166,11 @@ export async function updateLanguage(language: Language): Promise<AuthUser> {
 }
 
 /** Proof that the person deleting the account is its owner. */
-export type DeleteAccountProof = { password: string } | { provider: 'google' | 'apple'; idToken: string }
+export type DeleteAccountProof =
+  | { password: string }
+  | { provider: 'google'; idToken: string }
+  /** The code lets the server revoke "Sign in with Apple" for this app. */
+  | { provider: 'apple'; idToken: string; appleAuthorizationCode?: string }
 
 export async function deleteMyAccount(proof: DeleteAccountProof): Promise<void> {
   await callApi('/api/auth/me', {

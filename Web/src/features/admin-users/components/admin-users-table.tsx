@@ -6,6 +6,8 @@ import {
   useAdminUsersPaged,
   useBanUser,
   useClearListingLimit,
+  useClearPhone,
+  useVerifyPhone,
   useReclassifyIndividual,
   useSetListingLimit,
   useReclassifyMerchant,
@@ -20,7 +22,10 @@ import {
   UpdateRoleModal,
 } from "@/features/admin-users/components/admin-user-governance-modals";
 import {
+  ClearPhoneModal,
   MakeIndividualModal,
+  MakeMerchantModal,
+  VerifyPhoneModal,
   RemoveListingLimitModal,
   SetListingLimitModal,
 } from "@/features/admin-users/components/admin-user-limit-modals";
@@ -54,11 +59,22 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
   const clearLimitMutation = useClearListingLimit();
   const individualMutation = useReclassifyIndividual();
   const [accountAction, setAccountAction] = useState<{
-    kind: "setLimit" | "removeLimit" | "individual";
+    kind:
+      | "setLimit"
+      | "removeLimit"
+      | "individual"
+      | "merchant"
+      | "verifyPhone"
+      | "clearPhone";
     user: AdminUser;
   } | null>(null);
 
+  const verifyPhoneMutation = useVerifyPhone();
+  const clearPhoneMutation = useClearPhone();
+
   const isBusy =
+    verifyPhoneMutation.isPending ||
+    clearPhoneMutation.isPending ||
     setLimitMutation.isPending ||
     clearLimitMutation.isPending ||
     individualMutation.isPending ||
@@ -81,12 +97,12 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
             note: verified ? "Verified via Admin Portal" : "Unverified by Admin",
           });
         },
-        onReclassifyMerchant: (user) => {
-          reclassifyMutation.mutate({
-            userId: user.id,
-            reason: "Reclassified by Admin due to commercial activity",
-          });
-        },
+        onReclassifyMerchant: (user) =>
+          setAccountAction({ kind: "merchant", user }),
+        onVerifyPhone: (user) =>
+          setAccountAction({ kind: "verifyPhone", user }),
+        onClearPhone: (user) =>
+          setAccountAction({ kind: "clearPhone", user }),
         onSetListingLimit: (user) =>
           setAccountAction({ kind: "setLimit", user }),
         onRemoveListingLimit: (user) =>
@@ -98,7 +114,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         onUpdateRole: (user, targetRole) =>
           setRoleTarget({ user, targetRole }),
       }),
-    [t, currentUserId, isBusy, verifyMutation, reclassifyMutation]
+    [t, currentUserId, isBusy, verifyMutation]
   );
 
   return (
@@ -152,6 +168,48 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
           onClose={() => setAccountAction(null)}
           onConfirm={(reason) =>
             individualMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "merchant" ? (
+        <MakeMerchantModal
+          user={accountAction.user}
+          isPending={reclassifyMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={() =>
+            reclassifyMutation.mutateAsync({
+              userId: accountAction.user.id,
+              reason: "Reclassified by Admin due to commercial activity",
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "verifyPhone" ? (
+        <VerifyPhoneModal
+          user={accountAction.user}
+          isPending={verifyPhoneMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            verifyPhoneMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "clearPhone" ? (
+        <ClearPhoneModal
+          user={accountAction.user}
+          isPending={clearPhoneMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            clearPhoneMutation.mutateAsync({
               id: accountAction.user.id,
               reason,
             })

@@ -26,6 +26,7 @@ public sealed class FavoritesController : AppControllerBase
     [ProducesResponseType<ApiResponse<FavoriteStatusDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Add(Guid listingId, CancellationToken ct) =>
         NewResult(await Mediator.Send(new AddFavoriteListingRequest(listingId), ct));
 

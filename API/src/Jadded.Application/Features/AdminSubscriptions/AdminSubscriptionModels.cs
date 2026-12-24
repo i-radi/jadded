@@ -32,7 +32,11 @@ public sealed record FeatureFlagsDto(
     bool IndividualsOnlyDefault,
     int FreeLimitIndividual,
     int FreeLimitMerchant,
-    int FreeDurationDays);
+    int FreeDurationDays,
+    string? MinVersionIos = null,
+    string? MinVersionAndroid = null,
+    string? StoreUrlIos = null,
+    string? StoreUrlAndroid = null);
 
 /// <summary>PUT body. The launch-mode fields are optional: an omitted one keeps its current value.</summary>
 public sealed record UpdateFeatureFlagsBody(
@@ -45,4 +49,8 @@ public sealed record UpdateFeatureFlagsBody(
     bool? IndividualsOnlyDefault,
     int? FreeLimitIndividual,
     int? FreeLimitMerchant,
-    int? FreeDurationDays);
+    int? FreeDurationDays,
+    string? MinVersionIos = null,
+    string? MinVersionAndroid = null,
+    string? StoreUrlIos = null,
+    string? StoreUrlAndroid = null);

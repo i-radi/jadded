@@ -1,5 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { clearSession, getSession, loadSession, saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
+import {
+  clearSession,
+  getSession,
+  loadSession,
+  saveSession,
+  subscribeSessionExpired,
+  type AuthSession,
+  type AuthUser,
+} from '@/lib/api/session'
 import { registerPushToken, unregisterPushToken } from '@/lib/push/push-notifications'
 import { logout } from '@/lib/services/auth.service'
 
@@ -24,6 +32,9 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null)
   const [loading, setLoading] = useState(true)
+
+  // A refused refresh ends the session in the UI too, not only in storage.
+  useEffect(() => subscribeSessionExpired(() => setSession(null)), [])
 
   useEffect(() => {
     void loadSession().then((s) => {

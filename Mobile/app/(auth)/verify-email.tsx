@@ -9,8 +9,10 @@ import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { ApiRequestError } from '@/lib/api/http'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { resendEmailOtp, verifyEmailOtp } from '@/lib/services/auth.service'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
@@ -24,7 +26,8 @@ function parseCooldown(raw?: string): number {
 export default function VerifyEmailScreen() {
   const router = useRouter()
   const { signIn } = useAuth()
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
   const params = useLocalSearchParams<{ email?: string; cooldown?: string; returnTo?: string }>()
   const returnTo = sanitizeReturnTo(params.returnTo)
 
@@ -49,9 +52,8 @@ export default function VerifyEmailScreen() {
     if (err instanceof ApiRequestError) {
       if (err.code === 'OTP_INVALID_OR_EXPIRED') return t('auth.otpInvalidOrExpired')
       if (err.code === 'OTP_RATE_LIMITED') return t('auth.otpRateLimited')
-      if (err.message) return err.message
     }
-    return err instanceof Error ? err.message : t('common.errorGeneric')
+    return describeApiError(err, t)
   }
 
   const handleCodeChange = (value: string) => {
@@ -116,7 +118,7 @@ export default function VerifyEmailScreen() {
       <KeyboardSafeView hasBottomSafeArea>
         <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
           <View style={s.topBar}>
-            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+            <TouchableOpacity onPress={() => void switchLanguage()}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
           </View>

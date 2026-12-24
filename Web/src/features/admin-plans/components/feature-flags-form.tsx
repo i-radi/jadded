@@ -42,6 +42,13 @@ const FREE_MODE_NUMBER_FIELDS = [
   { name: "freeDurationDays", labelKey: "adminPlans.freeDurationDays", max: 365 },
 ] as const;
 
+const MOBILE_FIELDS = [
+  { name: "minVersionIos", labelKey: "adminPlans.minVersionIos" },
+  { name: "minVersionAndroid", labelKey: "adminPlans.minVersionAndroid" },
+  { name: "storeUrlIos", labelKey: "adminPlans.storeUrlIos" },
+  { name: "storeUrlAndroid", labelKey: "adminPlans.storeUrlAndroid" },
+] as const;
+
 function FlagsFormBody({
   flags,
   plans,
@@ -223,6 +230,33 @@ function FlagsFormBody({
                   dir="ltr"
                   aria-invalid={!!errors[name]}
                   {...form.register(name, { valueAsNumber: true })}
+                />
+                {errors[name] ? (
+                  <p className="text-start text-xs text-destructive">
+                    {errors[name].message}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+          <legend className="px-1 text-sm font-semibold">
+            {t("adminPlans.mobileTitle")}
+          </legend>
+          <p className="text-xs text-muted-foreground">
+            {t("adminPlans.mobileHint")}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {MOBILE_FIELDS.map(({ name, labelKey }) => (
+              <div key={name} className="space-y-2">
+                <Label htmlFor={`flags-${name}`}>{t(labelKey)}</Label>
+                <Input
+                  id={`flags-${name}`}
+                  dir="ltr"
+                  aria-invalid={!!errors[name]}
+                  {...form.register(name)}
                 />
                 {errors[name] ? (
                   <p className="text-start text-xs text-destructive">

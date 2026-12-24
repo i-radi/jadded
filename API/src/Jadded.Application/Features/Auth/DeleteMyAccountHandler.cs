@@ -17,7 +17,8 @@ namespace Jadded.Application.Features.Auth;
 public sealed record DeleteMyAccountRequest(
     string? Password = null,
     string? Provider = null,
-    string? IdToken = null) : IRequest<Response<Unit>>, ITransactionalRequest;
+    string? IdToken = null,
+    string? AppleAuthorizationCode = null) : IRequest<Response<Unit>>, ITransactionalRequest;
 
 public sealed class DeleteMyAccountHandler(
     IApplicationDBContext db,
@@ -28,6 +29,7 @@ public sealed class DeleteMyAccountHandler(
     IPessimisticLockService lockService,
     IPostCommitActions postCommit,
     IAccessTokenStateCheck accessTokenStateCheck,
+    IAppleTokenRevoker appleTokens,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<DeleteMyAccountRequest, Response<Unit>>
 {
@@ -49,7 +51,8 @@ public sealed class DeleteMyAccountHandler(
             return Forbidden<Unit>("Admin accounts cannot delete themselves.", ApiErrorCodes.AdminSelfDeleteNotAllowed);
         }
 
-        if (await VerifyIdentityAsync(user, request, cancellationToken) is { } refused)
+        var (refused, proof) = await VerifyIdentityAsync(user, request, cancellationToken);
+        if (refused is not null)
         {
             return refused;
         }
@@ -153,6 +156,12 @@ public sealed class DeleteMyAccountHandler(
 
         db.ListingFavorites.RemoveRange(favorites);
 
+        var blocks = await db.UserBlocks
+            .Where(b => b.BlockerId == user.Id || b.BlockedId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        db.UserBlocks.RemoveRange(blocks);
+
         // A deleted account must not receive pushes on any device.
         var pushTokens = await db.DevicePushTokens
             .Where(t => t.UserId == user.Id)
@@ -174,16 +183,22 @@ public sealed class DeleteMyAccountHandler(
         await QueueFilesAsync(user.Id, now, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
-        await postCommit.RunAfterCommitAsync(_ =>
+        var appleCode = request.AppleAuthorizationCode?.Trim();
+        var appleClientId = proof?.Provider == ExternalAuthProviders.Apple ? proof.Audience : null;
+        await postCommit.RunAfterCommitAsync(async ct =>
         {
             accessTokenStateCheck.InvalidateUser(user.Id);
-            return Task.CompletedTask;
+            if (!string.IsNullOrEmpty(appleCode))
+            {
+                // Best effort: the account is already gone, whatever Apple answers.
+                await appleTokens.RevokeAsync(appleCode, appleClientId, ct);
+            }
         });
         return NoContent();
     }
 
     /// <summary>Null when the caller proved who they are. Never 401: clients would treat that as an expired session.</summary>
-    private async Task<Response<Unit>?> VerifyIdentityAsync(
+    private async Task<(Response<Unit>? Refused, ExternalIdentityClaims? Proof)> VerifyIdentityAsync(
         User user,
         DeleteMyAccountRequest request,
         CancellationToken cancellationToken)
@@ -195,28 +210,28 @@ public sealed class DeleteMyAccountHandler(
 
         if (string.IsNullOrEmpty(request.Password) || string.IsNullOrWhiteSpace(user.PasswordHash))
         {
-            return BadRequest<Unit>("Confirm your password or sign in again to delete the account.", ApiErrorCodes.ReauthRequired);
+            return (BadRequest<Unit>("Confirm your password or sign in again to delete the account.", ApiErrorCodes.ReauthRequired), null);
         }
 
         var subject = user.Id.ToString("N");
         if (await throttle.ReserveAsync(ThrottleScopes.PasswordCheck, subject, null, cancellationToken) is { } wait)
         {
-            return TooManyRequests<Unit>(
+            return (TooManyRequests<Unit>(
                 "Too many failed attempts. Please try again later.",
                 ApiErrorCodes.TooManyAttempts,
-                wait);
+                wait), null);
         }
 
         if (!passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
         {
-            return BadRequest<Unit>("The current password is incorrect.", ApiErrorCodes.PasswordCurrentInvalid);
+            return (BadRequest<Unit>("The current password is incorrect.", ApiErrorCodes.PasswordCurrentInvalid), null);
         }
 
         await throttle.ResetAsync(ThrottleScopes.PasswordCheck, subject, null, cancellationToken);
-        return null;
+        return (null, null);
     }
 
-    private async Task<Response<Unit>?> VerifyFreshTokenAsync(
+    private async Task<(Response<Unit>? Refused, ExternalIdentityClaims? Proof)> VerifyFreshTokenAsync(
         Guid userId,
         string? provider,
         string idToken,
@@ -237,10 +252,10 @@ public sealed class DeleteMyAccountHandler(
                 x => x.UserId == userId && x.Provider == name && x.ProviderSubject == claims.Subject,
                 cancellationToken))
         {
-            return null;
+            return (null, claims);
         }
 
-        return Forbidden<Unit>("The sign-in could not be confirmed. Please sign in again.", ApiErrorCodes.ReauthFailed);
+        return (Forbidden<Unit>("The sign-in could not be confirmed. Please sign in again.", ApiErrorCodes.ReauthFailed), null);
     }
 
     private async Task QueueFilesAsync(Guid userId, DateTime now, CancellationToken cancellationToken)

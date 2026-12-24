@@ -52,6 +52,12 @@ export const env = createEnv({
     BFF_CLIENT_IP_SECRET: z.string().min(1).optional(),
     /** Position of the client IP in `x-forwarded-for`, counted from the right. */
     CLIENT_IP_XFF_HOPS: z.coerce.number().int().positive().default(1),
+    // `.well-known` files for universal / app links; unset = 404.
+    APPLE_TEAM_ID: z.string().optional(),
+    IOS_BUNDLE_ID: z.string().optional(),
+    ANDROID_PACKAGE_NAME: z.string().optional(),
+    /** Comma-separated SHA-256 signing certificate fingerprints. */
+    ANDROID_CERT_SHA256: z.string().optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -97,6 +103,10 @@ export const env = createEnv({
     CLIENT_IP_XFF_HOPS: process.env.CLIENT_IP_XFF_HOPS,
     NEXT_PUBLIC_SENTRY_DSN:
       process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined,
+    APPLE_TEAM_ID: process.env.APPLE_TEAM_ID?.trim() || undefined,
+    IOS_BUNDLE_ID: process.env.IOS_BUNDLE_ID?.trim() || undefined,
+    ANDROID_PACKAGE_NAME: process.env.ANDROID_PACKAGE_NAME?.trim() || undefined,
+    ANDROID_CERT_SHA256: process.env.ANDROID_CERT_SHA256?.trim() || undefined,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,

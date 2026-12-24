@@ -64,7 +64,8 @@ public sealed record PublicListingDetailDto(
     bool IsFavorite,
     bool IsOwner,
     DateTime CreatedAt,
-    DateTime? ApprovedAt);
+    DateTime? ApprovedAt,
+    bool IsSellerBlocked);
 
 public static class ContactChannels
 {

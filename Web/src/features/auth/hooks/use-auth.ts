@@ -101,6 +101,24 @@ export function useUpdateProfile(redirectTo = "/") {
   });
 }
 
+/** Edit profile: stays on the page and re-reads the account. */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  // /api/auth/me re-reads the profile and refreshes the session cookie.
+  const refreshUser = () =>
+    void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+  const mutation = useMutation({
+    mutationFn: (values: CompleteProfileFormValues) =>
+      authApi.updateProfile(values),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      refreshUser();
+    },
+  });
+  return { ...mutation, refreshUser };
+}
+
 function useAvatarMutation<TVariables>(
   mutationFn: (variables: TVariables) => Promise<AuthUser>,
   successKey: "toast.avatarUpdated" | "toast.avatarRemoved"

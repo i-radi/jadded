@@ -38,6 +38,17 @@ const STORY056_ERROR_KEYS: Record<string, WebTranslationKey> = {
   PRIVATE_STORAGE_UNCONFIGURED: "err.privateStorageUnconfigured",
 };
 
+/** Blocking and admin phone codes (STORY-060). */
+const STORY060_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  USER_BLOCKED: "err.userBlocked",
+  SELLER_BLOCKED_BY_YOU: "err.sellerBlockedByYou",
+  CANNOT_BLOCK_SELF: "err.cannotBlockSelf",
+  CANNOT_BLOCK_ADMIN: "err.cannotBlockAdmin",
+  BLOCK_LIMIT_REACHED: "err.blockLimitReached",
+  USER_NOT_FOUND: "err.userNotFound",
+  PHONE_NOT_SET: "err.phoneNotSet",
+};
+
 /** Admin listing-limit, reclassification and takedown codes (STORY-052). */
 const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
@@ -267,7 +278,8 @@ export function getUserFriendlyErrorMessage(
     const sprint7Key = error.apiCode
       ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
         STORY052_ERROR_KEYS[error.apiCode] ??
-        STORY056_ERROR_KEYS[error.apiCode])
+        STORY056_ERROR_KEYS[error.apiCode] ??
+        STORY060_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
@@ -22,9 +23,13 @@ public sealed record UpdateFeatureFlagsRequest(
     bool? IndividualsOnlyDefault = null,
     int? FreeLimitIndividual = null,
     int? FreeLimitMerchant = null,
-    int? FreeDurationDays = null) : IRequest<Response<FeatureFlagsDto>>;
+    int? FreeDurationDays = null,
+    string? MinVersionIos = null,
+    string? MinVersionAndroid = null,
+    string? StoreUrlIos = null,
+    string? StoreUrlAndroid = null) : IRequest<Response<FeatureFlagsDto>>;
 
-public sealed class UpdateFeatureFlagsHandler(
+public sealed partial class UpdateFeatureFlagsHandler(
     IApplicationDBContext db,
     IAppSettingsStore settings,
     ICurrentUser currentUser,
@@ -50,6 +55,23 @@ public sealed class UpdateFeatureFlagsHandler(
         {
             return UnprocessableEntity<FeatureFlagsDto>(
                 $"FreeDurationDays must be between {LaunchSettings.MinFreeDurationDays} and {LaunchSettings.MaxFreeDurationDays}.",
+                ApiErrorCodes.ValidationError);
+        }
+
+        // Null keeps the current value and an empty string clears it, so only real values are checked.
+        if (new[] { request.MinVersionIos, request.MinVersionAndroid }
+            .Any(v => !string.IsNullOrWhiteSpace(v) && !VersionPattern().IsMatch(v.Trim())))
+        {
+            return UnprocessableEntity<FeatureFlagsDto>(
+                "A minimum app version looks like 1, 1.2 or 1.2.3.",
+                ApiErrorCodes.ValidationError);
+        }
+
+        if (new[] { request.StoreUrlIos, request.StoreUrlAndroid }
+            .Any(v => !string.IsNullOrWhiteSpace(v) && !IsHttpsUrl(v.Trim())))
+        {
+            return UnprocessableEntity<FeatureFlagsDto>(
+                "A store URL must be an absolute https address.",
                 ApiErrorCodes.ValidationError);
         }
 
@@ -100,6 +122,16 @@ public sealed class UpdateFeatureFlagsHandler(
         await settings.SetValueAsync(LaunchSettings.FreeLimitMerchantKey, freeLimitMerchant, cancellationToken);
         await settings.SetValueAsync(LaunchSettings.FreeDurationDaysKey, freeDurationDays, cancellationToken);
 
+        var minVersionIos = Merge(request.MinVersionIos, before.MinVersionIos);
+        var minVersionAndroid = Merge(request.MinVersionAndroid, before.MinVersionAndroid);
+        var storeUrlIos = Merge(request.StoreUrlIos, before.StoreUrlIos);
+        var storeUrlAndroid = Merge(request.StoreUrlAndroid, before.StoreUrlAndroid);
+
+        await settings.SetValueAsync(LaunchSettings.MinVersionIosKey, minVersionIos ?? string.Empty, cancellationToken);
+        await settings.SetValueAsync(LaunchSettings.MinVersionAndroidKey, minVersionAndroid ?? string.Empty, cancellationToken);
+        await settings.SetValueAsync(LaunchSettings.StoreUrlIosKey, storeUrlIos ?? string.Empty, cancellationToken);
+        await settings.SetValueAsync(LaunchSettings.StoreUrlAndroidKey, storeUrlAndroid ?? string.Empty, cancellationToken);
+
         var after = new FeatureFlagsDto(
             request.LaunchPromoEnabled,
             planCode,
@@ -110,7 +142,11 @@ public sealed class UpdateFeatureFlagsHandler(
             individualsOnlyDefault,
             freeLimitIndividual,
             freeLimitMerchant,
-            freeDurationDays);
+            freeDurationDays,
+            minVersionIos,
+            minVersionAndroid,
+            storeUrlIos,
+            storeUrlAndroid);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         db.AuditLogs.Add(new AuditLogRecord
@@ -129,7 +165,16 @@ public sealed class UpdateFeatureFlagsHandler(
         return Success(after);
     }
 
+    private static string? Merge(string? requested, string? current) =>
+        requested is null ? current : string.IsNullOrWhiteSpace(requested) ? null : requested.Trim();
+
+    private static bool IsHttpsUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0;
+
+    [GeneratedRegex(@"^[0-9]{1,3}(\.[0-9]{1,3}){0,2}\z")]
+    private static partial Regex VersionPattern();
+
     private static string Describe(FeatureFlagsDto f) =>
         FormattableString.Invariant(
-            $"promo={f.LaunchPromoEnabled}|plan={f.LaunchPromoPlanCode}|ends={f.LaunchPromoEndsAt:O}|boostPrice={f.SingleBoostPriceEgp}|whatsappOtp={f.RequireWhatsAppOtpOnFirstListing}|paidPlans={f.PaidPlansEnabled}|individualsOnly={f.IndividualsOnlyDefault}|freeIndividual={f.FreeLimitIndividual}|freeMerchant={f.FreeLimitMerchant}|freeDays={f.FreeDurationDays}");
+            $"promo={f.LaunchPromoEnabled}|plan={f.LaunchPromoPlanCode}|ends={f.LaunchPromoEndsAt:O}|boostPrice={f.SingleBoostPriceEgp}|whatsappOtp={f.RequireWhatsAppOtpOnFirstListing}|paidPlans={f.PaidPlansEnabled}|individualsOnly={f.IndividualsOnlyDefault}|freeIndividual={f.FreeLimitIndividual}|freeMerchant={f.FreeLimitMerchant}|freeDays={f.FreeDurationDays}|minIos={f.MinVersionIos}|minAndroid={f.MinVersionAndroid}|storeIos={f.StoreUrlIos}|storeAndroid={f.StoreUrlAndroid}");
 }

@@ -22,6 +22,7 @@ import {
   Heart,
   MapPin,
   Phone,
+  Prohibit,
   ShareNetwork,
   ShieldWarning,
   Star,
@@ -39,8 +40,10 @@ import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { isAuthRequiredError, useLoginRedirect } from '@/hooks/useLoginRedirect'
 import { ApiRequestError } from '@/lib/api/http'
+import { emitBlockChanged, subscribeBlockChanged } from '@/lib/blocks-events'
 import { subscribeFavoriteChanged } from '@/lib/favorites-events'
 import { ltrText, rtlFlipIcon, rtlText } from '@/lib/i18n/rtl-style'
+import { blockUser, unblockUser } from '@/lib/services/blocks.service'
 import {
   getCategoriesTree,
   getPublicListing,
@@ -52,6 +55,8 @@ import {
   type PublicListingPhoto,
 } from '@/lib/services/listings.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
+import { confirm, showDialog } from '@/lib/ui/dialog'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import { formatShortDate } from '@/lib/utils/format'
 import { parseAttributeSchema } from '@/lib/utils/listing-attributes'
 import { buildDisplayAttributes, buildListingShareUrl, formatPriceNumber } from '@/lib/utils/listing-display'
@@ -81,6 +86,8 @@ export default function ListingDetailScreen() {
   const [contactError, setContactError] = useState<string | null>(null)
   const [revealedPhone, setRevealedPhone] = useState<string | null>(null)
   const [reportVisible, setReportVisible] = useState(false)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!listingId) {
@@ -145,6 +152,66 @@ export default function ListingDetailScreen() {
     if (first && typeof first.index === 'number') setPhotoIndex(first.index)
   }).current
 
+  const sellerId = detail?.seller.id
+  const sellerBlocked = signedIn && detail?.isSellerBlocked === true
+
+  useEffect(
+    () =>
+      subscribeBlockChanged((userId, blocked) => {
+        if (userId !== sellerId) return
+        setDetail((prev) => (prev ? { ...prev, isSellerBlocked: blocked } : prev))
+        setRevealedPhone(null)
+        setContactError(null)
+      }),
+    [sellerId],
+  )
+
+  const changeBlock = async (userId: string, blocked: boolean) => {
+    setBlockBusy(true)
+    setBlockError(null)
+    try {
+      await (blocked ? blockUser(userId) : unblockUser(userId))
+      emitBlockChanged(userId, blocked)
+    } catch (err) {
+      if (isAuthRequiredError(err)) goToLogin(returnTo)
+      else setBlockError(describeApiError(err, t))
+    } finally {
+      setBlockBusy(false)
+    }
+  }
+
+  const sellerName = detail?.seller.showroomName || detail?.seller.displayName || ''
+
+  const handleBlock = async () => {
+    if (!detail || blockBusy) return
+    if (!session) {
+      goToLogin(returnTo)
+      return
+    }
+    const choice = await showDialog({
+      title: t('block.confirmTitle', { name: sellerName }),
+      message: t('block.confirmMessage'),
+      cancelLabel: t('common.cancel'),
+      actions: [
+        { key: 'report', label: t('listings.report.title') },
+        { key: 'block', label: t('block.action'), tone: 'danger' },
+      ],
+    })
+    if (choice === 'report') setReportVisible(true)
+    if (choice === 'block') await changeBlock(detail.seller.id, true)
+  }
+
+  const handleUnblock = async () => {
+    if (!detail || blockBusy) return
+    const agreed = await confirm({
+      title: t('block.unblockTitle', { name: sellerName }),
+      message: t('block.unblockMessage'),
+      confirmLabel: t('block.unblock'),
+      cancelLabel: t('common.cancel'),
+    })
+    if (agreed) await changeBlock(detail.seller.id, false)
+  }
+
   const mapContactError = (err: unknown): string => {
     if (err instanceof ApiRequestError) {
       switch (err.code) {
@@ -152,7 +219,11 @@ export default function ListingDetailScreen() {
         case 'HTTP_429':
           return t('detail.errRateLimited')
         case 'SELLER_CONTACT_UNAVAILABLE':
+        case 'USER_BLOCKED':
+          // Neutral on purpose: nothing tells a blocked buyer they were blocked.
           return t('detail.errContactUnavailable')
+        case 'SELLER_BLOCKED_BY_YOU':
+          return t('block.err.blockedByYou')
         case 'LISTING_NOT_FOUND':
           return t('discovery.errListingGone')
         case 'NETWORK_ERROR':
@@ -187,6 +258,8 @@ export default function ListingDetailScreen() {
         goToLogin(returnTo)
       } else {
         setContactError(mapContactError(err))
+        // Blocked on another device: reload so the banner and unblock appear.
+        if (err instanceof ApiRequestError && err.code === 'SELLER_BLOCKED_BY_YOU') void load()
       }
     } finally {
       setBusyChannel(null)
@@ -413,6 +486,21 @@ export default function ListingDetailScreen() {
             </Text>
           </Card>
 
+          {sellerBlocked ? (
+            <Card style={s.sectionCard}>
+              <Text style={[s.body, rtlText(isRTL)]} testID="detail-blocked-banner">
+                {t('block.banner')}
+              </Text>
+              <Button
+                label={t('block.unblock')}
+                tone="plain"
+                onPress={() => void handleUnblock()}
+                loading={blockBusy}
+                testID="detail-unblock"
+              />
+            </Card>
+          ) : null}
+
           {detail.isOwner ? (
             <Card style={s.sectionCard}>
               <Text style={[s.body, rtlText(isRTL)]}>{t('detail.ownListing')}</Text>
@@ -424,10 +512,28 @@ export default function ListingDetailScreen() {
               <Text style={s.reportTxt}>{t('listings.report.title')}</Text>
             </TouchableOpacity>
           )}
+
+          {!detail.isOwner && !sellerBlocked ? (
+            <TouchableOpacity
+              style={s.reportBtn}
+              onPress={() => void handleBlock()}
+              disabled={blockBusy}
+              accessibilityRole="button"
+              testID="detail-block"
+            >
+              <Prohibit size={16} color={colors.danger} />
+              <Text style={s.reportTxt}>{t('block.action')}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {blockError ? (
+            <Text style={[s.contactError, rtlText(isRTL)]} testID="detail-block-error">
+              {blockError}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
 
-      {!detail.isOwner ? (
+      {!detail.isOwner && !sellerBlocked ? (
         <View style={s.contactBar}>
           <View style={s.safetyBanner} testID="detail-safety-banner">
             <ShieldWarning size={18} color="#92400E" weight="fill" />

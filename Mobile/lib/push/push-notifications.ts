@@ -6,6 +6,7 @@ import { ar } from '@/lib/i18n/ar'
 import { en } from '@/lib/i18n/en'
 import { getCurrentLanguage } from '@/lib/i18n/language'
 import { registerDevicePushToken, removeDevicePushToken, type PushPlatform } from '@/lib/services/devices.service'
+import { showDialog } from '@/lib/ui/dialog'
 
 /**
  * Push registration for subscription (Sprint 7) and listing (STORY-049) events.
@@ -80,6 +81,21 @@ export async function ensureNotificationChannels(): Promise<void> {
   }
 }
 
+let explaining: Promise<unknown> | null = null
+
+/** One button only: store review forbids a pre-prompt that skips the system prompt. */
+function explainNotifications(): Promise<unknown> {
+  const dictionary = getCurrentLanguage() === 'ar' ? ar : en
+  explaining ??= showDialog({
+    title: dictionary['push.explainTitle'],
+    message: dictionary['push.explainBody'],
+    actions: [{ key: 'continue', label: dictionary['push.explainContinue'] }],
+  }).finally(() => {
+    explaining = null
+  })
+  return explaining
+}
+
 /** Asks for permission if needed and returns the Expo push token, or `null` when unavailable. */
 export async function getExpoPushToken(): Promise<string | null> {
   try {
@@ -95,6 +111,8 @@ export async function getExpoPushToken(): Promise<string | null> {
 
     let permission = await Notifications.getPermissionsAsync()
     if (!permission.granted && permission.canAskAgain !== false) {
+      // The OS prompt has no text of ours, so say why before the one chance to ask.
+      if (permission.status === 'undetermined') await explainNotifications()
       permission = await Notifications.requestPermissionsAsync()
     }
     if (!permission.granted) return null

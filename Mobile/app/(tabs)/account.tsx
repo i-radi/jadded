@@ -1,38 +1,34 @@
 import React, { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import * as ImagePicker from 'expo-image-picker'
 import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { AvatarEditor } from '@/components/account/AvatarEditor'
 import { DeleteAccountCard } from '@/components/account/DeleteAccountCard'
 import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { usePublicConfig } from '@/contexts/PublicConfigContext'
-import { ApiRequestError } from '@/lib/api/http'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
 import { rtlText } from '@/lib/i18n/rtl-style'
-import { compressImage } from '@/lib/media/compress-image'
 import {
   getMe,
-  removeAvatar,
-  uploadAvatar,
   type AuthUser,
   type AuthUserProfile,
 } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { isolateLtr } from '@/lib/utils/phone'
 
 export default function AccountScreen() {
   const router = useRouter()
   const { session, loading, signOut, updateUser } = useAuth()
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
   const { paidPlansEnabled } = usePublicConfig()
 
   const [profile, setProfile] = useState<AuthUserProfile | null>(null)
   const [otpVisible, setOtpVisible] = useState(false)
-  const [avatarBusy, setAvatarBusy] = useState<'upload' | 'remove' | null>(null)
-  const [avatarError, setAvatarError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!session) {
@@ -45,75 +41,6 @@ export default function AccountScreen() {
   const applyAvatarResult = async (updated: AuthUser) => {
     setProfile((prev) => (prev ? { ...prev, avatarUrl: updated.avatarUrl ?? null } : prev))
     await updateUser(updated)
-  }
-
-  const mapAvatarError = (
-    err: unknown,
-    fallbackKey: 'account.avatar.uploadFailed' | 'account.avatar.removeFailed',
-  ): string => {
-    if (err instanceof ApiRequestError) {
-      switch (err.code) {
-        case 'FILE_TOO_LARGE':
-          return t('account.avatar.fileTooLarge')
-        case 'INVALID_FILE_TYPE':
-          return t('account.avatar.invalidFileType')
-        case 'NETWORK_ERROR':
-          return err.message
-        default:
-          return t(fallbackKey)
-      }
-    }
-    return t(fallbackKey)
-  }
-
-  const handleChangeAvatar = async () => {
-    if (avatarBusy) return
-    setAvatarError(null)
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!perm.granted) {
-      setAvatarError(t('account.avatar.permissionDenied'))
-      return
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-      exif: false,
-    })
-    if (result.canceled || result.assets.length === 0) return
-    const asset = result.assets[0]
-
-    setAvatarBusy('upload')
-    try {
-      let file
-      try {
-        file = await compressImage(asset, `avatar-${Date.now()}`)
-      } catch {
-        setAvatarError(t('account.avatar.processFailed'))
-        return
-      }
-      const updated = await uploadAvatar(file)
-      await applyAvatarResult(updated)
-    } catch (err) {
-      setAvatarError(mapAvatarError(err, 'account.avatar.uploadFailed'))
-    } finally {
-      setAvatarBusy(null)
-    }
-  }
-
-  const handleRemoveAvatar = async () => {
-    if (avatarBusy) return
-    setAvatarError(null)
-    setAvatarBusy('remove')
-    try {
-      const updated = await removeAvatar()
-      await applyAvatarResult(updated)
-    } catch (err) {
-      setAvatarError(mapAvatarError(err, 'account.avatar.removeFailed'))
-    } finally {
-      setAvatarBusy(null)
-    }
   }
 
   const hasPassword = profile?.hasPassword ?? session?.user?.hasPassword
@@ -163,49 +90,13 @@ export default function AccountScreen() {
           <>
             {profile ? (
               <Card style={{ gap: spacing.xs }}>
-                <View style={s.identityRow}>
-                  <UserAvatar
-                    name={profile.fullName}
-                    avatarUrl={profile.avatarUrl}
-                    size={64}
-                    accessibilityLabel={t('account.avatar.label')}
-                    testID="account-avatar"
-                  />
-                  <View style={s.identityInfo}>
-                    <Text style={[s.name, rtlText(isRTL)]}>{profile.fullName}</Text>
-                    <Text style={[s.muted, rtlText(isRTL)]}>{profile.email}</Text>
-                    {profile.phoneNumber ? (
-                      <Text style={[s.muted, rtlText(isRTL)]}>{profile.phoneNumber}</Text>
-                    ) : null}
-                  </View>
-                </View>
-                {avatarError ? (
-                  <Text style={[s.error, rtlText(isRTL)]} testID="avatar-error">
-                    {avatarError}
-                  </Text>
-                ) : null}
-                <View style={s.avatarActions}>
-                  <Button
-                    label={t('account.avatar.change')}
-                    tone="plain"
-                    onPress={() => void handleChangeAvatar()}
-                    loading={avatarBusy === 'upload'}
-                    disabled={avatarBusy !== null}
-                    style={s.avatarBtn}
-                    testID="avatar-change-button"
-                  />
-                  {profile.avatarUrl ? (
-                    <Button
-                      label={t('account.avatar.remove')}
-                      tone="plain"
-                      onPress={() => void handleRemoveAvatar()}
-                      loading={avatarBusy === 'remove'}
-                      disabled={avatarBusy !== null}
-                      style={s.avatarBtn}
-                      testID="avatar-remove-button"
-                    />
+                <AvatarEditor name={profile.fullName} avatarUrl={profile.avatarUrl} onUpdated={applyAvatarResult}>
+                  <Text style={[s.name, rtlText(isRTL)]}>{profile.fullName}</Text>
+                  <Text style={[s.muted, rtlText(isRTL)]}>{profile.email}</Text>
+                  {profile.phoneNumber ? (
+                    <Text style={[s.muted, rtlText(isRTL)]}>{isolateLtr(profile.phoneNumber)}</Text>
                   ) : null}
-                </View>
+                </AvatarEditor>
                 <View style={s.badgeRow}>
                   <Badge
                     label={profile.accountType === 'Merchant' ? t('auth.merchant') : t('auth.individual')}
@@ -234,6 +125,18 @@ export default function AccountScreen() {
 
             <Card style={{ gap: spacing.sm }}>
               <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
+              <Button
+                label={t('profile.editTitle')}
+                tone="plain"
+                onPress={() => router.push('/account/edit' as Href)}
+                testID="account-edit-button"
+              />
+              <Button
+                label={t('block.listTitle')}
+                tone="plain"
+                onPress={() => router.push('/account/blocked' as Href)}
+                testID="account-blocked-button"
+              />
               <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
               {paidPlansEnabled ? (
                 <>
@@ -260,7 +163,7 @@ export default function AccountScreen() {
               <Button
                 label={t('auth.switchLang')}
                 tone="plain"
-                onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}
+                onPress={() => void switchLanguage()}
                 testID="account-language-button"
               />
               <TouchableOpacity onPress={() => router.push('/legal')}>
@@ -270,6 +173,8 @@ export default function AccountScreen() {
             </Card>
 
             <DeleteAccountCard
+              userId={profile?.id ?? session.user?.id}
+              email={profile?.email ?? session.user?.email}
               hasPassword={hasPassword}
               onSetPassword={handlePassword}
               onDeleted={async () => {
@@ -302,13 +207,8 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg, gap: spacing.md },
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  identityInfo: { flex: 1, gap: spacing.xs },
-  avatarActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  avatarBtn: { flex: 1 },
   name: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
   muted: { fontSize: 13, color: colors.textMuted },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
-  error: { color: colors.danger, fontSize: 13 },
 })

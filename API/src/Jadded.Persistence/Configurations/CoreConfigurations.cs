@@ -401,6 +401,20 @@ internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<List
     }
 }
 
+internal sealed class UserBlockConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.UserBlock>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.UserBlock> builder)
+    {
+        builder.ToTable("user_blocks", "public");
+        builder.HasKey(x => new { x.BlockerId, x.BlockedId });
+        builder.Property(x => x.BlockerId).HasColumnName("blocker_id");
+        builder.Property(x => x.BlockedId).HasColumnName("blocked_id");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.BlockerId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.BlockedId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => x.BlockedId);
+    }
+}
+
 internal sealed class ListingFavoriteConfiguration : IEntityTypeConfiguration<ListingFavorite>
 {
     public void Configure(EntityTypeBuilder<ListingFavorite> builder)

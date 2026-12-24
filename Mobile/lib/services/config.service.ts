@@ -7,6 +7,10 @@ export interface PublicConfig {
   freeLimitIndividual: number
   freeLimitMerchant: number
   freeDurationDays: number
+  minVersionIos?: string | null
+  minVersionAndroid?: string | null
+  storeUrlIos?: string | null
+  storeUrlAndroid?: string | null
 }
 
 export async function getPublicConfig(): Promise<PublicConfig> {

@@ -147,6 +147,10 @@ public static class DependencyInjection
         services.AddTransient<IPushSender, ExpoPushSender>();
         services.AddTransient<IWhatsappGateway, MetaWhatsappGateway>();
         services.AddSingleton<IExternalIdentityVerifier, ExternalIdentityVerifier>();
+        services.AddRefitClient<IAppleAuthRefitApi>()
+            .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://appleid.apple.com"))
+            .AddExternalHttpDefaults(enableRetries: false, logBodies: false);
+        services.AddSingleton<IAppleTokenRevoker, AppleTokenRevoker>();
         services.AddTransient<IAiClient, OpenRouterClient>();
         services.AddTransient<IExchangeRateProvider, FrankfurterExchangeRateProvider>();
     }

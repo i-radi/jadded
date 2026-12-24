@@ -1,5 +1,8 @@
 import React from 'react'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { ar } from '@/lib/i18n/ar'
+import { en } from '@/lib/i18n/en'
+import { getCurrentLanguage } from '@/lib/i18n/language'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -41,7 +44,8 @@ export class AppErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <View style={s.fallback}>
-          <Text style={s.fallbackTxt}>Something went wrong. Please restart the app.</Text>
+          {/* Outside the providers, so the dictionaries are read directly. */}
+          <Text style={s.fallbackTxt}>{(getCurrentLanguage() === 'ar' ? ar : en)['common.crash']}</Text>
         </View>
       )
     }

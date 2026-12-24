@@ -1,5 +1,7 @@
 import type { ApiResponse } from '@/lib/types/api.types'
-import { clearSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+import { expireSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+import { ar } from '@/lib/i18n/ar'
+import { en } from '@/lib/i18n/en'
 import { getCurrentLanguage } from '@/lib/i18n/language'
 
 export const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '')
@@ -52,6 +54,9 @@ function parseRetryAfter(value: string | null): number | undefined {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined
 }
 
+const networkFailure = <T>(requestId?: string) =>
+  failure<T>('NETWORK_ERROR', (getCurrentLanguage() === 'ar' ? ar : en)['auth.err.network'], requestId)
+
 async function send<T>(path: string, options: ApiFetchOptions, token: string | null): Promise<{ response: ApiResponse<T>; status: number }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
@@ -81,7 +86,7 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
     const isGatewayOutage = res.status === 502 || res.status === 503 || res.status === 504
     if (!text) {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
+        return { status: res.status, response: networkFailure(requestId) }
       }
       return { status: res.status, response: res.ok ? { success: true, data: null as T, ...(requestId ? { requestId } : {}) } : failure(`HTTP_${res.status}`, `Request failed (${res.status})`, requestId) }
     }
@@ -95,12 +100,12 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
       return { status: res.status, response: body }
     } catch {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
+        return { status: res.status, response: networkFailure(requestId) }
       }
       return { status: res.status, response: failure('INTERNAL_ERROR', `Unreadable answer (${res.status})`, requestId) }
     }
   } catch {
-    return { status: 0, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+    return { status: 0, response: networkFailure() }
   } finally {
     clearTimeout(timer)
   }
@@ -123,7 +128,7 @@ function renewSession(): Promise<boolean> {
     }
     // Anything else (notably 409 REFRESH_ALREADY_ROTATED) keeps the session.
     if (status === 401 || status === 403) {
-      await clearSession()
+      await expireSession()
     }
     return false
   })().finally(() => { renewing = null })

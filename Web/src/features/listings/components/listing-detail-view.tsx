@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
+  Ban,
   ClipboardList,
   Eye,
   Flag,
@@ -25,6 +26,7 @@ import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
 import { usePublicConfig } from "@/hooks/use-public-config";
+import { BlockSellerDialog } from "@/features/listings/components/block-seller-dialog";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import { ListingContactCard } from "@/features/listings/components/listing-contact-card";
 import { ListingGallery } from "@/features/listings/components/listing-gallery";
@@ -35,6 +37,7 @@ import {
   redirectToLogin,
   usePublicListing,
 } from "@/features/listings/hooks/use-discovery";
+import { useUnblockUser } from "@/features/listings/hooks/use-blocks";
 import { useListingCategories } from "@/features/listings/hooks/use-listings";
 import {
   findCategoryById,
@@ -102,6 +105,8 @@ export function ListingDetailView({
   const { lang, t } = useI18n();
   const { paidPlansEnabled } = usePublicConfig();
   const [reportOpen, setReportOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const unblockMutation = useUnblockUser();
   const { data: listing, isPending, isError, error, refetch } = usePublicListing(
     listingId,
     initialListing
@@ -364,26 +369,62 @@ export function ListingDetailView({
             </Alert>
           ) : (
             <>
-              <ListingContactCard
-                listingId={listing.id}
-                categoryId={listing.categoryId}
-                isAuthenticated={isAuthenticated}
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    redirectToLogin();
-                    return;
-                  }
-                  setReportOpen(true);
-                }}
-              >
-                <Flag className="size-3.5" aria-hidden="true" />
-                {t("listings.report.title")}
-              </Button>
+              {listing.isSellerBlocked ? (
+                <Alert
+                  variant="warning"
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <AlertDescription className="opacity-100">
+                    {t("blocks.banner")}
+                  </AlertDescription>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={unblockMutation.isPending}
+                    onClick={() => unblockMutation.mutate(listing.seller.id)}
+                  >
+                    {t("blocks.unblockBtn")}
+                  </Button>
+                </Alert>
+              ) : (
+                <ListingContactCard
+                  listingId={listing.id}
+                  categoryId={listing.categoryId}
+                  isAuthenticated={isAuthenticated}
+                />
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="ghost"
+                  className="min-h-11 text-muted-foreground hover:text-destructive"
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      redirectToLogin();
+                      return;
+                    }
+                    setReportOpen(true);
+                  }}
+                >
+                  <Flag className="size-3.5" aria-hidden="true" />
+                  {t("listings.report.title")}
+                </Button>
+                {!listing.isSellerBlocked ? (
+                  <Button
+                    variant="ghost"
+                    className="min-h-11 text-muted-foreground hover:text-destructive"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        redirectToLogin();
+                        return;
+                      }
+                      setBlockOpen(true);
+                    }}
+                  >
+                    <Ban className="size-3.5" aria-hidden="true" />
+                    {t("blocks.blockBtn")}
+                  </Button>
+                ) : null}
+              </div>
             </>
           )}
         </div>
@@ -394,6 +435,17 @@ export function ListingDetailView({
         open={reportOpen}
         onOpenChange={setReportOpen}
       />
+      {blockOpen ? (
+        <BlockSellerDialog
+          sellerId={listing.seller.id}
+          sellerName={sellerName}
+          onClose={() => setBlockOpen(false)}
+          onReport={() => {
+            setBlockOpen(false);
+            setReportOpen(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -55,6 +55,10 @@ public sealed class AdminSubscriptionsController : AppControllerBase
                 body.IndividualsOnlyDefault,
                 body.FreeLimitIndividual,
                 body.FreeLimitMerchant,
-                body.FreeDurationDays),
+                body.FreeDurationDays,
+                body.MinVersionIos,
+                body.MinVersionAndroid,
+                body.StoreUrlIos,
+                body.StoreUrlAndroid),
             ct));
 }

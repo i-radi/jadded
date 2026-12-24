@@ -22,13 +22,15 @@ UPDATE public.users
 SET phone_number = '+20' || CASE WHEN left(phone_number, 1) = '0' THEN substr(phone_number, 2) ELSE phone_number END
 WHERE phone_number ~ '^0?1[0125][0-9]{8}$';
 
--- 2. Free duplicated numbers: the oldest verified active account keeps each one.
+-- 2. Free duplicated numbers: a banned account keeps its number (so it cannot be registered again),
+--    otherwise the oldest verified account does. Between several banned holders of one number only one
+--    can keep it, because of the unique index below; the number stays taken either way.
 WITH ranked AS (
     SELECT id,
            phone_number,
            row_number() OVER (
                PARTITION BY phone_number
-               ORDER BY is_phone_verified DESC, is_email_verified DESC, created_at ASC, id ASC) AS position
+               ORDER BY is_banned DESC, is_phone_verified DESC, is_email_verified DESC, created_at ASC, id ASC) AS position
     FROM public.users
     WHERE is_deleted = false AND phone_number IS NOT NULL
 ), cleared AS (

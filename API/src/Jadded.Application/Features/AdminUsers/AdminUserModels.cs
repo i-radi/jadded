@@ -46,6 +46,8 @@ public sealed record ReclassifyMerchantBody(string? ShowroomName, string Reason)
 
 public sealed record BanUserBody(string Reason);
 
+public sealed record AdminPhoneActionBody(string Reason);
+
 public sealed record UnbanUserBody(string? Note = null);
 
 public sealed record SetListingLimitBody(int Limit, DateTimeOffset Until, string Reason);

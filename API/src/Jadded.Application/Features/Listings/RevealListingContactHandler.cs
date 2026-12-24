@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Blocks;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Listings;
@@ -55,6 +56,19 @@ public sealed class RevealListingContactHandler(
         if (listing is null)
         {
             return NotFound<ListingContactDto>("Listing not found.", ApiErrorCodes.ListingNotFound);
+        }
+
+        // Checked before the phone is read, so a refused caller learns nothing and no click is counted.
+        if (await db.HasBlockedAsync(listing.SellerId, currentUser.Id, cancellationToken))
+        {
+            return Forbidden<ListingContactDto>(
+                "Contact is not available for this listing.",
+                ApiErrorCodes.UserBlocked);
+        }
+
+        if (await db.HasBlockedAsync(currentUser.Id, listing.SellerId, cancellationToken))
+        {
+            return Conflict<ListingContactDto>("You blocked this seller.", ApiErrorCodes.SellerBlockedByYou);
         }
 
         var sellerPhone = await db.Users

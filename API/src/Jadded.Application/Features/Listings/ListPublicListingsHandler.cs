@@ -119,6 +119,12 @@ public sealed class ListPublicListingsHandler(
             request.Search);
 
         var listings = PublicListingQueries.Filtered(db, now, filter);
+        if (currentUser.IsAuthenticated)
+        {
+            var viewer = currentUser.Id;
+            listings = listings.Where(l => !db.UserBlocks.Any(b => b.BlockerId == viewer && b.BlockedId == l.SellerId));
+        }
+
         var totalCount = await listings.CountAsync(cancellationToken);
         if (totalCount == 0)
         {

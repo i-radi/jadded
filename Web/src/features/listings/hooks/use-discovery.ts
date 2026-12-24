@@ -168,6 +168,10 @@ export function getContactRevealErrorMessage(
 ): string | null {
   if (isAuthRequiredError(error)) return null;
   if (isAppError(error)) {
+    // Neutral on purpose: nothing tells the caller they were blocked.
+    if (error.apiCode === "USER_BLOCKED") {
+      return t("err.userBlocked");
+    }
     if (error.apiCode === "SELLER_CONTACT_UNAVAILABLE") {
       return t("err.sellerContactUnavailable");
     }
@@ -186,9 +190,19 @@ export function getContactRevealErrorMessage(
 }
 
 export function useRevealContact(listingId: string) {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (channel: ContactChannel) =>
       discoveryApi.revealContact(listingId, channel),
     meta: { skipGlobalErrorToast: true },
+    onError: (error) => {
+      // Blocked from another device: show the blocked state.
+      if (isAppError(error) && error.apiCode === "SELLER_BLOCKED_BY_YOU") {
+        void queryClient.invalidateQueries({
+          queryKey: listingsKeys.publicDetail(listingId),
+        });
+      }
+    },
   });
 }

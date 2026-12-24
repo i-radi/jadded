@@ -5,13 +5,17 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { deleteMyAccount, type DeleteAccountProof } from '@/lib/services/auth.service'
-import { getFreshIdToken, type ReauthProvider } from '@/lib/services/reauth.service'
+import { getFreshProof, type ReauthProvider } from '@/lib/services/reauth.service'
+import { hasSignedInWithApple } from '@/lib/storage/apple-link'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { describeAuthError } from '@/lib/utils/auth-errors'
 
 interface Props {
+  userId?: string
+  email?: string
   /** `undefined` while unknown: every way of proving identity is then offered. */
   hasPassword: boolean | undefined
   onSetPassword: () => void
@@ -19,7 +23,7 @@ interface Props {
 }
 
 /** Confirmed inline (not with `Alert`, which does nothing on web). */
-export function DeleteAccountCard({ hasPassword, onSetPassword, onDeleted }: Props) {
+export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, onDeleted }: Props) {
   const { t, isRTL } = useI18n()
   const [confirming, setConfirming] = useState(false)
   const [password, setPassword] = useState('')
@@ -43,8 +47,24 @@ export function DeleteAccountCard({ hasPassword, onSetPassword, onDeleted }: Pro
     }
   }, [])
 
-  const showPassword = hasPassword !== false
-  const showSocial = hasPassword !== true
+  // Apple accounts must be deleted with Apple's code, so the password is only the fallback
+  // after Apple refused (the hint can be stale: another Apple ID on this device).
+  const [rememberedApple, setRememberedApple] = useState(false)
+  const [appleRefused, setAppleRefused] = useState(false)
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    void hasSignedInWithApple(userId).then((linked) => {
+      if (active) setRememberedApple(linked)
+    })
+    return () => {
+      active = false
+    }
+  }, [userId])
+
+  const appleLinked = appleAvailable && (rememberedApple || Boolean(email?.endsWith('@privaterelay.appleid.com')))
+  const showPassword = hasPassword !== false && (!appleLinked || appleRefused)
+  const showSocial = hasPassword !== true || appleLinked
 
   const run = async (kind: 'password' | ReauthProvider) => {
     if (busy) return
@@ -55,19 +75,21 @@ export function DeleteAccountCard({ hasPassword, onSetPassword, onDeleted }: Pro
       if (kind === 'password') {
         proof = { password }
       } else {
-        let idToken: string | null
+        let fresh: DeleteAccountProof | null
         try {
-          idToken = await getFreshIdToken(kind)
+          fresh = await getFreshProof(kind)
         } catch {
+          if (kind === 'apple') setAppleRefused(true)
           setErrorMsg(t('auth.oauthTokenInvalid'))
           return
         }
-        if (!idToken) return
-        proof = { provider: kind, idToken }
+        if (!fresh) return
+        proof = fresh
       }
       await deleteMyAccount(proof)
       await onDeleted()
     } catch (err) {
+      if (kind === 'apple' && err instanceof ApiRequestError && err.code === 'REAUTH_FAILED') setAppleRefused(true)
       setErrorMsg(describeAuthError(err, t))
     } finally {
       setBusy(null)
@@ -134,7 +156,7 @@ export function DeleteAccountCard({ hasPassword, onSetPassword, onDeleted }: Pro
                   testID="delete-confirm-apple-button"
                 />
               ) : null}
-              {googleAvailable ? (
+              {googleAvailable && hasPassword !== true ? (
                 <Button
                   label={t('account.delete.withGoogle')}
                   tone="danger"

@@ -399,6 +399,11 @@ jobs:
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
           MEDIA_PUBLIC_ORIGINS: ${{ vars.MEDIA_PUBLIC_ORIGINS || vars.MEDIA_PUBLIC_ORIGIN || '' }}
           HAS_BFF_SECRET: ${{ needs.deploy-api.outputs.bff_secret }}
+          # Universal / app links: each /.well-known file answers 404 until its pair is set.
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || '' }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || '' }}
+          ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME || '' }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || '' }}
         run: |
           RESOLVED_API_BASE_URL="${EXPLICIT_API_BASE_URL}"
           if [ -z "${RESOLVED_API_BASE_URL}" ] && [ -n "${DEPLOYED_API_URL}" ]; then
@@ -423,6 +428,12 @@ jobs:
           if [ -n "${MEDIA_PUBLIC_ORIGINS}" ] && [[ "${MEDIA_PUBLIC_ORIGINS}" != *"|"* ]]; then
             ENV_VARS="${ENV_VARS}|MEDIA_PUBLIC_ORIGINS=${MEDIA_PUBLIC_ORIGINS}"
           fi
+          for NAME in APPLE_TEAM_ID IOS_BUNDLE_ID ANDROID_PACKAGE_NAME ANDROID_CERT_SHA256; do
+            VALUE="${!NAME}"
+            if [ -n "${VALUE}" ] && [[ "${VALUE}" != *"|"* ]]; then
+              ENV_VARS="${ENV_VARS}|${NAME}=${VALUE}"
+            fi
+          done
           SECRET_FLAGS=()
           if [ "${HAS_BFF_SECRET}" = "true" ]; then
             SECRET_FLAGS+=(--update-secrets=BFF_CLIENT_IP_SECRET=BFF_CLIENT_IP_SECRET:latest)

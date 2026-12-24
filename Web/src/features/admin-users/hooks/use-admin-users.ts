@@ -53,6 +53,7 @@ export function useReclassifyMerchant() {
   return useMutation({
     mutationFn: (payload: ReclassifyMerchantPayload) =>
       adminUsersApi.reclassifyMerchant(payload),
+    meta: { skipGlobalErrorToast: true },
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
       toast.success(`تم تحويل ${user.fullName} إلى حساب تاجر`);
@@ -153,5 +154,21 @@ export function useReclassifyIndividual() {
     ({ id, reason }: { id: string; reason: string }) =>
       adminUsersApi.reclassifyIndividual(id, reason),
     "adminUsers.individualDone"
+  );
+}
+
+export function useVerifyPhone() {
+  return useAccountLimitMutation(
+    ({ id, reason }: { id: string; reason: string }) =>
+      adminUsersApi.verifyPhone(id, reason),
+    "adminUsers.phoneVerifiedDone"
+  );
+}
+
+export function useClearPhone() {
+  return useAccountLimitMutation(
+    ({ id, reason }: { id: string; reason: string }) =>
+      adminUsersApi.clearPhone(id, reason),
+    "adminUsers.phoneClearedDone"
   );
 }

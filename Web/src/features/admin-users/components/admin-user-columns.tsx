@@ -24,6 +24,8 @@ interface AdminUserColumnActions {
   onSetListingLimit: (user: AdminUser) => void;
   onRemoveListingLimit: (user: AdminUser) => void;
   onMakeIndividual: (user: AdminUser) => void;
+  onVerifyPhone: (user: AdminUser) => void;
+  onClearPhone: (user: AdminUser) => void;
   isBusy?: boolean;
 }
 
@@ -55,9 +57,14 @@ export function getAdminUserColumns(
         filterPlaceholder: "بحث بالرقم...",
       },
       cell: ({ row }) => (
-        <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {row.original.phoneNumber ?? "—"}
-        </span>
+        <div className="space-y-1 text-start">
+          <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+            {row.original.phoneNumber ?? "—"}
+          </span>
+          {row.original.phoneNumber && row.original.isPhoneVerified ? (
+            <Badge variant="secondary">{actions.t("account.phoneVerified")}</Badge>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -330,6 +337,28 @@ export function getAdminUserColumns(
                 onClick={() => actions.onMakeIndividual(user)}
               >
                 {actions.t("adminUsers.makeIndividualAction")}
+              </Button>
+            ) : null}
+
+            {user.phoneNumber && !user.isPhoneVerified ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onVerifyPhone(user)}
+              >
+                {actions.t("adminUsers.verifyPhoneAction")}
+              </Button>
+            ) : null}
+
+            {user.phoneNumber ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onClearPhone(user)}
+              >
+                {actions.t("adminUsers.clearPhoneAction")}
               </Button>
             ) : null}
 

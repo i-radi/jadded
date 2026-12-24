@@ -131,4 +131,11 @@ public static class ApiErrorCodes
     public const string AdminSelfDeleteNotAllowed = "ADMIN_SELF_DELETE_NOT_ALLOWED";
     public const string RefreshAlreadyRotated = "REFRESH_ALREADY_ROTATED";
     public const string PrivateStorageUnconfigured = "PRIVATE_STORAGE_UNCONFIGURED";
+
+    public const string UserBlocked = "USER_BLOCKED";
+    public const string SellerBlockedByYou = "SELLER_BLOCKED_BY_YOU";
+    public const string CannotBlockSelf = "CANNOT_BLOCK_SELF";
+    public const string CannotBlockAdmin = "CANNOT_BLOCK_ADMIN";
+    public const string BlockLimitReached = "BLOCK_LIMIT_REACHED";
+    public const string PhoneNotSet = "PHONE_NOT_SET";
 }

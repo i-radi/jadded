@@ -60,6 +60,21 @@ public sealed class AdminUsersController : AppControllerBase
     public async Task<IActionResult> ClearListingLimit(Guid id, ClearListingLimitBody? body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ClearListingLimitOverrideRequest(id, body?.Reason), ct));
 
+    [HttpPost("{id:guid}/verify-phone")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> VerifyPhone(Guid id, AdminPhoneActionBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new VerifyUserPhoneRequest(id, body.Reason), ct));
+
+    [HttpPost("{id:guid}/clear-phone")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ClearPhone(Guid id, AdminPhoneActionBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new ClearUserPhoneRequest(id, body.Reason), ct));
+
     [HttpPost("{id:guid}/ban")]
     [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]

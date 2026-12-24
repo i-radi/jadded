@@ -39,7 +39,7 @@ public sealed class ListFavoriteListingsHandler(
         var favorites =
             from f in db.ListingFavorites.AsNoTracking()
             join l in PublicListingQueries.Visible(db, now) on f.ListingId equals l.Id
-            where f.UserId == userId
+            where f.UserId == userId && !db.UserBlocks.Any(b => b.BlockerId == userId && b.BlockedId == l.SellerId)
             select new { f.ListingId, f.CreatedAt };
 
         var totalCount = await favorites.CountAsync(cancellationToken);

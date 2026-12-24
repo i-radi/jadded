@@ -56,6 +56,22 @@ export async function saveSession(session: AuthSession): Promise<void> {
   }
 }
 
+type ExpiryListener = () => void
+const expiryListeners = new Set<ExpiryListener>()
+
+/** Told when the server ends the session (not on an ordinary sign-out). */
+export function subscribeSessionExpired(listener: ExpiryListener): () => void {
+  expiryListeners.add(listener)
+  return () => {
+    expiryListeners.delete(listener)
+  }
+}
+
+export async function expireSession(): Promise<void> {
+  await clearSession()
+  for (const listener of [...expiryListeners]) listener()
+}
+
 export async function clearSession(): Promise<void> {
   cachedSession = null
   if (Platform.OS === 'web') {

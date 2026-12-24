@@ -317,7 +317,7 @@ public sealed class SocialLoginTests
         var oauth = Options.Create(new OAuthOptions
         {
             Google = new OAuthProviderOptions { ClientIds = ["google-client-id"] },
-            Apple = new OAuthProviderOptions { ClientIds = ["com.jadded.app"] },
+            Apple = new AppleOAuthOptions { ClientIds = ["com.jadded.app"] },
         });
         return new SocialLoginService(
             db,

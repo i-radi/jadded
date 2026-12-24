@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Blocks;
 using Jadded.Application.Features.Listings;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
@@ -26,12 +27,19 @@ public sealed class AddFavoriteListingHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var userId = currentUser.Id;
 
-        var visible = await PublicListingQueries.Visible(db, now)
-            .AnyAsync(l => l.Id == request.ListingId, cancellationToken);
+        var sellerId = await PublicListingQueries.Visible(db, now)
+            .Where(l => l.Id == request.ListingId)
+            .Select(l => (Guid?)l.SellerId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (!visible)
+        if (sellerId is null)
         {
             return NotFound<FavoriteStatusDto>("Listing not found.", ApiErrorCodes.ListingNotFound);
+        }
+
+        if (await db.HasBlockedAsync(userId, sellerId.Value, cancellationToken))
+        {
+            return Conflict<FavoriteStatusDto>("You blocked this seller.", ApiErrorCodes.SellerBlockedByYou);
         }
 
         var alreadySaved = await db.ListingFavorites

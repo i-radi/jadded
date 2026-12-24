@@ -240,6 +240,24 @@ export const adminUsersApi = {
     );
   },
 
+  verifyPhone: async (id: string, reason: string): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, { isPhoneVerified: true });
+    }
+    return apiClient.post<AdminUser>(`/admin/users/${id}/verify-phone`, {
+      reason,
+    });
+  },
+
+  clearPhone: async (id: string, reason: string): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, { phoneNumber: null, isPhoneVerified: false });
+    }
+    return apiClient.post<AdminUser>(`/admin/users/${id}/clear-phone`, {
+      reason,
+    });
+  },
+
   updateUserRole: async (
     id: string,
     body: UpdateUserRoleBody

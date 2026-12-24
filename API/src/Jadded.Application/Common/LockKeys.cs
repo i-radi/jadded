@@ -14,5 +14,6 @@ public static class LockKeys
         $"password-forgot:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())))}";
     /// <summary>Serialises everything that rotates or revokes one user's sessions.</summary>
     public static string UserSessions(Guid userId) => $"user-sessions:{userId}";
+    public static string UserBlocks(Guid blockerId) => $"user-blocks:{blockerId}";
     public static string Job(string jobName) => $"job:{jobName}";
 }

@@ -110,7 +110,7 @@ internal sealed class ExternalIdentityVerifier(
             var issuedAt = long.TryParse(principal.FindFirst("iat")?.Value, out var seconds)
                 ? DateTimeOffset.FromUnixTimeSeconds(seconds)
                 : (DateTimeOffset?)null;
-            return new ExternalIdentityClaims(provider, sub, email, verified, name, issuedAt);
+            return new ExternalIdentityClaims(provider, sub, email, verified, name, issuedAt, principal.FindFirst("aud")?.Value);
         }
         catch (SecurityTokenInvalidSignatureException)
         {

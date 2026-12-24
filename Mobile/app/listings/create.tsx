@@ -30,6 +30,7 @@ import {
   type ListingPhotoItem,
   type SellerQuotaStatus,
 } from '@/lib/services/listings.service'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 import { createIdempotencyKey } from '@/lib/utils/idempotency'
 import {
@@ -240,10 +241,10 @@ export default function CreateListingScreen() {
         case 'LISTING_NOT_EDITABLE':
           return t('listings.create.errNotEditable')
         default:
-          return err.message || t('common.errorGeneric')
+          return describeApiError(err, t)
       }
     }
-    return err instanceof Error ? err.message : t('common.errorGeneric')
+    return t('common.errorGeneric')
   }
 
   const handleSelectParent = (parent: CategoryTreeItem) => {

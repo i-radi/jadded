@@ -47,6 +47,7 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();
     public DbSet<ListingBoost> ListingBoosts => Set<ListingBoost>();
     public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
     public DbSet<AuthThrottle> AuthThrottles => Set<AuthThrottle>();
     public DbSet<PendingFileDeletion> PendingFileDeletions => Set<PendingFileDeletion>();
 

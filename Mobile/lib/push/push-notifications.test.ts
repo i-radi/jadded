@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
-import { Platform } from 'react-native'
+import { Alert, Platform } from 'react-native'
 import {
   ensureNotificationChannels,
   PUSH_TOKEN_STORAGE_KEY,
@@ -204,5 +204,50 @@ describe('subscription error messages', () => {
   it('returns null for an unknown code', () => {
     expect(subscriptionErrorKey('SOMETHING_ELSE')).toBeNull()
     expect(subscriptionErrorKey(null)).toBeNull()
+  })
+})
+
+describe('notification explanation', () => {
+  const originalOS = Platform.OS
+
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    await AsyncStorage.clear()
+    setCurrentLanguage('en')
+    setPlatform('android')
+    device.isDevice = true
+    constants.expoConfig.extra = { eas: { projectId: 'project-1' } }
+    notifications.requestPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false } as never)
+  })
+
+  afterAll(() => {
+    setPlatform(originalOS)
+    device.isDevice = false
+    constants.expoConfig.extra = {}
+  })
+
+  it('explains once, before the system prompt, when not yet decided', async () => {
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' } as never)
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled()
+      buttons?.[0]?.onPress?.()
+    })
+
+    await registerPushToken()
+
+    expect(alert).toHaveBeenCalledWith(en['push.explainTitle'], en['push.explainBody'], expect.any(Array), expect.anything())
+    expect(alert.mock.calls[0][2]).toHaveLength(1)
+    expect(notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1)
+    alert.mockRestore()
+  })
+
+  it('stays quiet once the user has decided', async () => {
+    notifications.getPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true, status: 'denied' } as never)
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+
+    await registerPushToken()
+
+    expect(alert).not.toHaveBeenCalled()
+    alert.mockRestore()
   })
 })

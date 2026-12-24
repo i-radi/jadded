@@ -96,7 +96,8 @@ internal static class SecurityHandlers
         IPasswordHasherService? hasher = null,
         IExternalIdentityVerifier? verifier = null,
         IAuthThrottle? throttle = null,
-        IAccessTokenStateCheck? tokenState = null) =>
+        IAccessTokenStateCheck? tokenState = null,
+        IAppleTokenRevoker? apple = null) =>
         new(
             db,
             new TestUser(userId),
@@ -106,6 +107,7 @@ internal static class SecurityHandlers
             new NoLock(),
             PostCommit(),
             tokenState ?? new IgnoringTokenState(),
+            apple ?? new RecordingAppleRevoker(),
             clock);
 
     private sealed class IgnoringTokenState : IAccessTokenStateCheck
@@ -119,5 +121,16 @@ internal static class SecurityHandlers
         public void InvalidateUser(Guid userId)
         {
         }
+    }
+}
+
+internal sealed class RecordingAppleRevoker : IAppleTokenRevoker
+{
+    public List<(string Code, string? ClientId)> Calls { get; } = [];
+
+    public Task RevokeAsync(string authorizationCode, string? clientId, CancellationToken ct = default)
+    {
+        Calls.Add((authorizationCode, clientId));
+        return Task.CompletedTask;
     }
 }

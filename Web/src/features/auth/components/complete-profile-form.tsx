@@ -174,8 +174,10 @@ export function CompleteProfileForm({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                // A merchant cannot go back to being an individual.
+                disabled={currentUser?.accountType === "Merchant"}
                 onClick={() => form.setValue("accountType", "Individual")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   accountType === "Individual"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"

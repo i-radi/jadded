@@ -27,4 +27,9 @@ export interface FeatureFlags {
   freeLimitIndividual: number;
   freeLimitMerchant: number;
   freeDurationDays: number;
+  /** Store settings for the mobile app; `""` clears. */
+  minVersionIos?: string | null;
+  minVersionAndroid?: string | null;
+  storeUrlIos?: string | null;
+  storeUrlAndroid?: string | null;
 }

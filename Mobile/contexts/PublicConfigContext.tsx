@@ -6,6 +6,11 @@ export interface PublicConfigState {
   /** `false` while loading or until a request succeeds; a failed refresh keeps the last value. */
   paidPlansEnabled: boolean
   individualsOnlyDefault: boolean
+  /** Oldest version still allowed per platform, and where to update; absent when not set. */
+  minVersionIos?: string | null
+  minVersionAndroid?: string | null
+  storeUrlIos?: string | null
+  storeUrlAndroid?: string | null
   /** `true` only until the first request settles; later refreshes keep the current values. */
   loading: boolean
 }
@@ -40,6 +45,10 @@ export function PublicConfigProvider({
         setState({
           paidPlansEnabled: config?.paidPlansEnabled === true,
           individualsOnlyDefault: config?.individualsOnlyDefault === true,
+          minVersionIos: config?.minVersionIos ?? null,
+          minVersionAndroid: config?.minVersionAndroid ?? null,
+          storeUrlIos: config?.storeUrlIos ?? null,
+          storeUrlAndroid: config?.storeUrlAndroid ?? null,
           loading: false,
         })
       } catch {

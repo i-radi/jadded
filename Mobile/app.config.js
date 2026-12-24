@@ -1,9 +1,12 @@
-const { assertProductionEnv } = require('./config/production-env')
+const { assertProductionEnv, publicHttpsHost } = require('./config/production-env')
 
 // Set by EAS on the build worker, so local runs, tests and preview builds are not checked.
 if (process.env.EAS_BUILD_PROFILE === 'production') {
   assertProductionEnv(process.env)
 }
+
+// Universal / app links need a public https web origin; changing it needs a new build.
+const linkHost = publicHttpsHost(process.env.EXPO_PUBLIC_WEB_URL)
 
 module.exports = {
   expo: {
@@ -21,10 +24,18 @@ module.exports = {
       resizeMode: 'contain',
       backgroundColor: '#FFFFFF',
     },
+    // iOS permission prompts follow the phone language.
+    locales: {
+      ar: './locales/ar.json',
+      en: './locales/en.json',
+    },
     ios: {
-      supportsTablet: true,
+      supportsTablet: false,
       bundleIdentifier: 'com.jadded.app',
       usesAppleSignIn: true,
+      config: { usesNonExemptEncryption: false },
+      infoPlist: { CFBundleAllowMixedLocalizations: true },
+      ...(linkHost ? { associatedDomains: [`applinks:${linkHost}`] } : {}),
     },
     android: {
       package: 'com.jadded.app',
@@ -34,6 +45,20 @@ module.exports = {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#E2F2F1',
       },
+      // Photos come from the system picker, which needs no media permission (Play photo policy).
+      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_MEDIA_IMAGES'],
+      ...(linkHost
+        ? {
+            intentFilters: [
+              {
+                action: 'VIEW',
+                autoVerify: true,
+                data: [{ scheme: 'https', host: linkHost, pathPrefix: '/listings/' }],
+                category: ['BROWSABLE', 'DEFAULT'],
+              },
+            ],
+          }
+        : {}),
     },
     web: {
       bundler: 'metro',
@@ -41,9 +66,17 @@ module.exports = {
     },
     plugins: [
       'expo-router',
-      'expo-secure-store',
+      // Biometrics are not used, so no Face ID string (it would be English only).
+      ['expo-secure-store', { faceIDPermission: false }],
       'expo-apple-authentication',
-      ['expo-image-picker', { microphonePermission: false }],
+      [
+        'expo-image-picker',
+        {
+          cameraPermission: 'Jadded uses the camera so you can photograph the items you sell.',
+          photosPermission: 'Jadded uses your photos so you can add them to your listings and profile.',
+          microphonePermission: false,
+        },
+      ],
       'expo-notifications',
       ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]

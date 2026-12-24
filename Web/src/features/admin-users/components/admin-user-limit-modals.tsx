@@ -326,3 +326,67 @@ export function MakeIndividualModal(props: ModalProps<string>) {
     />
   );
 }
+
+export function VerifyPhoneModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.verifyPhoneAction")}
+      description={t("adminUsers.verifyPhoneDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.verifyPhoneAction")}
+    />
+  );
+}
+
+export function ClearPhoneModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.clearPhoneAction")}
+      description={t("adminUsers.clearPhoneDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.clearPhoneAction")}
+    />
+  );
+}
+
+export function MakeMerchantModal({
+  user,
+  isPending,
+  onClose,
+  onConfirm,
+}: Omit<ModalProps<void>, "onConfirm"> & { onConfirm: () => Promise<unknown> }) {
+  const { lang, t } = useI18n();
+  const form = useForm();
+  const onSubmit = form.handleSubmit(async () => {
+    try {
+      await onConfirm();
+      onClose();
+    } catch (error) {
+      form.setError("root", {
+        message: getUserFriendlyErrorMessage(error, lang),
+      });
+    }
+  });
+
+  return (
+    <ActionModal
+      title={t("adminUsers.makeMerchantTitle")}
+      description={`${user.fullName} (${user.email})`}
+      confirmLabel={t("adminUsers.makeMerchantConfirm")}
+      error={form.formState.errors.root?.message}
+      isPending={isPending}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    >
+      <p className="text-sm">{t("adminUsers.makeMerchantDesc")}</p>
+    </ActionModal>
+  );
+}

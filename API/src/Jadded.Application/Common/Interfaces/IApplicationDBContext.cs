@@ -35,6 +35,7 @@ public interface IApplicationDBContext
     DbSet<ListingPhoto> ListingPhotos { get; }
     DbSet<ListingReport> ListingReports { get; }
     DbSet<ListingFavorite> ListingFavorites { get; }
+    DbSet<UserBlock> UserBlocks { get; }
     DbSet<SubscriptionPlan> SubscriptionPlans { get; }
     DbSet<UserSubscription> UserSubscriptions { get; }
     DbSet<ManualPaymentProof> ManualPaymentProofs { get; }

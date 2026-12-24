@@ -3,10 +3,10 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { BadgeCheck, MessageCircle } from "lucide-react";
+import { BadgeCheck, MessageCircle, Pencil } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -31,10 +31,13 @@ interface AccountSettingsPanelProps {
     onVerified: () => void;
     onClose: () => void;
   }) => ReactNode;
+  /** Sections from other features, shown above account deletion. */
+  sections?: ReactNode;
 }
 
 export function AccountSettingsPanel({
   renderPhoneVerification,
+  sections,
 }: AccountSettingsPanelProps = {}) {
   const queryClient = useQueryClient();
   const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
@@ -86,8 +89,18 @@ export function AccountSettingsPanel({
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <div className="pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
             <AvatarUploader name={user.fullName} avatarUrl={user.avatarUrl} />
+            <Link
+              href="/account/edit"
+              className={buttonVariants({
+                variant: "outline",
+                className: "min-h-11",
+              })}
+            >
+              <Pencil className="size-4" />
+              {t("profile.editTitle")}
+            </Link>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <p>
@@ -133,6 +146,8 @@ export function AccountSettingsPanel({
         email={user.email}
         hasPassword={user.hasPassword !== false}
       />
+
+      {sections}
 
       <DeleteAccountCard
         email={user.email}

@@ -1,6 +1,7 @@
 import { env } from "@/config/env";
 import { apiClient } from "@/lib/api/http-client";
 import { AppError } from "@/lib/errors/app-error";
+import { demoBlocks } from "@/features/listings/api/blocks-api";
 import { discoveryDemo } from "@/features/listings/api/discovery-demo";
 import type {
   ContactChannel,
@@ -59,7 +60,7 @@ export const discoveryApi = {
           status: 404,
         });
       }
-      return found;
+      return { ...found, isSellerBlocked: demoBlocks.has(found.seller.id) };
     }
     return apiClient.get<PublicListingDetail>(
       `/listings/${encodeURIComponent(id)}`

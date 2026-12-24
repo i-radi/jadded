@@ -266,6 +266,8 @@ export interface PublicListingDetail {
   viewCount: number;
   isFavorite: boolean;
   isOwner: boolean;
+  /** The signed-in viewer blocked this seller. */
+  isSellerBlocked?: boolean;
   createdAt: string;
   approvedAt: string | null;
 }
@@ -296,4 +298,12 @@ export interface ContactRevealResponse {
 export interface FavoriteToggleResponse {
   listingId: string;
   isFavorite: boolean;
+}
+
+/** Row of `GET /api/blocks`. */
+export interface BlockedUser {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  blockedAt: string;
 }

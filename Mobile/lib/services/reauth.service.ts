@@ -1,13 +1,16 @@
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin'
+import type { DeleteAccountProof } from '@/lib/services/auth.service'
 
 /** Fresh provider tokens for actions that need the user to prove who they are again. */
 
 export type ReauthProvider = 'google' | 'apple'
 
 /** `null` when the user closed the provider's sheet. Throws when no token could be obtained. */
-export async function getFreshIdToken(provider: ReauthProvider): Promise<string | null> {
-  return provider === 'google' ? getFreshGoogleToken() : getFreshAppleToken()
+export async function getFreshProof(provider: ReauthProvider): Promise<DeleteAccountProof | null> {
+  if (provider === 'apple') return getFreshAppleProof()
+  const idToken = await getFreshGoogleToken()
+  return idToken ? { provider, idToken } : null
 }
 
 async function getFreshGoogleToken(): Promise<string | null> {
@@ -30,11 +33,15 @@ async function getFreshGoogleToken(): Promise<string | null> {
   }
 }
 
-async function getFreshAppleToken(): Promise<string | null> {
+async function getFreshAppleProof(): Promise<DeleteAccountProof | null> {
   try {
     const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] })
     if (!credential.identityToken) throw new Error('No Apple identity token')
-    return credential.identityToken
+    return {
+      provider: 'apple',
+      idToken: credential.identityToken,
+      ...(credential.authorizationCode ? { appleAuthorizationCode: credential.authorizationCode } : {}),
+    }
   } catch (err) {
     if (typeof err === 'object' && err !== null && (err as { code?: string }).code === 'ERR_REQUEST_CANCELED') {
       return null

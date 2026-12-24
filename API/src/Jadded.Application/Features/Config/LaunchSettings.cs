@@ -13,6 +13,11 @@ public static class LaunchSettings
     public const string FreeDurationDaysKey = "Listings.FreeDurationDays";
     public const string IndividualsOnlyDefaultKey = "Discovery.IndividualsOnlyDefault";
 
+    public const string MinVersionIosKey = "Mobile.MinVersionIos";
+    public const string MinVersionAndroidKey = "Mobile.MinVersionAndroid";
+    public const string StoreUrlIosKey = "Mobile.StoreUrlIos";
+    public const string StoreUrlAndroidKey = "Mobile.StoreUrlAndroid";
+
     public const bool DefaultPaidPlansEnabled = false;
     public const int DefaultFreeLimitIndividual = 5;
     public const int DefaultFreeLimitMerchant = 3;
@@ -49,7 +54,18 @@ public static class LaunchSettings
             await store.GetBoolAsync(IndividualsOnlyDefaultKey, DefaultIndividualsOnlyDefault, ct),
             await store.GetPositiveIntAsync(FreeLimitIndividualKey, DefaultFreeLimitIndividual, ct),
             await store.GetPositiveIntAsync(FreeLimitMerchantKey, DefaultFreeLimitMerchant, ct),
-            await store.GetPositiveIntAsync(FreeDurationDaysKey, DefaultFreeDurationDays, ct));
+            await store.GetPositiveIntAsync(FreeDurationDaysKey, DefaultFreeDurationDays, ct),
+            await store.GetOptionalAsync(MinVersionIosKey, ct),
+            await store.GetOptionalAsync(MinVersionAndroidKey, ct),
+            await store.GetOptionalAsync(StoreUrlIosKey, ct),
+            await store.GetOptionalAsync(StoreUrlAndroidKey, ct));
+
+    /// <summary>Null when the setting is missing or empty.</summary>
+    private static async Task<string?> GetOptionalAsync(this IAppSettingsStore store, string key, CancellationToken ct)
+    {
+        var value = await store.GetStringAsync(key, string.Empty, ct);
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 }
 
 public sealed record PublicConfigDto(
@@ -57,4 +73,8 @@ public sealed record PublicConfigDto(
     bool IndividualsOnlyDefault,
     int FreeLimitIndividual,
     int FreeLimitMerchant,
-    int FreeDurationDays);
+    int FreeDurationDays,
+    string? MinVersionIos = null,
+    string? MinVersionAndroid = null,
+    string? StoreUrlIos = null,
+    string? StoreUrlAndroid = null);
