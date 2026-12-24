@@ -2209,17 +2209,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FeatureFlagsDto"
+                "$ref": "#/components/schemas/UpdateFeatureFlagsBody"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/FeatureFlagsDto"
+                "$ref": "#/components/schemas/UpdateFeatureFlagsBody"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/FeatureFlagsDto"
+                "$ref": "#/components/schemas/UpdateFeatureFlagsBody"
               }
             }
           },
@@ -4366,6 +4366,36 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseOfListOfCategoryTreeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/config/public": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Flags and free-tier limits the clients read before sign-in.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfPublicConfigDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfPublicConfigDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfPublicConfigDto"
                 }
               }
             }
@@ -8901,6 +8931,31 @@
           }
         }
       },
+      "ApiResponseOfPublicConfigDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicConfigDto"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiResponseOfPublicListingDetailDto": {
         "required": [
           "data"
@@ -9826,7 +9881,12 @@
           "launchPromoPlanCode",
           "launchPromoEndsAt",
           "singleBoostPriceEgp",
-          "requireWhatsAppOtpOnFirstListing"
+          "requireWhatsAppOtpOnFirstListing",
+          "paidPlansEnabled",
+          "individualsOnlyDefault",
+          "freeLimitIndividual",
+          "freeLimitMerchant",
+          "freeDurationDays"
         ],
         "type": "object",
         "properties": {
@@ -9856,6 +9916,36 @@
           },
           "requireWhatsAppOtpOnFirstListing": {
             "type": "boolean"
+          },
+          "paidPlansEnabled": {
+            "type": "boolean"
+          },
+          "individualsOnlyDefault": {
+            "type": "boolean"
+          },
+          "freeLimitIndividual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeLimitMerchant": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeDurationDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -11258,6 +11348,48 @@
           }
         }
       },
+      "PublicConfigDto": {
+        "required": [
+          "paidPlansEnabled",
+          "individualsOnlyDefault",
+          "freeLimitIndividual",
+          "freeLimitMerchant",
+          "freeDurationDays"
+        ],
+        "type": "object",
+        "properties": {
+          "paidPlansEnabled": {
+            "type": "boolean"
+          },
+          "individualsOnlyDefault": {
+            "type": "boolean"
+          },
+          "freeLimitIndividual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeLimitMerchant": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeDurationDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PublicListingDetailDto": {
         "required": [
           "id",
@@ -12447,6 +12579,89 @@
           }
         }
       },
+      "UpdateFeatureFlagsBody": {
+        "required": [
+          "launchPromoEnabled",
+          "launchPromoPlanCode",
+          "launchPromoEndsAt",
+          "singleBoostPriceEgp",
+          "requireWhatsAppOtpOnFirstListing",
+          "paidPlansEnabled",
+          "individualsOnlyDefault",
+          "freeLimitIndividual",
+          "freeLimitMerchant",
+          "freeDurationDays"
+        ],
+        "type": "object",
+        "properties": {
+          "launchPromoEnabled": {
+            "type": "boolean"
+          },
+          "launchPromoPlanCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "launchPromoEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "singleBoostPriceEgp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requireWhatsAppOtpOnFirstListing": {
+            "type": "boolean"
+          },
+          "paidPlansEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "individualsOnlyDefault": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "freeLimitIndividual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeLimitMerchant": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeDurationDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UpdateListingBody": {
         "required": [
           "categoryId",
@@ -12766,6 +12981,9 @@
     },
     {
       "name": "Categories"
+    },
+    {
+      "name": "Config"
     },
     {
       "name": "Devices"

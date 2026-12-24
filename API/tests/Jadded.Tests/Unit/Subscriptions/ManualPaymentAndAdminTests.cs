@@ -18,7 +18,7 @@ public sealed class ManualPaymentAndAdminTests
     private static async Task<string> UploadAsync(FakeFileStorage storage, Guid userId)
     {
         using var stream = new MemoryStream(Jpeg);
-        var response = await new UploadPaymentProofScreenshotHandler(storage, new DiscoveryTestUser(userId))
+        var response = await new UploadPaymentProofScreenshotHandler(storage, new DiscoveryTestUser(userId), SubscriptionTestKit.PaidSettings())
             .Handle(new UploadPaymentProofScreenshotRequest(stream, Jpeg.Length), CancellationToken.None);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return response.Data!.StorageKey;
@@ -38,6 +38,7 @@ public sealed class ManualPaymentAndAdminTests
                 new DiscoveryTestUser(userId),
                 SubscriptionTestKit.PaymentOptions(settings ?? SubscriptionTestKit.ManualSettings()),
                 storage,
+                SubscriptionTestKit.PaidSettings(),
                 world.Clock)
             .Handle(new SubmitManualPaymentProofRequest(planCode, method, reference, key), CancellationToken.None);
 
@@ -46,7 +47,7 @@ public sealed class ManualPaymentAndAdminTests
     {
         var storage = new FakeFileStorage { PublicBaseUrl = "https://cdn.jadded.test" };
         var userId = Guid.NewGuid();
-        var handler = new UploadPaymentProofScreenshotHandler(storage, new DiscoveryTestUser(userId));
+        var handler = new UploadPaymentProofScreenshotHandler(storage, new DiscoveryTestUser(userId), SubscriptionTestKit.PaidSettings());
 
         using var image = new MemoryStream(Jpeg);
         var ok = await handler.Handle(new UploadPaymentProofScreenshotRequest(image, Jpeg.Length), CancellationToken.None);
@@ -348,7 +349,7 @@ public sealed class ManualPaymentAndAdminTests
 
         // Inactive plans disappear from the public list but stay in the Admin one.
         await handler.Handle(Request(fullMove.Id, active: false), CancellationToken.None);
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
         var publicPlans = await new ListSubscriptionPlansHandler(db, SubscriptionTestKit.Resolver(db, settings, world.Clock), settings, world.Clock)
             .Handle(new ListSubscriptionPlansRequest(), CancellationToken.None);
         Assert.DoesNotContain(publicPlans.Data!.Plans, p => p.Code == SubscriptionPlanCodes.FullMove);
@@ -363,7 +364,7 @@ public sealed class ManualPaymentAndAdminTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
         var handler = new UpdateFeatureFlagsHandler(db, settings, new DiscoveryTestUser(AdminId), world.Clock);
         var endsAt = world.Now.AddDays(10);
 
@@ -375,7 +376,7 @@ public sealed class ManualPaymentAndAdminTests
         var saved = await handler.Handle(new UpdateFeatureFlagsRequest(true, "Home_Refresh", endsAt, 25m, true), CancellationToken.None);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         var read = await new GetFeatureFlagsHandler(settings).Handle(new GetFeatureFlagsRequest(), CancellationToken.None);
-        Assert.Equal(new FeatureFlagsDto(true, SubscriptionPlanCodes.HomeRefresh, endsAt, 25m, true), read.Data);
+        Assert.Equal(new FeatureFlagsDto(true, SubscriptionPlanCodes.HomeRefresh, endsAt, 25m, true, true, false, 1, 1, 30), read.Data);
         Assert.Equal("FEATURE_FLAGS_UPDATED", (await db.AuditLogs.SingleAsync()).Action);
 
         // The public price list and the resolver both see it straight away.

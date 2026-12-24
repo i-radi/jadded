@@ -21,7 +21,7 @@ public sealed class ListingDetailAndContactTests
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
     private static Task<Response<PublicListingDetailDto>> DetailAsync(DiscoveryWorld world, Guid listingId, ICurrentUser user) =>
-        new GetPublicListingHandler(world.Db, user, new EfPersistenceOperations(world.Db), world.Clock)
+        new GetPublicListingHandler(world.Db, user, new EfPersistenceOperations(world.Db), Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), world.Clock)
             .Handle(new GetPublicListingRequest(listingId), CancellationToken.None);
 
     private static Task<Response<ListingContactDto>> RevealAsync(

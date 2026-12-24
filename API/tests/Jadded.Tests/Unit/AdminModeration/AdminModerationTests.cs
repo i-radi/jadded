@@ -29,7 +29,7 @@ public sealed class AdminModerationTests
         db.Listings.AddRange(newerPending, approved, olderPending);
         await db.SaveChangesAsync();
 
-        var handler = new ListModerationQueuePagedHandler(db, clock);
+        var handler = new ListModerationQueuePagedHandler(db, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), clock);
 
         // Default: PendingReview only, FIFO (CreatedAt ASC)
         var defaultRes = await handler.Handle(new ListModerationQueuePagedRequest(1, 20, null, null, null, null), CancellationToken.None);

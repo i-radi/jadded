@@ -35,14 +35,18 @@ public static class AppSettingValues
     public static async Task<bool> GetBoolAsync(this IAppSettingsStore store, string key, bool fallback, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(store);
-        return Unwrap(await store.GetRawAsync(key, ct)) switch
+        return ParseBool(await store.GetRawAsync(key, ct), fallback);
+    }
+
+    /// <summary>Reads a boolean from a raw <c>app_settings.value_json</c>.</summary>
+    public static bool ParseBool(string? raw, bool fallback) =>
+        Unwrap(raw) switch
         {
             { ValueKind: JsonValueKind.True } => true,
             { ValueKind: JsonValueKind.False } => false,
             { ValueKind: JsonValueKind.String } s when bool.TryParse(s.GetString(), out var parsed) => parsed,
             _ => fallback,
         };
-    }
 
     public static async Task<string> GetStringAsync(this IAppSettingsStore store, string key, string fallback, CancellationToken ct)
     {

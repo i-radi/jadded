@@ -23,11 +23,17 @@ public sealed class BoostListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IEffectivePlanResolver effectivePlans,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<BoostListingRequest, Response<BoostListingResponse>>
 {
     public async Task<Response<BoostListingResponse>> Handle(BoostListingRequest request, CancellationToken cancellationToken)
     {
+        if (await PaidPlansGuard.RequireEnabledAsync<BoostListingResponse>(this, settings, cancellationToken) is { } disabled)
+        {
+            return disabled;
+        }
+
         var listing = await db.Listings.FirstOrDefaultAsync(l => l.Id == request.ListingId, cancellationToken);
         if (listing is null)
         {

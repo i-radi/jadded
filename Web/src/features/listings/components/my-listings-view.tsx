@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import {
   useBoostListing,
@@ -131,6 +132,7 @@ function getConditionLabelKey(
 
 export function MyListingsView() {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const [statusFilter, setStatusFilter] = useState<ListingStatus | "ALL">(
     "ALL"
   );
@@ -249,13 +251,20 @@ export function MyListingsView() {
             </span>
             {quotaFull ? (
               <span className="flex flex-wrap items-center gap-2 font-medium">
-                {t("listings.quotaReached")}
-                <Link
-                  href="/pricing"
-                  className={buttonVariants({ size: "sm", variant: "outline" })}
-                >
-                  {t("listings.boostUpgradeCta")}
-                </Link>
+                {quota.maxActiveListings === null
+                  ? t("listings.quotaReached")
+                  : t("listings.quotaReachedLimit").replace(
+                      "{max}",
+                      String(quota.maxActiveListings)
+                    )}
+                {paidPlansEnabled ? (
+                  <Link
+                    href="/pricing"
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
+                  >
+                    {t("listings.boostUpgradeCta")}
+                  </Link>
+                ) : null}
               </span>
             ) : null}
           </AlertDescription>
@@ -331,8 +340,13 @@ export function MyListingsView() {
               const canResubmit = item.status === "NeedsRevision";
               const canMarkSold = item.status === "Approved";
               const canDelete = item.status !== "SuspendedByReports";
-              const featuredUntil = resolveFeaturedUntil(item, sessionBoosts);
-              const canBoost = item.status === "Approved" && !featuredUntil;
+              const featuredUntil = paidPlansEnabled
+                ? resolveFeaturedUntil(item, sessionBoosts)
+                : null;
+              const canBoost =
+                paidPlansEnabled &&
+                item.status === "Approved" &&
+                !featuredUntil;
 
               return (
                 <Card
@@ -523,7 +537,7 @@ export function MyListingsView() {
         </>
       )}
 
-      {confirmAction ? (
+      {confirmAction && (paidPlansEnabled || confirmAction.type !== "boost") ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
           role="dialog"

@@ -113,7 +113,7 @@ public sealed partial class CreateListingHandler(
         if (quota.IsReached(activeCount))
         {
             return Forbidden<ListingDetailDto>(
-                $"Active listing quota reached ({quota.MaxActiveListings}).",
+                $"You have reached the limit of {quota.MaxActiveListings} active listings.",
                 ApiErrorCodes.ListingQuotaExceeded);
         }
 
@@ -233,7 +233,8 @@ public sealed partial class CreateListingHandler(
             deps.Category,
             deps.Governorate,
             deps.District,
-            photoDtos));
+            photoDtos,
+            isFeatured: false));
     }
 
     [LoggerMessage(

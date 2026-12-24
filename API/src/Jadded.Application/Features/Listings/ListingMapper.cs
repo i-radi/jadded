@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Geo;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
@@ -61,6 +62,8 @@ internal static class ListingMapper
                 p.SizeBytes))
             .ToListAsync(ct);
 
+        var isFeatured = listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, ct);
+
         return new ListingDetailDto(
             listing.Id,
             listing.SellerId,
@@ -85,7 +88,7 @@ internal static class ListingMapper
             listing.Condition,
             listing.DefectDescription,
             listing.HasDelivery,
-            listing.IsFeatured,
+            isFeatured,
             listing.AttributesJson,
             listing.Status,
             listing.ModerationNote,
@@ -102,7 +105,8 @@ internal static class ListingMapper
         Category category,
         Governorate governorate,
         District district,
-        List<ListingPhotoDto> photos) =>
+        List<ListingPhotoDto> photos,
+        bool isFeatured) =>
         new(
             listing.Id,
             seller.Id,
@@ -127,7 +131,7 @@ internal static class ListingMapper
             listing.Condition,
             listing.DefectDescription,
             listing.HasDelivery,
-            listing.IsFeatured,
+            isFeatured,
             listing.AttributesJson,
             listing.Status,
             listing.ModerationNote,

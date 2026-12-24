@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SubscriptionCallbackView } from "@/features/subscriptions";
 import { getSessionUser } from "@/lib/auth/session";
+import { getServerPublicConfig } from "@/lib/config/public-config-server";
 
 export const metadata: Metadata = {
   title: "Payment Status",
@@ -17,6 +18,10 @@ async function CallbackContent({
 }: {
   searchParams: Promise<{ subscriptionId?: string | string[] }>;
 }) {
+  if (!(await getServerPublicConfig()).paidPlansEnabled) {
+    redirect("/");
+  }
+
   const { subscriptionId } = await searchParams;
   const rawId = Array.isArray(subscriptionId)
     ? subscriptionId[0]

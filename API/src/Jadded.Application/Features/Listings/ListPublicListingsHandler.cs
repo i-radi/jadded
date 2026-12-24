@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Listings;
@@ -28,6 +29,7 @@ public sealed record ListPublicListingsRequest(
 public sealed class ListPublicListingsHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ListPublicListingsRequest, Response<PagedResult<PublicListingSummaryDto>>>
 {
@@ -95,7 +97,7 @@ public sealed class ListPublicListingsHandler(
 
         FeedOrigin? origin = originDistrict is null
             ? null
-            : new FeedOrigin((double)originDistrict.Latitude, (double)originDistrict.Longitude);
+            : new FeedOrigin((double)originDistrict.Latitude, (double)originDistrict.Longitude, originDistrict.Id);
 
         IReadOnlyCollection<Guid>? districtIds = null;
         if (originDistrict is not null && origin is not null && request.RadiusKm is { } radiusKm)
@@ -123,13 +125,21 @@ public sealed class ListPublicListingsHandler(
             return Success(Empty(request));
         }
 
-        var boostWeight = await PublicListingQueries.GetBoostWeightAsync(db, cancellationToken);
-        var pageIds = await PublicListingQueries.RankedIds(db, listings, now, boostWeight, origin)
+        var paidPlansEnabled = await settings.IsPaidPlansEnabledAsync(cancellationToken);
+        var ranked = paidPlansEnabled
+            ? PublicListingQueries.RankedIds(
+                db,
+                listings,
+                now,
+                await PublicListingQueries.GetBoostWeightAsync(db, cancellationToken),
+                origin)
+            : PublicListingQueries.FreeLaunchRankedIds(db, listings, origin);
+        var pageIds = await ranked
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .ToListAsync(cancellationToken);
 
-        var items = await PublicListingQueries.LoadSummariesAsync(db, pageIds, currentUser.Id, now, origin, cancellationToken);
+        var items = await PublicListingQueries.LoadSummariesAsync(db, pageIds, currentUser.Id, now, origin, paidPlansEnabled, cancellationToken);
 
         return Success(new PagedResult<PublicListingSummaryDto>(items, request.Page, request.PageSize, totalCount));
     }

@@ -27,4 +27,22 @@ public sealed record FeatureFlagsDto(
     string? LaunchPromoPlanCode,
     DateTime? LaunchPromoEndsAt,
     decimal SingleBoostPriceEgp,
-    bool RequireWhatsAppOtpOnFirstListing);
+    bool RequireWhatsAppOtpOnFirstListing,
+    bool PaidPlansEnabled,
+    bool IndividualsOnlyDefault,
+    int FreeLimitIndividual,
+    int FreeLimitMerchant,
+    int FreeDurationDays);
+
+/// <summary>PUT body. The launch-mode fields are optional: an omitted one keeps its current value.</summary>
+public sealed record UpdateFeatureFlagsBody(
+    bool LaunchPromoEnabled,
+    string? LaunchPromoPlanCode,
+    DateTime? LaunchPromoEndsAt,
+    decimal SingleBoostPriceEgp,
+    bool RequireWhatsAppOtpOnFirstListing,
+    bool? PaidPlansEnabled,
+    bool? IndividualsOnlyDefault,
+    int? FreeLimitIndividual,
+    int? FreeLimitMerchant,
+    int? FreeDurationDays);

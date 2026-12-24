@@ -308,7 +308,15 @@ export function ListingForm({
       if (!mapped) {
         form.setError("root", {
           type: "server",
-          message: getUserFriendlyErrorMessage(error, lang),
+          message:
+            isAppError(error) &&
+            error.apiCode === "LISTING_QUOTA_EXCEEDED" &&
+            typeof quota?.maxActiveListings === "number"
+              ? t("listings.quotaReachedLimit").replace(
+                  "{max}",
+                  String(quota.maxActiveListings)
+                )
+              : getUserFriendlyErrorMessage(error, lang),
         });
       }
     }
@@ -349,7 +357,14 @@ export function ListingForm({
                 )}
             </span>
             {isQuotaExhausted ? (
-              <span className="font-medium">{t("listings.quotaReached")}</span>
+              <span className="font-medium">
+                {quota.maxActiveListings === null
+                  ? t("listings.quotaReached")
+                  : t("listings.quotaReachedLimit").replace(
+                      "{max}",
+                      String(quota.maxActiveListings)
+                    )}
+              </span>
             ) : null}
           </AlertDescription>
         </Alert>

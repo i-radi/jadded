@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
 
@@ -18,6 +19,7 @@ public sealed class GetPublicListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IPersistenceOperations persistence,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<GetPublicListingRequest, Response<PublicListingDetailDto>>
 {
@@ -76,7 +78,10 @@ public sealed class GetPublicListingHandler(
             listing.Condition,
             listing.DefectDescription,
             listing.HasDelivery,
-            listing.IsFeatured && listing.FeaturedUntil is { } featuredUntil && featuredUntil > now,
+            listing.IsFeatured
+                && listing.FeaturedUntil is { } featuredUntil
+                && featuredUntil > now
+                && await settings.IsPaidPlansEnabledAsync(cancellationToken),
             listing.AttributesJson,
             listing.CategoryId,
             category?.NameAr ?? string.Empty,

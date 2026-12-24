@@ -5,16 +5,19 @@ import { PushNotificationRouter } from '@/components/push/PushNotificationRouter
 import { AppErrorBoundary } from '@/components/ui/Primitives'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { I18nProvider } from '@/contexts/I18nContext'
+import { PublicConfigProvider } from '@/contexts/PublicConfigContext'
 
 export default function RootLayout() {
   return (
     <AppErrorBoundary>
       <SafeAreaProvider>
         <I18nProvider>
-          <AuthProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-            <PushNotificationRouter />
-          </AuthProvider>
+          <PublicConfigProvider>
+            <AuthProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+              <PushNotificationRouter />
+            </AuthProvider>
+          </PublicConfigProvider>
         </I18nProvider>
       </SafeAreaProvider>
     </AppErrorBoundary>

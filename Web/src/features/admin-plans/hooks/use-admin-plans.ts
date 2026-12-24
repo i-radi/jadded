@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useI18n } from "@/hooks/use-i18n";
+import { publicConfigQueryKey } from "@/lib/config/public-config";
 import { adminPlansApi } from "@/features/admin-plans/api/admin-plans-api";
 import { adminPlansKeys } from "@/features/admin-plans/api/query-keys";
 import type {
@@ -53,6 +54,7 @@ export function useUpdateFeatureFlags() {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (_data, body) => {
       queryClient.setQueryData(adminPlansKeys.flags(), body);
+      queryClient.invalidateQueries({ queryKey: publicConfigQueryKey });
       queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
       toast.success(t("toast.flagsSaved"));
     },

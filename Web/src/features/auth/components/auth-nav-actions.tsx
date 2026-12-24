@@ -15,11 +15,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 
 export function AuthNavActions() {
   const { data: user, isLoading } = useCurrentUser();
   const logoutMutation = useLogout();
   const { t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
 
   if (isLoading) {
     return (
@@ -56,14 +58,16 @@ export function AuthNavActions() {
           <Heart className="size-4" />
           <span className="hidden md:inline">{t("nav.favorites")}</span>
         </Link>
-        <Link
-          href="/subscription"
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
-          aria-label={t("nav.mySubscription")}
-        >
-          <Crown className="size-4" />
-          <span className="hidden xl:inline">{t("nav.mySubscription")}</span>
-        </Link>
+        {paidPlansEnabled ? (
+          <Link
+            href="/subscription"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+            aria-label={t("nav.mySubscription")}
+          >
+            <Crown className="size-4" />
+            <span className="hidden xl:inline">{t("nav.mySubscription")}</span>
+          </Link>
+        ) : null}
         {isAdmin ? (
           <Link
             href="/admin"

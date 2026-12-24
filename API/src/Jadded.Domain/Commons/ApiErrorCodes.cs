@@ -96,6 +96,7 @@ public static class ApiErrorCodes
     public const string PhoneAlreadyVerified = "PHONE_ALREADY_VERIFIED";
     public const string WhatsappOtpUnavailable = "WHATSAPP_OTP_UNAVAILABLE";
 
+    public const string PaidPlansDisabled = "PAID_PLANS_DISABLED";
     public const string PlanNotFound = "PLAN_NOT_FOUND";
     public const string PlanNotPurchasable = "PLAN_NOT_PURCHASABLE";
     public const string StarterPlanProtected = "STARTER_PLAN_PROTECTED";

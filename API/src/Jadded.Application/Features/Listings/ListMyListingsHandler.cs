@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 
 namespace Jadded.Application.Features.Listings;
 
@@ -25,6 +26,7 @@ public sealed class ListMyListingsRequestValidator : AbstractValidator<ListMyLis
 public sealed class ListMyListingsHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ListMyListingsRequest, Response<PagedResult<SellerListingSummaryDto>>>
 {
@@ -52,6 +54,8 @@ public sealed class ListMyListingsHandler(
 
         var totalCount = await query.CountAsync(cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        var paidPlansEnabled = await settings.IsPaidPlansEnabledAsync(cancellationToken);
 
         var items = await query
             .OrderByDescending(l => l.CreatedAt)
@@ -82,8 +86,8 @@ public sealed class ListMyListingsHandler(
                 l.ExpiresAt,
                 l.SoldAt,
                 l.CreatedAt,
-                l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now,
-                l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now ? l.FeaturedUntil : null))
+                paidPlansEnabled && l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now,
+                paidPlansEnabled && l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now ? l.FeaturedUntil : null))
             .ToListAsync(cancellationToken);
 
         return Success(new PagedResult<SellerListingSummaryDto>(items, request.Page, request.PageSize, totalCount));

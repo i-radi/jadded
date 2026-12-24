@@ -35,6 +35,7 @@ import { Badge, Card } from '@/components/ui/Primitives'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { isAuthRequiredError, useLoginRedirect } from '@/hooks/useLoginRedirect'
 import { ApiRequestError } from '@/lib/api/http'
@@ -62,6 +63,7 @@ const GALLERY_VIEWABILITY = { itemVisiblePercentThreshold: 60 }
 export default function ListingDetailScreen() {
   const router = useRouter()
   const { t, lang, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
   const { session, loading: authLoading } = useAuth()
   const { width } = useWindowDimensions()
   const goToLogin = useLoginRedirect()
@@ -321,7 +323,7 @@ export default function ListingDetailScreen() {
               </Text>
             </View>
           ) : null}
-          {detail.isFeatured ? (
+          {paidPlansEnabled && detail.isFeatured ? (
             <View style={s.featured}>
               <Star size={12} color="#92400E" weight="fill" />
               <Text style={s.featuredTxt}>{t('discovery.featured')}</Text>

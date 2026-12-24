@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImageOff, MapPin, Navigation, Sparkles, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import {
@@ -25,6 +26,7 @@ export function PublicListingCard({
   isAuthenticated,
 }: PublicListingCardProps) {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const sellerBadge = getSellerBadge(
     listing.sellerAccountType,
     listing.sellerIsVerifiedMerchant
@@ -57,7 +59,7 @@ export function PublicListingCard({
             </div>
           )}
 
-          {listing.isFeatured ? (
+          {paidPlansEnabled && listing.isFeatured ? (
             <Badge
               variant="warning"
               className="absolute start-2 top-2 gap-1 bg-warning text-warning-foreground shadow-xs dark:text-warning-foreground"

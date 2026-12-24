@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { usePagedList } from '@/hooks/usePagedList'
 import { subscribeFavoriteChanged } from '@/lib/favorites-events'
@@ -36,6 +37,7 @@ import {
   type CategoryTreeItem,
   type PublicListingSummary,
 } from '@/lib/services/listings.service'
+import { loadIndividualsOnlyChoice, saveIndividualsOnlyChoice } from '@/lib/storage/individuals-only'
 import { saveGeoLocation, type GeoRadiusPreset, type SavedGeoLocation } from '@/lib/storage/geo-location'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
@@ -55,7 +57,10 @@ export default function DiscoveryFeedScreen() {
   const [geo, setGeo] = useState<SavedGeoLocation | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [individualsOnly, setIndividualsOnly] = useState(false)
+  // `undefined` while reading storage, `null` when the user never chose.
+  const [individualsChoice, setIndividualsChoice] = useState<boolean | null | undefined>(undefined)
+  const { individualsOnlyDefault } = usePublicConfig()
+  const individualsOnly = individualsChoice ?? individualsOnlyDefault
   const [filters, setFilters] = useState<FeedFilters>(EMPTY_FEED_FILTERS)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [categories, setCategories] = useState<CategoryTreeItem[]>([])
@@ -70,6 +75,22 @@ export default function DiscoveryFeedScreen() {
     return () => {
       active = false
     }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    void loadIndividualsOnlyChoice().then((stored) => {
+      // A tap made while storage was loading wins.
+      if (active) setIndividualsChoice((prev) => (prev === undefined ? stored : prev))
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const chooseIndividualsOnly = useCallback((value: boolean) => {
+    setIndividualsChoice(value)
+    void saveIndividualsOnlyChoice(value)
   }, [])
 
   useEffect(() => {
@@ -119,7 +140,7 @@ export default function DiscoveryFeedScreen() {
       fetchPage,
       keyOf: keyOfListing,
       pageSize: PAGE_SIZE,
-      enabled: geo !== null && !authLoading,
+      enabled: geo !== null && !authLoading && individualsChoice !== undefined,
     })
 
   useEffect(
@@ -164,7 +185,7 @@ export default function DiscoveryFeedScreen() {
 
   const clearAll = () => {
     setFilters(EMPTY_FEED_FILTERS)
-    setIndividualsOnly(false)
+    if (individualsOnly) chooseIndividualsOnly(false)
     setSearchInput('')
     setSearch('')
     if (geo && geo.radiusKm !== null) {
@@ -235,7 +256,7 @@ export default function DiscoveryFeedScreen() {
 
       <TouchableOpacity
         style={[s.individualsPill, individualsOnly && s.individualsPillOn]}
-        onPress={() => setIndividualsOnly((v) => !v)}
+        onPress={() => chooseIndividualsOnly(!individualsOnly)}
         activeOpacity={0.85}
         accessibilityRole="switch"
         accessibilityState={{ checked: individualsOnly }}
@@ -246,7 +267,7 @@ export default function DiscoveryFeedScreen() {
         </Text>
         <Switch
           value={individualsOnly}
-          onValueChange={setIndividualsOnly}
+          onValueChange={chooseIndividualsOnly}
           trackColor={{ false: colors.border, true: colors.primary }}
           thumbColor={colors.surface}
         />

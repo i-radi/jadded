@@ -1,0 +1,14 @@
+import { callApi } from '@/lib/api/http'
+
+/** `GET /api/config/public` (anonymous). Fetched at runtime so flags change without a new build. */
+export interface PublicConfig {
+  paidPlansEnabled: boolean
+  individualsOnlyDefault: boolean
+  freeLimitIndividual: number
+  freeLimitMerchant: number
+  freeDurationDays: number
+}
+
+export async function getPublicConfig(): Promise<PublicConfig> {
+  return callApi<PublicConfig>('/api/config/public', { method: 'GET', auth: false, timeoutMs: 10_000 })
+}

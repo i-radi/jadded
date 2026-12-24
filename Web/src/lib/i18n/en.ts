@@ -863,6 +863,16 @@ export const en = {
   "adminPlans.requireOtp": "Require WhatsApp verification before the first listing",
   "adminPlans.requireOtpHint": "When enabled, sellers must verify their phone on WhatsApp before publishing.",
   "adminPlans.flagsLoadError": "Could not load settings.",
+  "err.paidPlansDisabled": "Paid plans are not available right now.",
+  "listings.quotaReachedLimit": "You have reached your limit of {max} active listings. Mark an existing listing as Sold or remove one to post a new item.",
+  "adminPlans.freeModeTitle": "Free launch mode",
+  "adminPlans.paidPlansEnabled": "Paid plans enabled",
+  "adminPlans.paidPlansEnabledHint": "When off, pricing, subscriptions and boosts are hidden and the free limits below apply.",
+  "adminPlans.individualsOnlyDefault": "Start new visitors with \"Individuals only\" turned on",
+  "adminPlans.freeLimitIndividual": "Free active listings (individuals)",
+  "adminPlans.freeLimitMerchant": "Free active listings (merchants)",
+  "adminPlans.freeDurationDays": "Free listing duration (days)",
+  "val.wholeNumberRange": "Enter a whole number within the allowed range.",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

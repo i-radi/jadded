@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 
 export function SiteFooter() {
   const { t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
 
   const footerItems = [
     { label: t("footer.home"), href: "/" },
-    { label: t("nav.pricing"), href: "/pricing" },
+    ...(paidPlansEnabled
+      ? [{ label: t("nav.pricing"), href: "/pricing" }]
+      : []),
     { label: t("footer.safety"), href: "/safety" },
     { label: t("footer.terms"), href: "/terms" },
     { label: t("footer.privacy"), href: "/privacy" },
     { label: t("footer.deleteAccount"), href: "/delete-account" },
-  ] as const;
+  ];
 
   return (
     <footer className="border-t border-border bg-muted/30 py-6">

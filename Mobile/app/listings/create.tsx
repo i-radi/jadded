@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
 import { Badge, Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { getActiveGeo, type GovernorateCatalogDto } from '@/lib/services/geo.service'
@@ -42,6 +43,7 @@ export default function CreateListingScreen() {
   const { id: editingIdParam } = useLocalSearchParams<{ id?: string }>()
   const editingId = typeof editingIdParam === 'string' && editingIdParam.trim() ? editingIdParam.trim() : null
   const { t, lang, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey())
 
@@ -168,6 +170,14 @@ export default function CreateListingScreen() {
       ? t('listings.create.defectTooShort')
       : null
 
+  /** While plans are off the message names the limit; the API message is the fallback. */
+  const quotaErrorText = (fallback?: string): string => {
+    if (paidPlansEnabled) return t('listings.create.errQuotaExceeded')
+    const max = quota?.maxActiveListings
+    if (max) return t('listings.create.errQuotaLimit', { max })
+    return fallback || t('listings.create.errQuotaExceeded')
+  }
+
   const mapCreateError = (err: unknown): string | null => {
     if (err instanceof ApiRequestError) {
       switch (err.code) {
@@ -175,7 +185,7 @@ export default function CreateListingScreen() {
           router.replace('/(auth)/complete-profile')
           return null
         case 'LISTING_QUOTA_EXCEEDED':
-          return t('listings.create.errQuotaExceeded')
+          return quotaErrorText(err.message)
         case 'CATEGORY_PRICE_BELOW_MINIMUM':
           return t('listings.create.errPriceBelowMin')
         case 'DEFECT_DESCRIPTION_REQUIRED':
@@ -204,7 +214,7 @@ export default function CreateListingScreen() {
 
   const handleSubmit = async (andResubmit = false) => {
     if (quotaExceeded) {
-      setErrorMsg(t('listings.create.errQuotaExceeded'))
+      setErrorMsg(quotaErrorText())
       return
     }
     if (photos.length < 3) {

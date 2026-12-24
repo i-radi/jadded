@@ -6,6 +6,7 @@ import { AuthGuard } from '@/components/AuthGuard'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import {
   deleteListing,
@@ -56,6 +57,7 @@ function statusTone(status: ListingStatus): 'neutral' | 'success' | 'danger' | '
 export default function MyListingsScreen() {
   const router = useRouter()
   const { t, lang, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
   const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
 
   const [subscription, setSubscription] = useState<MySubscription | null>(null)
@@ -74,7 +76,7 @@ export default function MyListingsScreen() {
       const [q, sub, page] = await Promise.all([
         getSellerQuota().catch(() => null),
         // Boost balance and which listings are already featured; optional for this screen.
-        getMySubscription().catch(() => null),
+        paidPlansEnabled ? getMySubscription().catch(() => null) : Promise.resolve(null),
         listMyListings({
           page: 1,
           pageSize: 50,
@@ -89,7 +91,7 @@ export default function MyListingsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, t])
+  }, [statusFilter, t, paidPlansEnabled])
 
   useEffect(() => {
     void loadData()
@@ -102,7 +104,12 @@ export default function MyListingsScreen() {
       await resubmitListing(id)
       await loadData()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      const limit = quota?.maxActiveListings
+      if (!paidPlansEnabled && limit && errorCodeOf(err) === 'LISTING_QUOTA_EXCEEDED') {
+        setErrorMsg(t('listings.create.errQuotaLimit', { max: limit }))
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      }
     } finally {
       setBusyId(null)
     }
@@ -218,9 +225,11 @@ export default function MyListingsScreen() {
                       max: quota.maxActiveListings,
                     })}
               </Text>
-              <TouchableOpacity onPress={() => router.push('/subscription' as Href)} testID="mine-subscription-link">
-                <Text style={[s.quotaLink, rtlText(isRTL)]}>{t('subscription.title')}</Text>
-              </TouchableOpacity>
+              {paidPlansEnabled ? (
+                <TouchableOpacity onPress={() => router.push('/subscription' as Href)} testID="mine-subscription-link">
+                  <Text style={[s.quotaLink, rtlText(isRTL)]}>{t('subscription.title')}</Text>
+                </TouchableOpacity>
+              ) : null}
             </Card>
           </View>
         ) : null}
@@ -269,8 +278,10 @@ export default function MyListingsScreen() {
             const canResubmit = item.status === 'NeedsRevision'
             const canMarkSold = item.status === 'Approved'
             const canDelete = item.status !== 'SuspendedByReports'
-            const featured = subscription?.listings.find((l) => l.id === item.id && l.isFeatured) ?? null
-            const canBoost = item.status === 'Approved' && !featured
+            const featured = paidPlansEnabled
+              ? (subscription?.listings.find((l) => l.id === item.id && l.isFeatured) ?? null)
+              : null
+            const canBoost = paidPlansEnabled && item.status === 'Approved' && !featured
 
             return (
               <Card style={s.itemCard}>

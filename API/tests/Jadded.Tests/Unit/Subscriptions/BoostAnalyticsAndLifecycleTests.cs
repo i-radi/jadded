@@ -16,7 +16,7 @@ namespace Jadded.Tests.Unit.Subscriptions;
 public sealed class BoostAnalyticsAndLifecycleTests
 {
     private static Task<Response<BoostListingResponse>> BoostAsync(DiscoveryWorld world, Guid userId, Guid listingId, FakeAppSettingsStore? settings = null) =>
-        new BoostListingHandler(world.Db, new DiscoveryTestUser(userId), SubscriptionTestKit.Resolver(world.Db, settings, world.Clock), world.Clock)
+        new BoostListingHandler(world.Db, new DiscoveryTestUser(userId), SubscriptionTestKit.Resolver(world.Db, settings, world.Clock), settings ?? SubscriptionTestKit.PaidSettings(), world.Clock)
             .Handle(new BoostListingRequest(listingId), CancellationToken.None);
 
     private static Task<Response<MySubscriptionResponse>> MineAsync(DiscoveryWorld world, Guid userId, FakeAppSettingsStore? settings = null) =>
@@ -61,7 +61,7 @@ public sealed class BoostAnalyticsAndLifecycleTests
 
         // GET /api/listings/mine carries the running boost so clients can hide the Boost button.
         async Task<SellerListingSummaryDto> MineRowAsync(Guid listingId) =>
-            (await new ListMyListingsHandler(db, new DiscoveryTestUser(world.Merchant.Id), world.Clock)
+            (await new ListMyListingsHandler(db, new DiscoveryTestUser(world.Merchant.Id), SubscriptionTestKit.PaidSettings(), world.Clock)
                 .Handle(new ListMyListingsRequest(1, 20), CancellationToken.None)).Data!.Items.Single(i => i.Id == listingId);
 
         Assert.Equal((true, world.Now.AddDays(7)), ((await MineRowAsync(first.Id)).IsFeatured, (await MineRowAsync(first.Id)).FeaturedUntil));
@@ -119,7 +119,7 @@ public sealed class BoostAnalyticsAndLifecycleTests
         // Free seller, a plan with 0 boosts, and a Launch Promo (which grants limits but no boosts).
         await ExpectAsync(HttpStatusCode.Forbidden, ApiErrorCodes.BoostNotAvailable, BoostAsync(world, world.Individual.Id, freeSellers.Id));
         await ExpectAsync(HttpStatusCode.Forbidden, ApiErrorCodes.BoostNotAvailable, BoostAsync(world, world.ProSeller.Id, proSellers.Id));
-        var promo = new FakeAppSettingsStore()
+        var promo = SubscriptionTestKit.PaidSettings()
             .With(SubscriptionSettingKeys.LaunchPromoEnabled, true)
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.FullMove);
         await ExpectAsync(HttpStatusCode.Forbidden, ApiErrorCodes.BoostNotAvailable, BoostAsync(world, world.Individual.Id, freeSellers.Id, promo));
@@ -171,7 +171,7 @@ public sealed class BoostAnalyticsAndLifecycleTests
         Assert.All(free.Listings, l => Assert.Equal((0, 0, 0), (l.ViewCount, l.PhoneClickCount, l.WhatsAppClickCount)));
 
         // Launch Promo: paid-plan analytics without a subscription; unlimited plans report null slots.
-        var promo = new FakeAppSettingsStore()
+        var promo = SubscriptionTestKit.PaidSettings()
             .With(SubscriptionSettingKeys.LaunchPromoEnabled, true)
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.HomeRefresh);
         var promoted = (await MineAsync(world, world.Individual.Id, promo)).Data!;
@@ -304,7 +304,7 @@ public sealed class BoostAnalyticsAndLifecycleTests
         Pending(world.ProSeller, "pro-newest", 1);
         await db.SaveChangesAsync();
 
-        var queue = await new ListModerationQueuePagedHandler(db, world.Clock)
+        var queue = await new ListModerationQueuePagedHandler(db, SubscriptionTestKit.PaidSettings(), world.Clock)
             .Handle(new ListModerationQueuePagedRequest(1, 20, null, null, null, null), CancellationToken.None);
 
         Assert.Equal(

@@ -59,6 +59,11 @@ describe("adminPlansApi", () => {
       launchPromoEndsAt: null,
       singleBoostPriceEgp: 50,
       requireWhatsAppOtpOnFirstListing: true,
+      paidPlansEnabled: false,
+      individualsOnlyDefault: false,
+      freeLimitIndividual: 5,
+      freeLimitMerchant: 3,
+      freeDurationDays: 30,
     };
     await adminPlansApi.updateFeatureFlags(flags);
     expect(putMock).toHaveBeenCalledWith("/admin/feature-flags", flags);

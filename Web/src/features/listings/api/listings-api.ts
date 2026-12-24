@@ -151,7 +151,7 @@ export const listingsApi = {
         activeListingsCount: 1,
         maxActiveListings: 5,
         remainingSlots: 4,
-        planCode: "FREE",
+        planCode: "free",
         listingDurationDays: 30,
       };
     }

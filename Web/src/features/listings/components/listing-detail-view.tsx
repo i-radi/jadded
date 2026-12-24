@@ -24,6 +24,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import { ListingContactCard } from "@/features/listings/components/listing-contact-card";
 import { ListingGallery } from "@/features/listings/components/listing-gallery";
@@ -99,6 +100,7 @@ export function ListingDetailView({
   isAuthenticated,
 }: ListingDetailViewProps) {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const [reportOpen, setReportOpen] = useState(false);
   const { data: listing, isPending, isError, error, refetch } = usePublicListing(
     listingId,
@@ -239,7 +241,7 @@ export function ListingDetailView({
         <div className="space-y-4 lg:col-span-2">
           <section className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              {listing.isFeatured ? (
+              {paidPlansEnabled && listing.isFeatured ? (
                 <Badge
                   variant="warning"
                   className="gap-1 bg-warning text-warning-foreground dark:text-warning-foreground"

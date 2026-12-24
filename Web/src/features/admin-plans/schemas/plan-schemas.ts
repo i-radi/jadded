@@ -109,6 +109,13 @@ export function toPlanPayload(values: PlanFormValues): UpdatePlanPayload {
 }
 
 export function createFeatureFlagsSchema(t: TranslateFn) {
+  const rangedInt = (max: number) =>
+    z
+      .number({ error: t("val.numberInvalid") })
+      .int(t("val.wholeNumberRange"))
+      .min(1, t("val.wholeNumberRange"))
+      .max(max, t("val.wholeNumberRange"));
+
   return z
     .object({
       launchPromoEnabled: z.boolean(),
@@ -119,6 +126,11 @@ export function createFeatureFlagsSchema(t: TranslateFn) {
         .number({ error: t("val.numberInvalid") })
         .min(0, t("val.numberMin")),
       requireWhatsAppOtpOnFirstListing: z.boolean(),
+      paidPlansEnabled: z.boolean(),
+      individualsOnlyDefault: z.boolean(),
+      freeLimitIndividual: rangedInt(100),
+      freeLimitMerchant: rangedInt(100),
+      freeDurationDays: rangedInt(365),
     })
     .superRefine((values, ctx) => {
       if (
@@ -158,6 +170,11 @@ export function toFeatureFlagsFormValues(
     launchPromoEndsAt: isoToLocalInput(flags.launchPromoEndsAt),
     singleBoostPriceEgp: flags.singleBoostPriceEgp,
     requireWhatsAppOtpOnFirstListing: flags.requireWhatsAppOtpOnFirstListing,
+    paidPlansEnabled: flags.paidPlansEnabled ?? false,
+    individualsOnlyDefault: flags.individualsOnlyDefault ?? false,
+    freeLimitIndividual: flags.freeLimitIndividual ?? 5,
+    freeLimitMerchant: flags.freeLimitMerchant ?? 3,
+    freeDurationDays: flags.freeDurationDays ?? 30,
   };
 }
 
@@ -170,5 +187,10 @@ export function toFeatureFlagsPayload(
     launchPromoEndsAt: localInputToIso(values.launchPromoEndsAt),
     singleBoostPriceEgp: values.singleBoostPriceEgp,
     requireWhatsAppOtpOnFirstListing: values.requireWhatsAppOtpOnFirstListing,
+    paidPlansEnabled: values.paidPlansEnabled,
+    individualsOnlyDefault: values.individualsOnlyDefault,
+    freeLimitIndividual: values.freeLimitIndividual,
+    freeLimitMerchant: values.freeLimitMerchant,
+    freeDurationDays: values.freeDurationDays,
   };
 }

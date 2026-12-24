@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.AdminModeration;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
@@ -54,7 +55,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
         var resolver = SubscriptionTestKit.Resolver(db, settings, world.Clock);
 
         var pro = await resolver.ResolveAsync(world.ProSeller.Id, CancellationToken.None);
@@ -79,7 +80,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore()
+        var settings = SubscriptionTestKit.PaidSettings()
             .With(SubscriptionSettingKeys.LaunchPromoEnabled, true)
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.HomeRefresh);
         var resolver = SubscriptionTestKit.Resolver(db, settings, world.Clock);
@@ -116,7 +117,8 @@ public sealed class EffectivePlanAndActivationTests
         db.SubscriptionPlans.Remove(world.StarterPlan);
         await db.SaveChangesAsync();
 
-        var settings = new FakeAppSettingsStore()
+        var settings = SubscriptionTestKit.PaidSettings()
+            .With(LaunchSettings.FreeDurationDaysKey, 14)
             .With(SubscriptionSettingKeys.DefaultMaxActiveListings, 3)
             .WithRaw(SubscriptionSettingKeys.DefaultListingDurationDays, "21");
         var plan = await SubscriptionTestKit.Resolver(db, settings, world.Clock).ResolveAsync(world.Individual.Id, CancellationToken.None);
@@ -132,7 +134,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
 
         var free = CreateListing(world, world.Individual.Id, settings);
         Assert.True((await free.Handle(ListingRequest(world, world.Individual.Id), CancellationToken.None)).Succeeded);

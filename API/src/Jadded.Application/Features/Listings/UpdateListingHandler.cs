@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
@@ -227,6 +228,7 @@ public sealed class UpdateListingHandler(
             deps.Category,
             deps.Governorate,
             deps.District,
-            newPhotoDtos));
+            newPhotoDtos,
+            listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, cancellationToken)));
     }
 }

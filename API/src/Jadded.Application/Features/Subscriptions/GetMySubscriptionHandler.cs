@@ -63,7 +63,7 @@ public sealed class GetMySubscriptionHandler(
         var listings = rows
             .Select(l =>
             {
-                var featured = l.IsFeatured && l.FeaturedUntil is { } until && until > now;
+                var featured = !plan.IsFreeLaunch && l.IsFeatured && l.FeaturedUntil is { } until && until > now;
                 return new SubscriptionListingStatsDto(
                     l.Id,
                     l.Title,

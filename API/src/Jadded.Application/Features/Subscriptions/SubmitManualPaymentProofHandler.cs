@@ -21,6 +21,7 @@ public sealed class SubmitManualPaymentProofHandler(
     ICurrentUser currentUser,
     PaymentOptionsReader paymentOptions,
     IFileStorage fileStorage,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<SubmitManualPaymentProofRequest, Response<ManualPaymentProofResponse>>
 {
@@ -30,6 +31,11 @@ public sealed class SubmitManualPaymentProofHandler(
         SubmitManualPaymentProofRequest request,
         CancellationToken cancellationToken)
     {
+        if (await PaidPlansGuard.RequireEnabledAsync<ManualPaymentProofResponse>(this, settings, cancellationToken) is { } disabled)
+        {
+            return disabled;
+        }
+
         var method = SubscriptionPaymentMethods.Manual.FirstOrDefault(
             m => string.Equals(m, request.Method?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (method is null)

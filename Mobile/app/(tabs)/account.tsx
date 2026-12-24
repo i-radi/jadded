@@ -9,6 +9,7 @@ import { Badge, Card } from '@/components/ui/Primitives'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import {
@@ -27,6 +28,7 @@ export default function AccountScreen() {
   const router = useRouter()
   const { session, loading, signOut, updateUser } = useAuth()
   const { t, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
 
   const [profile, setProfile] = useState<AuthUserProfile | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -148,11 +150,13 @@ export default function AccountScreen() {
               <Text style={[s.muted, rtlText(isRTL)]}>{t('account.signedOutDesc')}</Text>
               <Button label={t('auth.signIn')} onPress={() => router.push('/(auth)/login')} />
               <Button label={t('auth.register')} tone="plain" onPress={() => router.push('/(auth)/register')} />
-              <Button
-                label={t('pricing.title')}
-                tone="plain"
-                onPress={() => router.push('/subscription/pricing' as Href)}
-              />
+              {paidPlansEnabled ? (
+                <Button
+                  label={t('pricing.title')}
+                  tone="plain"
+                  onPress={() => router.push('/subscription/pricing' as Href)}
+                />
+              ) : null}
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
               </TouchableOpacity>
@@ -236,18 +240,22 @@ export default function AccountScreen() {
             <Card style={{ gap: spacing.sm }}>
               <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
               <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
-              <Button
-                label={t('subscription.title')}
-                tone="plain"
-                onPress={() => router.push('/subscription' as Href)}
-                testID="account-subscription-button"
-              />
-              <Button
-                label={t('pricing.title')}
-                tone="plain"
-                onPress={() => router.push('/subscription/pricing' as Href)}
-                testID="account-pricing-button"
-              />
+              {paidPlansEnabled ? (
+                <>
+                  <Button
+                    label={t('subscription.title')}
+                    tone="plain"
+                    onPress={() => router.push('/subscription' as Href)}
+                    testID="account-subscription-button"
+                  />
+                  <Button
+                    label={t('pricing.title')}
+                    tone="plain"
+                    onPress={() => router.push('/subscription/pricing' as Href)}
+                    testID="account-pricing-button"
+                  />
+                </>
+              ) : null}
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
               </TouchableOpacity>

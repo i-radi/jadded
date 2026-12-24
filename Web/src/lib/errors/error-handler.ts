@@ -26,6 +26,7 @@ const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_NOT_BOOSTABLE: "err.listingNotBoostable",
   LISTING_ALREADY_BOOSTED: "err.listingAlreadyBoosted",
   BOOST_NOT_AVAILABLE: "err.boostNotAvailable",
+  PAID_PLANS_DISABLED: "err.paidPlansDisabled",
 };
 
 function resolveLang(explicitLang?: WebLang): WebLang {
