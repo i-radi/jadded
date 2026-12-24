@@ -1,8 +1,8 @@
 # جَدِّد — قائمة فحص الطلوع للإنتاج (Production Go-Live Checklist)
 
-- **التاريخ:** 24 ديسمبر 2026
+- **التاريخ:** 25 ديسمبر 2026 — محدّثة بعد Sprint 8.
 - **لمن:** `@i-radi` — تمشي عليها بند بند قبل ما تعلن عن التطبيق.
-- **التفاصيل الكاملة لكل بند:** [التقرير الشامل للتكاملات](./integrations-master-report-ar.md) (رقم القسم مذكور جنب كل بند).
+- **التفاصيل الكاملة لكل بند:** [التقرير الشامل للتكاملات](./integrations-master-report-ar.md) (رقم القسم مذكور جنب كل بند)، و[تكاملات Sprint 8](./sprint-8-integrations.md).
 - **نشر الموبايل على المتاجر:** [دليل النشر على Google Play و Apple](./store-publishing-guide-ar.md).
 - **قاعدة:** ممنوع كتابة أي مفتاح أو كلمة سر حقيقية في هذا الملف أو في git.
 
@@ -15,7 +15,7 @@
 | 🔴 | مانع إطلاق — ما ينفعش تطلع من غيره |
 | 🟠 | لازم قبل الإعلانات المدفوعة أو قبل المتاجر |
 | 🟢 | مؤجل — بعد الإطلاق |
-| 🛠️ | محتاج كود من Sprint 8 أو 9 الأول |
+| 🛠️ | محتاج كود من Sprint 9 الأول |
 
 ---
 
@@ -43,12 +43,23 @@
 
 ## المرحلة (ب) — الأساس: السيرفر وقاعدة البيانات 🔴
 
+> ⚠️ **قبل ما تعمل Merge لـ Sprint 8 على `Production`:** خلّص البندين **1-ب** و**3-ب**. من غيرهم النشر هيفشل أو الـ API الجديد مش هيقوم.
+
 ### 1. قاعدة البيانات Neon *(التقرير: 4.1)*
 - ☐ أنشأت المشروع وقاعدة البيانات `jadded`.
 - ☐ نسخت رابط **Pooled** ورابط **Direct**.
 - ☐ أنشأت السرّين `DATABASE_URL` و`DIRECT_DATABASE_URL` في Secret Manager.
 - ☐ فعّلت النسخ الاحتياطي / الاستعادة لنقطة زمنية ودوّنت مدة الاحتفاظ.
 - **التأكد:** `https://<api-host>/health/ready` يرجع سليم، و`select count(*) from schema_migrations;` يعرض كل الترحيلات.
+
+### 1-ب. تجربة الترحيلات `0011`–`0020` على فرع Neon *(Sprint 8 — القسم 2)*
+> الترحيلات دي **ما اتطبقتش أبداً** على PostgreSQL حقيقي. و`0013` بيمسح جدولين تجريبيين (`products` و`items`).
+- ☐ أنشأت Branch في Neon من قاعدة الإنتاج (أو فاضي لو الإنتاج لسه ما اتعملش).
+- ☐ شغّلت الـ API محلياً على الفرع بعد ضبط `ConnectionStrings__Database` و`ConnectionStrings__DirectDatabase` على روابط الفرع (الاتنين، وإلا هيستخدم القاعدة المحلية).
+- ☐ اللوج عرض `Applied SQL migration` لكل ملف بالترتيب من غير خطأ.
+- ☐ شغّلته مرة تانية وما طبّقش حاجة جديدة.
+- ☐ اتأكدت إن الاستعادة لنقطة زمنية متاحة، ومسحت الفرع والمتغيرين بعد التجربة.
+- **التأكد:** `select name from schema_migrations order by name;` يعرض `0011` لحد `0020`.
 
 ### 2. مفتاح التوقيع ومفتاح التشفير *(4.2)*
 - ☐ ولّدت قيمتين عشوائيتين جديدتين (مش قيم التطوير).
@@ -66,9 +77,33 @@
 - ☐ حساب تشغيل Cloud Run له دور **Secret Manager Secret Accessor** على كل الأسرار.
 - **التأكد:** بعد Push على `Production` والموافقة، اللوج بيطبع `Deployed Backend API URL`. ⚠️ العلامة الخضراء لوحدها مش دليل — لو القيم ناقصة الـ workflow بينجح من غير ما ينشر.
 
+### 3-ب. أسرار Sprint 8 والوظائف المجدولة *(Sprint 8 — القسم 1)*
+- ☐ فعّلت الواجهتين `secretmanager.googleapis.com` و`cloudscheduler.googleapis.com`.
+- ☐ أنشأت السر `JOBS_TRIGGER_SECRET` (32 حرف على الأقل، من غير مسافات ولا فواصل ولا سطر جديد). من Git Bash أو Cloud Shell، **مش PowerShell**:
+
+```bash
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets create JOBS_TRIGGER_SECRET --data-file=- --project=<PROJECT_ID>
+```
+
+- ☐ حساب تشغيل Cloud Run له `roles/secretmanager.secretAccessor` على السر (وعلى `BOOTSTRAP_ADMIN_PASSWORD`).
+- ☐ حساب خدمة النشر له `roles/secretmanager.secretAccessor` على `JOBS_TRIGGER_SECRET`، و`roles/cloudscheduler.admin` على المشروع.
+- ☐ لو Cloud Scheduler مش متاح في منطقة Cloud Run، ضبطت متغير GitHub `GCP_SCHEDULER_REGION`.
+- **التأكد بعد أول نشر:** مفيش تحذير «Cloud Scheduler job not configured» في اللوج، و`gcloud scheduler jobs run jadded-api-scheduled-jobs --location=<REGION>` بينجح. ⚠️ لو الصلاحيات ناقصة النشر يطلع أخضر والجوب مش بيتعمل؛ اعمله يدوي:
+
+```bash
+gcloud scheduler jobs create http jadded-api-scheduled-jobs \
+  --project=<PROJECT_ID> --location=<REGION> \
+  --schedule='0 * * * *' --time-zone=Africa/Cairo \
+  --uri=https://<api-host>/api/internal/jobs/run --http-method=POST \
+  --attempt-deadline=300s \
+  --headers=X-Jobs-Secret=<VALUE_OF_JOBS_TRIGGER_SECRET>
+```
+
 ### 4. حساب الأدمن الأول *(4.4)*
-- ☐ أضفت `BOOTSTRAP_ADMIN_EMAIL`، `BOOTSTRAP_ADMIN_PASSWORD`، `BOOTSTRAP_ADMIN_FULLNAME` في GitHub Secrets.
-- ☐ كلمة السر طويلة وفريدة ومش مستخدمة في أي مكان تاني.
+- ☐ أضفت `BOOTSTRAP_ADMIN_EMAIL` و`BOOTSTRAP_ADMIN_FULLNAME` في GitHub (Variables أو Secrets).
+- ☐ أنشأت السر `BOOTSTRAP_ADMIN_PASSWORD` في **Secret Manager** (لازم طالما الإيميل مضبوط، وإلا النشر يفشل). كلمة السر طويلة وفريدة.
+- ☐ **مسحت** سر GitHub القديم `BOOTSTRAP_ADMIN_PASSWORD` (مبقاش مستخدم).
+- ☐ لو نشرت قبل كده وكلمة السر كانت متغير بيئة: غيّرتها من التطبيق ومسحت الـ Revisions القديمة.
 - **التأكد:** دخلت من `/login` وفتحت `/admin`.
 
 ### 5. تخزين الصور R2 *(4.5)*
@@ -87,8 +122,8 @@
 
 ### 7. الروابط العامة *(4.8)*
 - ☐ حدّدت عنوان الويب النهائي (دومين خاص أو رابط Cloud Run).
-- ☐ `PublicWeb__BaseUrl` مضبوط في `CLOUDRUN_API_ENV_VARS`.
-- ☐ `SITE_URL` مضبوط على خدمة الويب. 🛠️ *(`STORY-054`: الـ workflow هيمرّره تلقائياً؛ لحد كده اضبطه يدوي من لوحة Cloud Run وراجعه بعد كل نشر.)*
+- ☐ أضفت متغير GitHub `SITE_URL` (Variable مش Secret، https من غير مسار). الـ workflow بيمرّره للويب كـ `SITE_URL` وللـ API كـ `PublicWeb__BaseUrl`.
+- ☐ لو ما ضبطتهوش: ⚠️ روابط الإيميلات هتشاور على `https://jadded.eg` الافتراضي.
 - ☐ `Cors__AllowedOrigins__0` مضبوط على عنوان الويب.
 - **التأكد:** شاركت إعلان على واتساب: المعاينة فيها الصورة والعنوان والسعر، واللينك بيفتح الإنتاج.
 
@@ -109,17 +144,20 @@
 - ☐ الموبايل (EAS): `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`، `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`، `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`.
 - **التأكد:** زر جوجل ظاهر في `/login` والدخول بيعمل حساب.
 
-### 10. بنود محتاجة كود Sprint 8 🛠️
+### 10. بنود Sprint 8 (الكود اتسلّم — محتاجة تأكيد على الإنتاج)
 | # | البند | القصة | التأكد | تم؟ |
 | :-: | :--- | :--- | :--- | :-: |
-| 10.1 | «نسيت كلمة السر» شغالة | `STORY-047` | طلبت إعادة تعيين ودخلت بالباسورد الجديد | ☐ |
-| 10.2 | الوظائف المجدولة شغالة (Cloud Scheduler) | `STORY-048` | `/health/jobs` سليم وآخر تشغيل من أقل من 24 ساعة | ☐ |
+| 10.1 | «نسيت كلمة السر» شغالة | `STORY-047` | طلبت إعادة تعيين، الكود وصل (صالح 10 دقايق) ودخلت بالباسورد الجديد | ☐ |
+| 10.2 | الوظائف المجدولة شغالة (Cloud Scheduler) | `STORY-048` | آخر محاولة للجوب في Cloud Scheduler ناجحة. (`/health/jobs` بيعرض الأخطاء بس، مش وقت آخر تشغيل) | ☐ |
 | 10.3 | تجديد الإعلان المنتهي | `STORY-048` | جددت إعلان منتهي ورجع ظهر | ☐ |
-| 10.4 | إشعار «إعلانك اتنشر» | `STORY-049` | وصلني إيميل وإشعار بعد موافقة الأدمن | ☐ |
+| 10.4 | إشعار «إعلانك اتنشر» | `STORY-049` | وصلني إيميل بلغتي ولينكه بيفتح موقعي، وإشعار على النسخة الجديدة | ☐ |
 | 10.5 | حذف الـ Endpoints والشاشات التجريبية | `STORY-050` | `/api/products` بيرجع 404 | ☐ |
 | 10.6 | قائمة الموبايل في الويب + ضغط الصور | `STORY-051` | رفعت صورة من كاميرا الموبايل ونجحت | ☐ |
-| 10.7 | أحياء برج العرب موجودة | `STORY-046` | الأحياء ظاهرة في اختيار المنطقة | ☐ |
+| 10.7 | أحياء برج العرب | `STORY-046` | الأحياء ظاهرة، و**صححت إحداثياتها** (تقريبية) من `/admin/geo` | ☐ |
 | 10.8 | وضع الإطلاق المجاني | `STORY-055` | صفحة الباقات مخفية، حد الفرد 5 والتاجر 3، وبادج «تاجر» ظاهر | ☐ |
+| 10.9 | أدوات الأدمن | `STORY-052` | جربت حد إعلانات خاص لمستخدم، وإزالة إعلان، وفك حظر | ☐ |
+
+> **لم يتم التحقق حتى الآن:** ولا حاجة اتجربت على جهاز حقيقي أو متصفح حقيقي أو PostgreSQL حقيقي أو GCP حقيقي أو حسابات تتبع حقيقية. اعتبر اختباراتك هنا أول تشغيل فعلي.
 
 ### 11. الاختبار الشخصي الكامل (من موبايل حقيقي على رابط الإنتاج)
 - ☐ سجّلت بجوجل.
@@ -137,11 +175,20 @@
 
 ## المرحلة (د) — قبل الإعلانات المدفوعة وقبل المتاجر 🟠
 
-### 12. القياس *(6.1)* 🛠️ `STORY-053`
-- ☐ أنشأت Meta Pixel و GA4 و Clarity.
-- ☐ ضبطت `NEXT_PUBLIC_META_PIXEL_ID`، `NEXT_PUBLIC_GA_MEASUREMENT_ID`، `NEXT_PUBLIC_CLARITY_PROJECT_ID` في GitHub Variables.
+### 12. القياس *(6.1 — Sprint 8 القسم 3)*
+- ☐ أنشأت GA4 و Meta Pixel و Clarity (راجع الخطوات على وثائق المزوّد الحالية).
+- ☐ ضبطت في **GitHub Variables**: `NEXT_PUBLIC_GA_MEASUREMENT_ID`، `NEXT_PUBLIC_META_PIXEL_ID`، `NEXT_PUBLIC_CLARITY_PROJECT_ID` (اختيارية، وبتتقرأ وقت البناء فأعد نشر الويب بعدها).
+- ☐ في GA4: **قفلت** خيار «Page changes based on browser history events» من إعدادات Enhanced Measurement.
+- ☐ في Meta: الـ Automatic Advanced Matching **مقفول**.
+- ☐ في Clarity: راجعت إعداد الـ Masking واخترت الأشد.
 - ☐ وثّقت الدومين في Meta (محتاج دومين خاص).
-- **التأكد:** إضافة Meta Pixel Helper بتعرض `PageView` و`CompleteRegistration`.
+- ☐ لينك الإعلان بالشكل ده:
+
+```text
+https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg_el_arab_residents&utm_content=video_ar_01
+```
+
+- **التأكد:** قبل «موافق» مفيش أي طلبات لجوجل أو Meta أو Clarity؛ بعدها Meta Pixel Helper بيعرض `PageView` و`CompleteRegistration`؛ مفيش تتبع على `/admin` و`/account`؛ والحساب الجديد ظاهر بمصدر الحملة في `/admin/users`.
 
 ### 13. المراقبة *(5.6)*
 - ☐ فحص Uptime على `/health/ready` وعلى الصفحة الرئيسية مع تنبيه بالإيميل.
@@ -151,7 +198,7 @@
 ### 14. الأمان 🛠️ `STORY-056`
 - ☐ رؤوس الأمان (HSTS، CSP…) موجودة.
 - ☐ صور إثبات الدفع مش متاحة من غير تسجيل دخول.
-- ☐ كلمة سر الأدمن الأول في Secret Manager مش متغير بيئة.
+- ☐ كلمة سر الأدمن الأول في Secret Manager مش متغير بيئة. *(اتنفذت في Sprint 8 — اتأكد من الـ Revision الحالي)*
 - ☐ رقم الموبايل ما يتكررش بين حسابين.
 
 ### 15. الصفحات القانونية 🛠️ `STORY-058`
@@ -160,7 +207,8 @@
 
 ### 16. الموبايل *(5.3، 5.5)*
 - ☐ `EXPO_TOKEN` في GitHub Secrets.
-- ☐ `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_WEB_URL` مضبوطين لبيئة `production` على expo.dev. ⚠️ من غيرهم التطبيق بيكلم `localhost`.
+- ☐ `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_WEB_URL` (https) مضبوطين لبيئة `production` على expo.dev. ⚠️ من غيرهم بناء `production` بيفشل.
+- ☐ عملت **بناء متجر جديد** (فيه `expo-image` و`expo-image-manipulator`)، وجربت رفع صور من الكاميرا على جهاز حقيقي.
 - ☐ `google-services.json` مرفوع كسر ملف باسم `GOOGLE_SERVICES_JSON`.
 - ☐ مفتاح FCM V1 مرفوع في EAS Credentials.
 - ☐ Sign in with Apple مفعّل على App ID، و`OAuth__Apple__ClientIds__0` مضبوط.
@@ -169,7 +217,8 @@
 - ☐ خلصت خطوات [دليل النشر على المتاجر](./store-publishing-guide-ar.md).
 
 ### 17. لوحة الأدمن جاهزة للتشغيل
-- ☐ راجعت حدود الإعلانات المجانية (فرد / تاجر).
+- ☐ راجعت من `/admin/plans` ← «وضع الإطلاق المجاني»: الباقات المدفوعة مقفولة، حد الأفراد 5، حد التجار 3، المدة 30 يوم، وقررت «أفراد فقط» الافتراضي.
+- ☐ صححت إحداثيات أحياء برج العرب التسعة من `/admin/geo`.
 - ☐ راجعت الحد الأدنى للسعر لكل فئة.
 - ☐ `Moderation.AutoHideReportThreshold` بالقيمة المناسبة (الافتراضي 3).
 - ☐ محافظة الإسكندرية وأحياء برج العرب مفعّلة.
@@ -216,9 +265,9 @@
 
 | المكان | الأسماء |
 | :--- | :--- |
-| **Secret Manager** | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SIGNING_KEY`, `SECRETS_ENCRYPTION_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY` |
-| **GitHub Secrets** | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_FULLNAME`, `EXPO_TOKEN` |
-| **GitHub Variables** | `GCP_REGION`, `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (+ بعد Sprint 8: `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID`) |
+| **Secret Manager** | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SIGNING_KEY`, `SECRETS_ENCRYPTION_KEY`, `JOBS_TRIGGER_SECRET`, `BOOTSTRAP_ADMIN_PASSWORD`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY` |
+| **GitHub Secrets** | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `EXPO_TOKEN` |
+| **GitHub Variables** | `SITE_URL`, `GCP_REGION`, `GCP_SCHEDULER_REGION`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_FULLNAME` (أو Secrets)، `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID` |
 | **داخل `CLOUDRUN_API_ENV_VARS`** | `PublicWeb__BaseUrl`, `Email__Provider`, `Email__From`, `Email__TeamInbox`, `FileStorage__R2__Bucket`, `OAuth__Google__ClientIds__0`, `OAuth__Google__ClientIds__1`, `OAuth__Apple__ClientIds__0`, `Cors__AllowedOrigins__0` |
-| **خدمة الويب على Cloud Run** | `SITE_URL` |
+| **خدمة الويب على Cloud Run** | `SITE_URL` (الـ workflow بيضبطه من متغير GitHub) |
 | **EAS (بيئة production)** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`، وسر الملف `GOOGLE_SERVICES_JSON` |
