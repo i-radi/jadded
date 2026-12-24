@@ -32,9 +32,9 @@ Side effect of D3: with purchasing hidden, the App Store rule against selling di
 | Sprint | Theme | Stories | Points | Priority |
 | :-- | :--- | :--- | :-: | :--- |
 | **8** | Launch blockers — no dead ends, free launch mode, measurable campaigns | `STORY-046`–`055` | 45 | **Launch Blocker** |
-| **9** | Launch readiness — security, operations, stores, search visibility | `STORY-056`–`062` | 44 | **Launch Blocker** (stores and paid scale) |
+| **9** | Launch readiness — security, operations, stores, search visibility | `STORY-056`–`062` + `STORY-038` | 50 | **Launch Blocker** (stores and paid scale) |
 | **10** | Trust and retention | `STORY-063`–`068` + `STORY-040`, `STORY-041` | 33 | Post-Launch Enhancement |
-| **11** | AI listing intelligence (Phase 2, Wave 1) | `STORY-035`–`039` | 30 | Post-Launch Enhancement |
+| **11** | AI listing intelligence (Phase 2, Wave 1) | `STORY-035`–`037`, `039` | 22 | Post-Launch Enhancement |
 | **12** | Chat, swap, KYC, first monetization | `STORY-042`–`045` + `STORY-069`, `STORY-070` | 37 | Post-Launch Enhancement |
 
 **Sizing warning.** Sprints 1–7 ran at 18–26 points each. Sprints 8 and 9 are each roughly two sprints of work at that pace. Recommended split, keeping one PR per part:
@@ -44,7 +44,7 @@ Side effect of D3: with purchasing hidden, the App Store rule against selling di
 | **8A** | `047`, `048`, `050`, `054`, `055` | 24 | Nobody gets locked out or stuck; app is free and individuals-first; production is correctly configured |
 | **8B** | `046`, `049`, `051`, `052`, `053` | 21 | Borg El Arab neighbourhoods, seller notifications, phone-first web, admin controls, campaign tracking |
 | **9A** | `056`, `060`, `062` | 18 | Secure, observable, store builds submitted |
-| **9B** | `057`, `058`, `059`, `061` | 26 | Admin numbers, legal pages, SEO, better search |
+| **9B** | `057`, `058`, `059`, `061`, `038` (last) | 32 | Admin numbers, legal pages, SEO, better search, working-proof video |
 
 **Marketing gate:** no paid advertising starts before 8A + 8B are live in production.
 
@@ -374,6 +374,30 @@ These resolutions **override** any conflicting wording in the stories below.
   5. Neon backup retention is documented and one restore has been rehearsed.
 - **Tasks:** SDK wiring; uptime checks; Postgres service in `ci.yml`; smoke script; restore rehearsal note.
 
+### `STORY-038`: Working-Proof Video on a Listing (moved from Sprint 11 and simplified)
+- **Sprint:** Sprint 9 (9B, delivered last) | **Priority:** Medium | **Story Points:** 6 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Decision:** `@i-radi`, 24 Dec 2026 — brought forward from Sprint 11. This text replaces the Phase 2 version of `STORY-038` (20 seconds, 8 points).
+- **As a** buyer considering a used appliance from a neighbour
+- **I want to** watch one short video showing the appliance switched on and working
+- **So that** I do not make a wasted trip
+- **Acceptance Criteria:**
+  1. **Given** a category flagged `allows_video` (powered appliances: refrigerators, washing machines, microwaves, air conditioners, screens and similar), **When** a seller creates or edits a listing, **Then** they may attach **one optional** video; other categories show no video field.
+  2. **Given** a video longer than **30 seconds** or larger than **25 MB**, **When** it is selected, **Then** it is rejected before upload with a clear message (`422 VIDEO_TOO_LONG` / `413 VIDEO_TOO_LARGE` if it reaches the API).
+  3. **Given** the mobile app, **When** a video is chosen or recorded, **Then** it is compressed on the device to 720p H.264 MP4 before upload.
+  4. **Given** the website, **When** a video is chosen, **Then** MP4, MOV and WebM are accepted within the same limits, with no browser-side transcoding; a format the API cannot accept returns `415 VIDEO_TYPE_NOT_ALLOWED`.
+  5. **Given** a listing with a video, **Then** it always goes to manual review (never auto-approved), and the Admin can play the video in the moderation drawer and remove it without rejecting the listing.
+  6. **Given** an approved listing with a video, **Then** cards and the detail page show a **"فيديو تشغيل"** badge (never "مضمون"), the detail page plays it on tap (not auto-play, muted by default), and the feed offers a "بفيديو تشغيل" filter.
+  7. **Given** a listing is sold, expired for more than 7 days, rejected or deleted, **When** the scheduled job runs, **Then** its video file is deleted from storage.
+  8. **Given** the media storage cap is reached, **Then** video upload is refused with a clear message while photo upload keeps its existing behaviour.
+  9. **Given** an Admin, **Then** `allows_video` is editable per category in `/admin/categories`, and the two limits are runtime settings (`Listings.VideoMaxSeconds` = 30, `Listings.VideoMaxMb` = 25).
+- **Tasks:**
+  - [ ] DB: `categories.allows_video`; `listings.video_storage_key`, `video_url`, `video_duration_seconds`; seed the flag for powered-appliance categories
+  - [ ] API: upload and delete endpoints with size, type and duration validation; moderation routing; purge step in the scheduled job; feed filter
+  - [ ] Web: field in the listing form, player, badge, filter, admin playback and removal
+  - [ ] Mobile: pick or record, on-device compression, player, badge, filter
+- **Dependencies:** scheduled jobs (`STORY-048`); R2 storage configured.
+- **Risks:** extra manual review time per listing; videos may show faces or home interiors; iPhone HEVC files uploaded from the website may not play on some Android browsers; a video proves the appliance switches on, not that it is fault-free.
+
 ---
 
 ## 6. Sprint 10 — Trust & Retention (backlog, ready to start after launch)
@@ -478,10 +502,10 @@ These resolutions **override** any conflicting wording in the stories below.
 | `STORY-035` | Bundled AI Listing Assistant (auto-fill, fair price, dealer risk, image fraud in one call) | 8 |
 | `STORY-036` | Conservative AI Moderation Routing & Admin AI Risk Badges | 5 |
 | `STORY-037` | Egyptian Arabic Natural-Language Smart Search | 5 |
-| `STORY-038` | Proof-of-Work Video Upload (max 20 seconds) & Auto-Purge Job | 8 |
 | `STORY-039` | Apartment Liquidation / Move-Out Bundles & Viral Share Card | 4 |
 
 **Adjustments required by decisions D1–D3 before this sprint starts:**
+- `STORY-038` (working-proof video) was moved to Sprint 9; see section 5.
 - `STORY-035`/`036`: the dealer-risk score feeds the disguised-merchant flag of `STORY-064` instead of a separate mechanism.
 - `STORY-039`: bundles suit the relocating household — the strongest source of individual supply; a bundle counts as one listing against the limit.
 - `STORY-037` builds on the normalised search of `STORY-061`.
@@ -554,6 +578,10 @@ These resolutions **override** any conflicting wording in the stories below.
 | `USER_BLOCKED` | `403` | Contact reveal against a user who blocked the caller |
 | `DUPLICATE_USER_REPORT` | `409` | Second open report by the same reporter on the same user |
 | `BOOST_NOT_AVAILABLE` | `403` | Boost purchase disabled, or not allowed for the account type |
+| `VIDEO_TOO_LONG` | `422` | Listing video longer than `Listings.VideoMaxSeconds` |
+| `VIDEO_TOO_LARGE` | `413` | Listing video larger than `Listings.VideoMaxMb` |
+| `VIDEO_TYPE_NOT_ALLOWED` | `415` | Listing video is not MP4, MOV or WebM |
+| `VIDEO_NOT_ALLOWED_FOR_CATEGORY` | `409` | Video attached to a listing whose category does not allow video |
 
 ---
 

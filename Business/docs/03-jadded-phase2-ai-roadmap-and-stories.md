@@ -154,6 +154,7 @@ flowchart LR
 **Business Goal:** Eliminate buyer skepticism with short working videos, turn Facebook neighborhood groups into a viral acquisition channel, improve buyer retention with alerts, and unlock cash-saving Swap deals.
 
 ### `STORY-038`: Proof-of-Work Video Upload (Max 20 Seconds) & Auto-Purge Job
+> **Superseded (24 Dec 2026):** moved to **Sprint 9** and simplified (one video, 30 seconds, 25 MB, powered-appliance categories only). The authoritative text is in [04-jadded-sprints-8-12-roadmap-and-stories.md](./04-jadded-sprints-8-12-roadmap-and-stories.md), section 5. The text below is kept for history.
 - **Sprint:** Sprint 11 (Wave 1) | **Priority:** High | **Story Points:** 8 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** buyer inspecting a used appliance
 - **I want to** watch an optional short video (up to 20 seconds) proving the appliance actually powers on and works
