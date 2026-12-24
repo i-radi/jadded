@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { DEMO_BORG_DISTRICTS } from "@/lib/demo/alexandria-districts";
 import { apiClient } from "@/lib/api/http-client";
 import type { PaginatedResponse } from "@/types/common";
 import type {
@@ -75,6 +76,7 @@ const DEMO_ACTIVE_GEO: GeoOption[] = [
     slug: "alexandria",
     isActive: true,
     districts: [
+      ...DEMO_BORG_DISTRICTS,
       {
         id: "dist-smouha",
         nameAr: "سموحة",

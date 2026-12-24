@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
@@ -38,6 +38,9 @@ import {
 
 const CONDITIONS: ListingCondition[] = ['NewSealed', 'LikeNew', 'UsedGood', 'NeedsMaintenance']
 
+const defaultGovernorate = (geos: GovernorateCatalogDto[]) =>
+  geos.find((g) => g.slug.toLowerCase() === 'alexandria') ?? geos[0]
+
 export default function CreateListingScreen() {
   const router = useRouter()
   const { id: editingIdParam } = useLocalSearchParams<{ id?: string }>()
@@ -61,6 +64,8 @@ export default function CreateListingScreen() {
   const [attributes, setAttributes] = useState<Record<string, AttributeDraftValue>>({})
   const [selectedGovId, setSelectedGovId] = useState<string | null>(null)
   const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(null)
+  // Why a district is still needed; shown under the chips until one is chosen.
+  const [districtIssue, setDistrictIssue] = useState<'required' | 'unavailable' | null>(null)
   const [isNegotiable, setIsNegotiable] = useState(false)
   const [hasDelivery, setHasDelivery] = useState(false)
   const [condition, setCondition] = useState<ListingCondition>('UsedGood')
@@ -69,19 +74,55 @@ export default function CreateListingScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   // Set when the API answered PHONE_VERIFICATION_REQUIRED: holds the submit to retry after the OTP.
   const [otpRetry, setOtpRetry] = useState<{ andResubmit: boolean } | null>(null)
+  // Editing renders the form only once the listing is loaded, so it can never be saved over with blanks.
+  const [listingState, setListingState] = useState<'loading' | 'ready' | 'failed'>(editingId ? 'loading' : 'ready')
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [geoFailed, setGeoFailed] = useState(false)
+  const [geoRetrying, setGeoRetrying] = useState(false)
+
+  /** Fills the location card: the listing's own district when editing, otherwise the governorate only. */
+  const applyGeo = useCallback((geos: GovernorateCatalogDto[], existing: ListingDetail | null) => {
+    setGovernorates(geos)
+    if (geos.length === 0) return
+
+    if (!existing) {
+      // Only the governorate is preselected; the district is always the seller's own choice.
+      setSelectedGovId(defaultGovernorate(geos).id)
+      return
+    }
+
+    const matchedGov = geos.find((g) => g.districts.some((d) => d.id === existing.districtId && d.isActive))
+    if (matchedGov) {
+      setSelectedGovId(matchedGov.id)
+      setSelectedDistrictId(existing.districtId)
+      return
+    }
+    // The listing's district was removed or deactivated: the seller has to pick another one.
+    const fallbackGov = geos.find((g) => g.id === existing.governorateId) ?? defaultGovernorate(geos)
+    setSelectedGovId(fallbackGov.id)
+    setDistrictIssue('unavailable')
+  }, [])
 
   useEffect(() => {
     let active = true
+    if (editingId) setListingState('loading')
     void Promise.all([
       getSellerQuota().catch(() => null),
       getCategoriesTree().catch(() => [] as CategoryTreeItem[]),
-      getActiveGeo().catch(() => [] as GovernorateCatalogDto[]),
+      getActiveGeo().catch(() => null),
       editingId ? getManagedListing(editingId).catch(() => null) : Promise.resolve(null),
     ]).then(([q, cats, geos, existing]) => {
       if (!active) return
       setQuota(q)
       setCategories(cats)
-      setGovernorates(geos)
+
+      if (editingId && !existing) {
+        setListingState('failed')
+        return
+      }
+      setListingState('ready')
+      setGeoFailed(geos === null)
+      applyGeo(geos ?? [], existing)
 
       if (existing) {
         setEditingListing(existing)
@@ -110,11 +151,6 @@ export default function CreateListingScreen() {
           setSelectedParentId(matchedParent.id)
           setSelectedSubcategoryId(existing.categoryId)
         }
-        const matchedGov = geos.find((g) => g.districts.some((d) => d.id === existing.districtId))
-        if (matchedGov) {
-          setSelectedGovId(matchedGov.id)
-          setSelectedDistrictId(existing.districtId)
-        }
         return
       }
 
@@ -125,18 +161,20 @@ export default function CreateListingScreen() {
           setSelectedSubcategoryId(firstParent.subcategories[0].id)
         }
       }
-
-      if (geos.length > 0) {
-        const alex = geos.find((g) => g.slug.toLowerCase() === 'alexandria') ?? geos[0]
-        setSelectedGovId(alex.id)
-        const firstDistrict = alex.districts.find((d) => d.isActive)
-        setSelectedDistrictId(firstDistrict?.id ?? null)
-      }
     })
     return () => {
       active = false
     }
-  }, [editingId])
+  }, [editingId, loadAttempt, applyGeo])
+
+  const retryGeo = async () => {
+    setGeoRetrying(true)
+    const geos = await getActiveGeo().catch(() => null)
+    setGeoRetrying(false)
+    if (!geos) return
+    setGeoFailed(false)
+    applyGeo(geos, editingListing)
+  }
 
   const selectedParent = useMemo(
     () => categories.find((c) => c.id === selectedParentId) ?? null,
@@ -219,6 +257,9 @@ export default function CreateListingScreen() {
       setErrorMsg(quotaErrorText())
       return
     }
+    if (!selectedDistrictId) {
+      setDistrictIssue((prev) => prev ?? 'required')
+    }
     if (photos.length < 3) {
       setErrorMsg(t('listings.create.errMinPhotos'))
       return
@@ -228,10 +269,13 @@ export default function CreateListingScreen() {
       description.trim().length < 10 ||
       !Number.isFinite(parsedPrice) ||
       parsedPrice <= 0 ||
-      !selectedSubcategoryId ||
-      !selectedDistrictId
+      !selectedSubcategoryId
     ) {
       setErrorMsg(t('listings.create.errFormIncomplete'))
+      return
+    }
+    if (!selectedDistrictId) {
+      setErrorMsg(t('listings.create.errDistrictRequired'))
       return
     }
     if (defectRequired && defectDescription.trim().length < 10) {
@@ -279,6 +323,16 @@ export default function CreateListingScreen() {
         setOtpRetry({ andResubmit })
         return
       }
+      if (err instanceof ApiRequestError && (err.code === 'GEO_AREA_INACTIVE' || err.code === 'DISTRICT_NOT_FOUND')) {
+        // The area was switched off after the form loaded: drop the choice and refresh the list.
+        idempotencyKeyRef.current = createIdempotencyKey()
+        setSelectedDistrictId(null)
+        setDistrictIssue('unavailable')
+        setErrorMsg(t('listings.create.errDistrictUnavailable'))
+        const geos = await getActiveGeo().catch(() => null)
+        if (geos) setGovernorates(geos)
+        return
+      }
       const msg = mapCreateError(err)
       if (msg) setErrorMsg(msg)
     } finally {
@@ -290,6 +344,37 @@ export default function CreateListingScreen() {
     const retry = otpRetry
     setOtpRetry(null)
     if (retry) void handleSubmit(retry.andResubmit)
+  }
+
+  if (listingState !== 'ready') {
+    return (
+      <AuthGuard>
+        <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+          <View style={s.scroll}>
+            <View style={s.headerRow}>
+              <TouchableOpacity onPress={() => router.back()}>
+                <Text style={s.backTxt}>{t('common.back')}</Text>
+              </TouchableOpacity>
+              <Text style={[s.title, rtlText(isRTL)]}>{t('listings.create.editTitle')}</Text>
+            </View>
+            {listingState === 'loading' ? (
+              <ActivityIndicator color={colors.primary} testID="listing-loading" />
+            ) : (
+              <Card style={s.sectionCard}>
+                <Text style={[s.error, rtlText(isRTL)]} testID="listing-load-error">
+                  {t('listings.create.errListingLoad')}
+                </Text>
+                <Button
+                  label={t('common.retry')}
+                  onPress={() => setLoadAttempt((n) => n + 1)}
+                  testID="listing-retry"
+                />
+              </Card>
+            )}
+          </View>
+        </SafeAreaView>
+      </AuthGuard>
+    )
   }
 
   return (
@@ -490,6 +575,21 @@ export default function CreateListingScreen() {
 
             <Card style={s.sectionCard}>
               <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.location')}</Text>
+              {geoFailed ? (
+                <>
+                  <Text style={[s.error, rtlText(isRTL)]} testID="geo-load-error">
+                    {t('listings.create.errGeoLoad')}
+                  </Text>
+                  <Button
+                    label={t('common.retry')}
+                    tone="plain"
+                    onPress={() => void retryGeo()}
+                    loading={geoRetrying}
+                    disabled={geoRetrying}
+                    testID="geo-retry"
+                  />
+                </>
+              ) : null}
               <Text style={[s.fieldLabel, rtlText(isRTL)]}>{t('listings.create.governorate')}</Text>
               <View style={s.chipWrap}>
                 {governorates.map((gov) => {
@@ -499,10 +599,11 @@ export default function CreateListingScreen() {
                       key={gov.id}
                       style={[s.chip, active && s.chipActive]}
                       onPress={() => {
+                        if (gov.id === selectedGovId) return
                         setSelectedGovId(gov.id)
-                        const firstDistrict = gov.districts.find((d) => d.isActive)
-                        setSelectedDistrictId(firstDistrict?.id ?? null)
+                        setSelectedDistrictId(null)
                       }}
+                      testID={`listing-gov-${gov.slug}`}
                     >
                       <Text style={[s.chipTxt, active && s.chipTxtActive]}>
                         {lang === 'ar' ? gov.nameAr : gov.nameEn}
@@ -525,6 +626,8 @@ export default function CreateListingScreen() {
                             key={dist.id}
                             style={[s.chip, active && s.chipActive]}
                             onPress={() => setSelectedDistrictId(dist.id)}
+                            accessibilityState={{ selected: active }}
+                            testID={`district-option-${dist.slug}`}
                           >
                             <Text style={[s.chipTxt, active && s.chipTxtActive]}>
                               {lang === 'ar' ? dist.nameAr : dist.nameEn}
@@ -534,6 +637,13 @@ export default function CreateListingScreen() {
                       })}
                   </View>
                 </>
+              ) : null}
+              {districtIssue && !selectedDistrictId && !geoFailed ? (
+                <Text style={[s.error, rtlText(isRTL)]} testID="district-error">
+                  {districtIssue === 'required'
+                    ? t('listings.create.errDistrictRequired')
+                    : t('listings.create.errDistrictUnavailable')}
+                </Text>
               ) : null}
             </Card>
 

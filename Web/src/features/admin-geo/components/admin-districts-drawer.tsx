@@ -1,14 +1,22 @@
 "use client";
 
-import { MapPin, Power, Users, X } from "lucide-react";
+import { useState } from "react";
+import { MapPin, Pencil, Plus, Power, Users, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   useAdminDistricts,
+  useCreateDistrict,
   useToggleDistrict,
+  useUpdateDistrict,
 } from "@/features/admin-geo/hooks/use-admin-geo";
-import type { AdminGovernorate } from "@/features/admin-geo/types";
+import { AdminDistrictModal } from "@/features/admin-geo/components/admin-district-modal";
+import type {
+  AdminDistrict,
+  AdminGovernorate,
+  DistrictFormPayload,
+} from "@/features/admin-geo/types";
 import { useI18n } from "@/hooks/use-i18n";
 
 interface AdminDistrictsDrawerProps {
@@ -25,6 +33,30 @@ export function AdminDistrictsDrawer({
     governorate.id
   );
   const toggleDistrictMutation = useToggleDistrict();
+  const createDistrictMutation = useCreateDistrict();
+  const updateDistrictMutation = useUpdateDistrict();
+
+  // `null` = closed, "new" = create, otherwise the district being edited.
+  const [editing, setEditing] = useState<AdminDistrict | "new" | null>(null);
+
+  const nextDisplayOrder = Math.min(
+    9999,
+    Math.max(0, ...(districts ?? []).map((d) => d.displayOrder)) + 1
+  );
+
+  const handleSubmit = async (payload: DistrictFormPayload) => {
+    if (editing === "new") {
+      await createDistrictMutation.mutateAsync({
+        ...payload,
+        governorateId: governorate.id,
+      });
+    } else if (editing) {
+      await updateDistrictMutation.mutateAsync({
+        id: editing.id,
+        body: payload,
+      });
+    }
+  };
 
   return (
     <div
@@ -62,6 +94,18 @@ export function AdminDistrictsDrawer({
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              disabled={isLoading || isError}
+              onClick={() => setEditing("new")}
+            >
+              <Plus className="size-3.5" />
+              {t("adminGeo.addDistrict")}
+            </Button>
+          </div>
+
           {isLoading ? (
             <div className="space-y-2">
               <div className="h-16 animate-pulse rounded-lg border border-border bg-muted/40" />
@@ -109,22 +153,34 @@ export function AdminDistrictsDrawer({
                   </div>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant={district.isActive ? "outline" : "default"}
-                  disabled={toggleDistrictMutation.isPending}
-                  onClick={() =>
-                    toggleDistrictMutation.mutate({
-                      id: district.id,
-                      isActive: !district.isActive,
-                    })
-                  }
-                >
-                  <Power className="size-3.5" />
-                  {district.isActive
-                    ? t("adminGeo.deactivate")
-                    : t("adminGeo.activate")}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditing(district)}
+                    aria-label={`${t("adminGeo.editDistrict")}: ${district.nameEn}`}
+                  >
+                    <Pencil className="size-3.5" />
+                    {t("adminGeo.editDistrict")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={district.isActive ? "outline" : "default"}
+                    disabled={toggleDistrictMutation.isPending}
+                    onClick={() =>
+                      toggleDistrictMutation.mutate({
+                        id: district.id,
+                        isActive: !district.isActive,
+                      })
+                    }
+                  >
+                    <Power className="size-3.5" />
+                    {district.isActive
+                      ? t("adminGeo.deactivate")
+                      : t("adminGeo.activate")}
+                  </Button>
+                </div>
               </div>
             ))
           )}
@@ -136,6 +192,18 @@ export function AdminDistrictsDrawer({
           </Button>
         </div>
       </div>
+
+      {editing ? (
+        <AdminDistrictModal
+          district={editing === "new" ? null : editing}
+          defaultDisplayOrder={nextDisplayOrder}
+          isPending={
+            createDistrictMutation.isPending || updateDistrictMutation.isPending
+          }
+          onClose={() => setEditing(null)}
+          onSubmitPayload={handleSubmit}
+        />
+      ) : null}
     </div>
   );
 }

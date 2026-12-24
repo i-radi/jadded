@@ -64,9 +64,16 @@ export function GeoSelectorBar({ onChange, value }: GeoSelectorBarProps) {
 
   useEffect(() => {
     let active = true
-    void Promise.all([getGeoCatalog().catch(() => [] as GovernorateCatalogDto[]), loadSavedGeoLocation()]).then(
+    void Promise.all([getGeoCatalog().catch(() => null), loadSavedGeoLocation()]).then(
       ([items, saved]) => {
         if (!active) return
+        // Without a catalog the saved choice cannot be checked: use it as is and leave storage alone.
+        if (!items) {
+          const kept: SavedGeoLocation = saved ?? { governorateId: null, districtId: null, radiusKm: null }
+          setSelected(kept)
+          onChange?.(kept)
+          return
+        }
         setCatalog(items)
 
         const alexandria = findAlexandria(items)
@@ -163,8 +170,9 @@ export function GeoSelectorBar({ onChange, value }: GeoSelectorBarProps) {
         : activeDistrict.nameEn
       : null
     const area = distName ? `${govName} · ${distName}` : govName
-    return `${area} (${formatRadius(selected.radiusKm)})`
-  }, [activeGov, activeDistrict, lang, selected.radiusKm, t])
+    // The radius is only applied around a district, so it is not announced without one.
+    return selected.districtId ? `${area} (${formatRadius(selected.radiusKm)})` : area
+  }, [activeGov, activeDistrict, lang, selected.districtId, selected.radiusKm, t])
 
   const handleSelectGovernorate = (gov: GovernorateCatalogDto) => {
     if (!gov.isActive) {

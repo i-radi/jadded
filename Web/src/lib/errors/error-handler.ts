@@ -138,6 +138,12 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "DISTRICT_NOT_FOUND") {
       return t("err.districtNotFound");
     }
+    if (error.apiCode === "DISTRICT_SLUG_DUPLICATE") {
+      return t("err.districtSlugDuplicate");
+    }
+    if (error.apiCode === "DISTRICT_COORDINATES_INVALID") {
+      return t("err.districtCoordinatesInvalid");
+    }
     if (error.apiCode === "GEO_AREA_INACTIVE") {
       return t("err.geoAreaInactive");
     }

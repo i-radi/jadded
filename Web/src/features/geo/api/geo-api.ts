@@ -1,5 +1,6 @@
 import { env } from "@/config/env";
 import { apiClient } from "@/lib/api/http-client";
+import { DEMO_BORG_DISTRICTS } from "@/lib/demo/alexandria-districts";
 import type {
   GeoGovernorate,
   JoinGeoWaitlistPayload,
@@ -15,13 +16,14 @@ const DEMO_GEO_CATALOG: GeoGovernorate[] = [
     isActive: true,
     displayOrder: 1,
     districts: [
+      ...DEMO_BORG_DISTRICTS,
       {
         id: "dist-smouha",
         nameAr: "سموحة",
         nameEn: "Smouha",
         slug: "smouha",
         isActive: true,
-        displayOrder: 1,
+        displayOrder: 11,
       },
       {
         id: "dist-gleem",
@@ -29,7 +31,7 @@ const DEMO_GEO_CATALOG: GeoGovernorate[] = [
         nameEn: "Gleem",
         slug: "gleem",
         isActive: true,
-        displayOrder: 2,
+        displayOrder: 12,
       },
       {
         id: "dist-miami",
@@ -37,7 +39,7 @@ const DEMO_GEO_CATALOG: GeoGovernorate[] = [
         nameEn: "Miami",
         slug: "miami",
         isActive: true,
-        displayOrder: 3,
+        displayOrder: 13,
       },
     ],
   },

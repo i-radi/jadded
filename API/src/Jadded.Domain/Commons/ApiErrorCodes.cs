@@ -57,6 +57,8 @@ public static class ApiErrorCodes
 
     public const string GovernorateNotFound = "GOVERNORATE_NOT_FOUND";
     public const string DistrictNotFound = "DISTRICT_NOT_FOUND";
+    public const string DistrictSlugDuplicate = "DISTRICT_SLUG_DUPLICATE";
+    public const string DistrictCoordinatesInvalid = "DISTRICT_COORDINATES_INVALID";
     public const string GeoAreaInactive = "GEO_AREA_INACTIVE";
     public const string GeoAreaAlreadyActive = "GEO_AREA_ALREADY_ACTIVE";
     public const string LastActiveGovernorateProtected = "LAST_ACTIVE_GOVERNORATE_PROTECTED";

@@ -31,6 +31,15 @@ public sealed record ToggleGovernorateBody(bool IsActive);
 
 public sealed record ToggleDistrictBody(bool IsActive);
 
+public sealed record UpdateDistrictBody(
+    string NameAr,
+    string NameEn,
+    string Slug,
+    decimal Latitude,
+    decimal Longitude,
+    int DisplayOrder,
+    bool IsActive);
+
 internal sealed class AdminGovernorateQueryRow
 {
     public Guid Id { get; init; }
