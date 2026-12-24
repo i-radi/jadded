@@ -40,3 +40,52 @@ export type {
   GeoDistrictOption,
   GeoOption,
 } from "@/features/listings/types";
+
+// Sprint 6 — public discovery, detail, contact reveal & favorites.
+// NOTE: `getPublicListingForRequest` is server-only; import it from
+// "@/features/listings/api/discovery-server" in Server Components.
+export { ListingsFeed } from "@/features/listings/components/listings-feed";
+export {
+  PublicListingCard,
+  PublicListingGridSkeleton,
+} from "@/features/listings/components/public-listing-card";
+export {
+  ListingDetailView,
+  ListingDetailSkeleton,
+} from "@/features/listings/components/listing-detail-view";
+export { ListingNotFound } from "@/features/listings/components/listing-not-found";
+export { FavoritesView } from "@/features/listings/components/favorites-view";
+export { FavoriteButton } from "@/features/listings/components/favorite-button";
+export { discoveryApi } from "@/features/listings/api/discovery-api";
+export {
+  useListingsFeed,
+  usePublicListing,
+  useFavoriteListings,
+  useToggleFavorite,
+  useRevealContact,
+} from "@/features/listings/hooks/use-discovery";
+export {
+  feedSearchParams,
+  buildFeedQuery,
+  FEED_PAGE_SIZE,
+} from "@/features/listings/schemas/feed-search-params";
+export {
+  buildListingPath,
+  buildLoginRedirectUrl,
+  formatPriceEgp,
+  getConditionLabelKey,
+  toAbsoluteUrl,
+} from "@/features/listings/utils/discovery-utils";
+export type {
+  PagedResult,
+  PublicListingSummary,
+  PublicListingDetail,
+  PublicListingPhoto,
+  PublicListingSeller,
+  PublicFeedQuery,
+  ContactChannel,
+  ContactRevealResponse,
+  FavoriteToggleResponse,
+  SellerAccountType,
+  FeedRadiusKm,
+} from "@/features/listings/types";

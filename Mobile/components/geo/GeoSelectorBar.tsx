@@ -31,9 +31,14 @@ function findAlexandria(catalog: GovernorateCatalogDto[]): GovernorateCatalogDto
 
 export interface GeoSelectorBarProps {
   onChange?: (location: SavedGeoLocation) => void
+  /**
+   * Optional selection owned by the parent (e.g. the feed filter sheet changing the radius).
+   * When it differs from the bar's own state the bar adopts it; the parent persists it.
+   */
+  value?: SavedGeoLocation | null
 }
 
-export function GeoSelectorBar({ onChange }: GeoSelectorBarProps) {
+export function GeoSelectorBar({ onChange, value }: GeoSelectorBarProps) {
   const { t, lang, isRTL } = useI18n()
 
   const [catalog, setCatalog] = useState<GovernorateCatalogDto[]>([])
@@ -103,6 +108,17 @@ export function GeoSelectorBar({ onChange }: GeoSelectorBarProps) {
       active = false
     }
   }, [applySelection, onChange])
+
+  useEffect(() => {
+    if (!value) return
+    setSelected((prev) =>
+      prev.governorateId === value.governorateId &&
+      prev.districtId === value.districtId &&
+      prev.radiusKm === value.radiusKm
+        ? prev
+        : value,
+    )
+  }, [value])
 
   const sortedGovernorates = useMemo(() => {
     return [...catalog].sort((a, b) => {

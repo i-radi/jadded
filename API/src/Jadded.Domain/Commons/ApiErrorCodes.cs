@@ -94,4 +94,7 @@ public static class ApiErrorCodes
     public const string DuplicateReport = "DUPLICATE_REPORT";
     public const string ReportNotFound = "REPORT_NOT_FOUND";
     public const string NoOpenReports = "NO_OPEN_REPORTS";
+
+    public const string ContactAuthRequired = "CONTACT_AUTH_REQUIRED";
+    public const string SellerContactUnavailable = "SELLER_CONTACT_UNAVAILABLE";
 }

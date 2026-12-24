@@ -51,6 +51,12 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "OTP_INVALID_OR_EXPIRED") {
       return t("err.otpInvalidOrExpired");
     }
+    if (error.apiCode === "CONTACT_AUTH_REQUIRED") {
+      return t("err.contactAuthRequired");
+    }
+    if (error.apiCode === "SELLER_CONTACT_UNAVAILABLE") {
+      return t("err.sellerContactUnavailable");
+    }
     if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
       if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
         return t("err.otpRateLimited").replace(

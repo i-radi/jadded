@@ -12,12 +12,14 @@ public sealed class RateLimitOptions
     public int PermitsPerMinute { get; set; } = 300;
     public int AuthPermitsPerMinute { get; set; } = 30;
     public int AiPermitsPerMinute { get; set; } = 20;
+    public int ContactRevealPermitsPerHour { get; set; } = 30;
 }
 
 public static class RateLimitingSetup
 {
     public const string AuthPolicy = "auth";
     public const string AiPolicy = "ai";
+    public const string ContactRevealPolicy = "contact-reveal";
     private const string CallerClaim = "sub";
 
     public static IServiceCollection AddAppRateLimiting(this IServiceCollection services, IConfiguration configuration)
@@ -62,6 +64,20 @@ public static class RateLimitingSetup
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                 }));
+
+            // Seller contact reveals: per signed-in user, per hour. Guests are not partitioned here because
+            // the endpoint answers them with 401 CONTACT_AUTH_REQUIRED (the global limiter still applies).
+            limiter.AddPolicy(ContactRevealPolicy, context =>
+                context.User.FindFirst(CallerClaim)?.Value is { Length: > 0 } user
+                    ? RateLimitPartition.GetFixedWindowLimiter(
+                        $"contact-reveal:user:{user}",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = Math.Max(1, context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value.ContactRevealPermitsPerHour),
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        })
+                    : RateLimitPartition.GetNoLimiter("contact-reveal:anonymous"));
 
             limiter.OnRejected = async (rejected, ct) =>
             {

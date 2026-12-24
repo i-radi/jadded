@@ -5,4 +5,12 @@ export const listingsKeys = {
   activeGeo: () => [...listingsKeys.all, "active-geo"] as const,
   myPaged: (params: unknown) => [...listingsKeys.all, "my", params] as const,
   detail: (id: string) => [...listingsKeys.all, "detail", id] as const,
+  feedAll: () => [...listingsKeys.all, "feed"] as const,
+  feed: (params: unknown) => [...listingsKeys.feedAll(), params] as const,
+  publicDetailAll: () => [...listingsKeys.all, "public-detail"] as const,
+  publicDetail: (id: string) =>
+    [...listingsKeys.publicDetailAll(), id] as const,
+  favoritesAll: () => [...listingsKeys.all, "favorites"] as const,
+  favorites: (params: unknown) =>
+    [...listingsKeys.favoritesAll(), params] as const,
 };

@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import {
+  FEED_PAGE_SIZE,
+  buildFeedQuery,
+  countActiveFeedFilters,
+  feedSearchParams,
+  radiusToParam,
+  resolveFeedRadius,
+  type FeedFilterState,
+  type FeedGeoScope,
+} from "@/features/listings/schemas/feed-search-params";
+
+const NO_FILTERS: FeedFilterState = {
+  individuals: false,
+  category: null,
+  condition: null,
+  minPrice: null,
+  maxPrice: null,
+  radius: null,
+  q: "",
+  page: 1,
+};
+
+const NO_GEO: FeedGeoScope = {
+  governorateId: null,
+  districtId: null,
+  radiusKm: null,
+};
+
+const SMOUHA: FeedGeoScope = {
+  governorateId: "gov-alex",
+  districtId: "dist-smouha",
+  radiusKm: null,
+};
+
+describe("feedSearchParams (URL parsers)", () => {
+  it("parses valid values", () => {
+    expect(feedSearchParams.individuals.parse("true")).toBe(true);
+    expect(feedSearchParams.condition.parse("NeedsMaintenance")).toBe(
+      "NeedsMaintenance"
+    );
+    expect(feedSearchParams.radius.parse("10")).toBe("10");
+    expect(feedSearchParams.radius.parse("all")).toBe("all");
+    expect(feedSearchParams.minPrice.parse("1500")).toBe(1500);
+    expect(feedSearchParams.page.parse("3")).toBe(3);
+  });
+
+  it("rejects values the API would answer with 422", () => {
+    expect(feedSearchParams.condition.parse("Broken")).toBeNull();
+    expect(feedSearchParams.radius.parse("5")).toBeNull();
+    expect(feedSearchParams.minPrice.parse("abc")).toBeNull();
+  });
+
+  it("has guest-friendly defaults", () => {
+    expect(feedSearchParams.individuals.defaultValue).toBe(false);
+    expect(feedSearchParams.q.defaultValue).toBe("");
+    expect(feedSearchParams.page.defaultValue).toBe(1);
+  });
+});
+
+describe("resolveFeedRadius", () => {
+  it("is always full governorate when no district is chosen", () => {
+    expect(resolveFeedRadius("10", NO_GEO)).toBeNull();
+    expect(
+      resolveFeedRadius("0", { ...NO_GEO, governorateId: "gov-alex", radiusKm: 25 })
+    ).toBeNull();
+  });
+
+  it("prefers the URL filter, then the saved geo radius", () => {
+    expect(resolveFeedRadius("0", { ...SMOUHA, radiusKm: 25 })).toBe(0);
+    expect(resolveFeedRadius("all", { ...SMOUHA, radiusKm: 25 })).toBeNull();
+    expect(resolveFeedRadius(null, { ...SMOUHA, radiusKm: 25 })).toBe(25);
+    expect(resolveFeedRadius(null, SMOUHA)).toBeNull();
+  });
+
+  it("round-trips to the select value", () => {
+    expect(radiusToParam(null)).toBe("all");
+    expect(radiusToParam(0)).toBe("0");
+    expect(radiusToParam(25)).toBe("25");
+  });
+});
+
+describe("buildFeedQuery", () => {
+  it("sends only paging when nothing is selected (API defaults to Alexandria)", () => {
+    expect(buildFeedQuery(NO_FILTERS, NO_GEO)).toEqual({
+      governorateId: undefined,
+      districtId: undefined,
+      radiusKm: undefined,
+      categoryId: undefined,
+      condition: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      individualsOnly: undefined,
+      search: undefined,
+      page: 1,
+      pageSize: FEED_PAGE_SIZE,
+    });
+  });
+
+  it("maps every filter onto the frozen query contract", () => {
+    const query = buildFeedQuery(
+      {
+        individuals: true,
+        category: "cat-fridges",
+        condition: "NeedsMaintenance",
+        minPrice: 500,
+        maxPrice: 4000,
+        radius: "0",
+        q: "  توشيبا  ",
+        page: 2,
+      },
+      SMOUHA
+    );
+    expect(query).toMatchObject({
+      governorateId: "gov-alex",
+      districtId: "dist-smouha",
+      radiusKm: 0,
+      categoryId: "cat-fridges",
+      condition: "NeedsMaintenance",
+      minPrice: 500,
+      maxPrice: 4000,
+      individualsOnly: true,
+      search: "توشيبا",
+      page: 2,
+    });
+  });
+
+  it("drops the radius when there is no origin district", () => {
+    const query = buildFeedQuery(
+      { ...NO_FILTERS, radius: "10" },
+      { governorateId: "gov-alex", districtId: null, radiusKm: 25 }
+    );
+    expect(query.radiusKm).toBeUndefined();
+    expect(query.governorateId).toBe("gov-alex");
+  });
+
+  it("swaps an inverted price range and ignores negative prices", () => {
+    const swapped = buildFeedQuery(
+      { ...NO_FILTERS, minPrice: 9000, maxPrice: 1000 },
+      NO_GEO
+    );
+    expect(swapped.minPrice).toBe(1000);
+    expect(swapped.maxPrice).toBe(9000);
+
+    const negative = buildFeedQuery(
+      { ...NO_FILTERS, minPrice: -5, maxPrice: 300 },
+      NO_GEO
+    );
+    expect(negative.minPrice).toBeUndefined();
+    expect(negative.maxPrice).toBe(300);
+  });
+
+  it("caps the search term at 100 characters and normalizes the page", () => {
+    const query = buildFeedQuery(
+      { ...NO_FILTERS, q: "x".repeat(150), page: 0 },
+      NO_GEO
+    );
+    expect(query.search).toHaveLength(100);
+    expect(query.page).toBe(1);
+  });
+});
+
+describe("countActiveFeedFilters", () => {
+  it("counts only filters that differ from the defaults", () => {
+    expect(countActiveFeedFilters(NO_FILTERS)).toBe(0);
+    expect(
+      countActiveFeedFilters({
+        ...NO_FILTERS,
+        individuals: true,
+        q: "  ",
+        maxPrice: 100,
+        page: 4,
+      })
+    ).toBe(2);
+  });
+});

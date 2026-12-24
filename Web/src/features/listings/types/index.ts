@@ -153,3 +153,116 @@ export interface CreateListingReportResponse {
   autoHidden: boolean;
   openReportsCount: number;
 }
+
+// ---------------------------------------------------------------------------
+// Sprint 6 — public discovery, detail, contact reveal & favorites
+// ---------------------------------------------------------------------------
+
+/** `PagedResult<T>` as returned by the .NET API (offset paging). */
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export type SellerAccountType = "Individual" | "Merchant";
+
+/** Radius filter values accepted by `GET /api/listings` (omitted = full governorate). */
+export type FeedRadiusKm = 0 | 10 | 25;
+
+export interface PublicListingSummary {
+  id: string;
+  title: string;
+  priceEgp: number;
+  isNegotiable: boolean;
+  condition: ListingCondition;
+  hasDelivery: boolean;
+  isFeatured: boolean;
+  categoryId: string;
+  categoryNameAr: string;
+  categoryNameEn: string;
+  governorateId: string;
+  districtId: string;
+  districtNameAr: string;
+  districtNameEn: string;
+  coverPhotoUrl: string | null;
+  distanceKm: number | null;
+  sellerAccountType: SellerAccountType;
+  sellerIsVerifiedMerchant: boolean;
+  isFavorite: boolean;
+  createdAt: string;
+}
+
+export interface PublicListingPhoto {
+  id: string;
+  url: string;
+  sortOrder: number;
+  isCover: boolean;
+}
+
+export interface PublicListingSeller {
+  id: string;
+  displayName: string;
+  accountType: SellerAccountType;
+  showroomName: string | null;
+  isVerifiedMerchant: boolean;
+  memberSince: string;
+}
+
+export interface PublicListingDetail {
+  id: string;
+  title: string;
+  description: string;
+  priceEgp: number;
+  isNegotiable: boolean;
+  condition: ListingCondition;
+  defectDescription: string | null;
+  hasDelivery: boolean;
+  isFeatured: boolean;
+  attributesJson: string;
+  categoryId: string;
+  categoryNameAr: string;
+  categoryNameEn: string;
+  governorateId: string;
+  governorateNameAr: string;
+  governorateNameEn: string;
+  districtId: string;
+  districtNameAr: string;
+  districtNameEn: string;
+  photos: PublicListingPhoto[];
+  seller: PublicListingSeller;
+  viewCount: number;
+  isFavorite: boolean;
+  isOwner: boolean;
+  createdAt: string;
+  approvedAt: string | null;
+}
+
+/** Query string contract of `GET /api/listings`. */
+export interface PublicFeedQuery {
+  governorateId?: string;
+  districtId?: string;
+  radiusKm?: FeedRadiusKm;
+  categoryId?: string;
+  condition?: ListingCondition;
+  minPrice?: number;
+  maxPrice?: number;
+  individualsOnly?: boolean;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+export type ContactChannel = "phone" | "whatsapp";
+
+export interface ContactRevealResponse {
+  channel: ContactChannel;
+  phoneNumber: string;
+  whatsAppUrl: string;
+}
+
+export interface FavoriteToggleResponse {
+  listingId: string;
+  isFavorite: boolean;
+}

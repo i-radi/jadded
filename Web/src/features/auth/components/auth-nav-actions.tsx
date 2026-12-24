@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, List, LogOut, Plus, ShieldCheck, User } from "lucide-react";
+import {
+  BadgeCheck,
+  Heart,
+  List,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
@@ -38,6 +46,14 @@ export function AuthNavActions() {
         >
           <List className="size-4" />
           <span className="hidden md:inline">{t("nav.myListings")}</span>
+        </Link>
+        <Link
+          href="/favorites"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          aria-label={t("nav.favorites")}
+        >
+          <Heart className="size-4" />
+          <span className="hidden md:inline">{t("nav.favorites")}</span>
         </Link>
         {isAdmin ? (
           <Link

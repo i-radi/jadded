@@ -4,6 +4,7 @@ import { DirectionToggle } from "@/components/shared/direction-toggle";
 import { EnvironmentBadge } from "@/components/shared/environment-badge";
 import { SiteFooter } from "@/components/shared/site-footer";
 import { SiteHeaderBrand } from "@/components/shared/site-header-brand";
+import { SiteHeaderNav } from "@/components/shared/site-header-nav";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { brandConfig } from "@/config/brand";
 import { AuthNavActions } from "@/features/auth";
@@ -51,6 +52,7 @@ export default function RootLayout({
               <div className="flex items-center gap-2.5">
                 <SiteHeaderBrand />
                 <EnvironmentBadge />
+                <SiteHeaderNav />
               </div>
 
               <div className="flex items-center gap-2">

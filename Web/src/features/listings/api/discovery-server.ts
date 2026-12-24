@@ -1,0 +1,51 @@
+import "server-only";
+import { cache } from "react";
+import { env } from "@/config/env";
+import { createHttpClient } from "@/lib/api/http-client";
+import { isAppError } from "@/lib/errors/app-error";
+import { getAccessToken } from "@/lib/auth/session";
+import { discoveryDemo } from "@/features/listings/api/discovery-demo";
+import type { PublicListingDetail } from "@/features/listings/types";
+
+export type PublicListingServerResult =
+  | { status: "ok"; listing: PublicListingDetail }
+  | { status: "not-found" }
+  | { status: "unavailable" };
+
+/**
+ * Server-side read of the public detail endpoint (`GET /api/listings/{id}`).
+ *
+ * Wrapped in React `cache()` so `generateMetadata` (OpenGraph tags) and the
+ * page body share ONE upstream call per request — the endpoint increments
+ * `view_count`, so it must not be called twice for a single page open.
+ * The caller's access token is forwarded when present so `isFavorite` /
+ * `isOwner` are correct and the seller's own views are not counted.
+ */
+export const getPublicListingForRequest = cache(
+  async (id: string): Promise<PublicListingServerResult> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      const demo = discoveryDemo.getDetail(id);
+      return demo ? { status: "ok", listing: demo } : { status: "not-found" };
+    }
+
+    try {
+      const token = await getAccessToken();
+      const client = createHttpClient(env.API_BASE_URL);
+      const listing = await client.get<PublicListingDetail>(
+        `/listings/${encodeURIComponent(id)}`,
+        {
+          cache: "no-store",
+          timeoutMs: env.API_TIMEOUT_MS,
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        }
+      );
+      return { status: "ok", listing };
+    } catch (error) {
+      // 404 LISTING_NOT_FOUND (also what the `{id:guid}` route constraint returns).
+      if (isAppError(error) && (error.status === 404)) {
+        return { status: "not-found" };
+      }
+      return { status: "unavailable" };
+    }
+  }
+);
