@@ -77,9 +77,9 @@ export const orderColumns: ColumnDef<Order>[] = [
 `serializeTableQueryParams(params)` emits query strings that bind directly to ASP.NET Core `[FromQuery]` DTOs without custom model binders:
 
 ```text
-GET /api/products/paged?page=1&pageSize=10&search=desk&sortBy=price&sortDir=desc
-  &filters[0].field=category&filters[0].operator=eq&filters[0].value=Workspace
-  &filters[1].field=price&filters[1].operator=between&filters[1].value=50&filters[1].valueTo=300
+GET /api/admin/categories/paged?page=1&pageSize=10&search=sofa&sortBy=minAllowedPriceEgp&sortDir=desc
+  &filters[0].field=isActive&filters[0].operator=eq&filters[0].value=true
+  &filters[1].field=minAllowedPriceEgp&filters[1].operator=between&filters[1].value=50&filters[1].valueTo=300
 ```
 
 Drop these matching C# DTOs into your `.NET` Application/API layer:
@@ -116,11 +116,11 @@ In your `.NET` Controller:
 
 ```csharp
 [HttpGet("paged")]
-public async Task<ActionResult<PagedResult<ProductDto>>> GetPaged(
+public async Task<ActionResult<PagedResult<AdminCategorySummaryDto>>> GetPaged(
     [FromQuery] PagedQueryRequest request,
     CancellationToken ct)
 {
-    var result = await _sender.Send(new GetProductsPagedQuery(request), ct);
+    var result = await _sender.Send(new ListAdminCategoriesPagedRequest(request), ct);
     return Ok(result);
 }
 ```

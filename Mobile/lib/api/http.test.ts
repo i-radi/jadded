@@ -22,7 +22,7 @@ describe('http client', () => {
     } as unknown as Response)
 
     let nextCursor: string | null = null
-    const res = await apiFetch<Array<{ id: string }>>('/api/items', {
+    const res = await apiFetch<Array<{ id: string }>>('/api/listings/public', {
       auth: false,
       onHeaders: (h) => {
         nextCursor = h.get('X-Next-Cursor')
@@ -38,10 +38,10 @@ describe('http client', () => {
       ok: false,
       status: 404,
       headers: new Headers(),
-      text: async () => JSON.stringify({ success: false, error: { code: 'ITEM_NOT_FOUND', message: 'Missing' } }),
+      text: async () => JSON.stringify({ success: false, error: { code: 'LISTING_NOT_FOUND', message: 'Missing' } }),
     } as unknown as Response)
 
-    await expect(callApi('/api/items/123', { auth: false })).rejects.toBeInstanceOf(ApiRequestError)
+    await expect(callApi('/api/listings/123', { auth: false })).rejects.toBeInstanceOf(ApiRequestError)
   })
 
   it('shares a single refresh call across concurrent 401 responses', async () => {
@@ -85,7 +85,7 @@ describe('http client', () => {
       } as unknown as Response
     })
 
-    const [a, b] = await Promise.all([apiFetch('/api/items'), apiFetch('/api/items')])
+    const [a, b] = await Promise.all([apiFetch('/api/listings/public'), apiFetch('/api/listings/public')])
     expect(a.success).toBe(true)
     expect(b.success).toBe(true)
     expect(refreshCount).toBe(1)
@@ -120,7 +120,7 @@ describe('http client', () => {
       } as unknown as Response
     })
 
-    const res = await apiFetch('/api/items')
+    const res = await apiFetch('/api/listings/public')
     expect(res.success).toBe(false)
     expect(await getSession()).toBeNull()
   })

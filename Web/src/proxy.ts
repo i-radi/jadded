@@ -5,7 +5,6 @@ const REFRESH_TOKEN_COOKIE = "app_refresh_token";
 const SESSION_USER_COOKIE = "app_session_user";
 const PROTECTED_PREFIXES = [
   "/account",
-  "/dashboard",
   "/admin",
   "/complete-profile",
   "/sell",

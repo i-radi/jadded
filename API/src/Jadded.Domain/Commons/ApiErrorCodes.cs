@@ -52,12 +52,6 @@ public static class ApiErrorCodes
     public const string PaymentOutcomeUnknown = "PAYMENT_OUTCOME_UNKNOWN";
     public const string InvalidFile = "INVALID_FILE";
 
-    public const string ItemNotFound = "ITEM_NOT_FOUND";
-    public const string ItemDuplicateCode = "ITEM_DUPLICATE_CODE";
-
-    public const string ProductNotFound = "PRODUCT_NOT_FOUND";
-    public const string ProductDuplicateSku = "PRODUCT_DUPLICATE_SKU";
-
     public const string GovernorateNotFound = "GOVERNORATE_NOT_FOUND";
     public const string DistrictNotFound = "DISTRICT_NOT_FOUND";
     public const string GeoAreaInactive = "GEO_AREA_INACTIVE";

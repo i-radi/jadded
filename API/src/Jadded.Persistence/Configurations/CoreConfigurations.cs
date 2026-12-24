@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
-using Jadded.Domain.Items;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
@@ -109,23 +108,6 @@ internal sealed class WorkflowResourceRecordConfiguration : IEntityTypeConfigura
     }
 }
 
-internal sealed class SampleItemConfiguration : IEntityTypeConfiguration<SampleItem>
-{
-    public void Configure(EntityTypeBuilder<SampleItem> builder)
-    {
-        builder.ToTable("items", "public");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("id");
-        builder.Property(x => x.Code).HasColumnName("code").HasMaxLength(64);
-        builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(160);
-        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000);
-        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
-        builder.Property(x => x.OwnerId).HasColumnName("owner_id");
-        builder.HasIndex(x => x.Code).IsUnique().HasFilter("is_deleted = false");
-        builder.HasXminConcurrencyToken();
-    }
-}
-
 internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.User>
 {
     public void Configure(EntityTypeBuilder<Jadded.Domain.Users.User> builder)
@@ -206,27 +188,6 @@ internal sealed class UserExternalLoginConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(x => new { x.Provider, x.ProviderSubject }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.UserId, x.Provider }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => x.UserId).HasFilter("is_deleted = false");
-    }
-}
-
-internal sealed class ProductConfiguration : IEntityTypeConfiguration<Jadded.Domain.Products.Product>
-{
-    public void Configure(EntityTypeBuilder<Jadded.Domain.Products.Product> builder)
-    {
-        builder.ToTable("products", "public");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("id");
-        builder.Property(x => x.Sku).HasColumnName("sku").HasMaxLength(64);
-        builder.Property(x => x.Name).HasColumnName("name").HasMaxLength(160);
-        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000);
-        builder.Property(x => x.Category).HasColumnName("category").HasMaxLength(64);
-        builder.Property(x => x.Price).HasColumnName("price").HasPrecision(18, 2);
-        builder.Property(x => x.Currency).HasColumnName("currency").HasMaxLength(8);
-        builder.Property(x => x.Rating).HasColumnName("rating").HasPrecision(3, 2);
-        builder.Property(x => x.ReviewCount).HasColumnName("review_count");
-        builder.Property(x => x.InStock).HasColumnName("in_stock");
-        builder.Property(x => x.Badge).HasColumnName("badge").HasMaxLength(40);
-        builder.HasIndex(x => x.Sku).IsUnique().HasFilter("is_deleted = false");
     }
 }
 

@@ -5,7 +5,7 @@ description: Implement server-side DataTable filtering, sorting, and offset pagi
 
 # .NET DataTable Query Pattern (`API/`)
 
-1. **Define a `DataTableFieldMap<TEntity>`** in `ProductModels.cs` (or `<Entity>Models.cs`):
+1. **Define a `DataTableFieldMap<TEntity>`** in `<Entity>Models.cs` (for example `AdminCategoryModels.cs`):
    - Register allow-listed fields via `.AddString(...)`, `.AddDecimal(...)`, `.AddInt(...)`, `.AddBool(...)`, `.AddDateTime(...)`.
    - Mark searchable text fields with `searchable: true`.
 2. **Implement `List<Entity>PagedHandler.cs`**:

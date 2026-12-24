@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Jadded.Application.Common;
-using Jadded.Domain.Items;
+using Jadded.Domain.Categories;
 using Jadded.Domain.Logging;
 using Jadded.Persistence.Context;
 using Jadded.Persistence.Interceptors;
@@ -19,21 +19,20 @@ public sealed class SoftDeleteInterceptorTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
         await using var db = CreateDb(clock, new FixedActorContext(actorId));
 
-        var item = new SampleItem
+        var item = new Category
         {
             Id = Guid.NewGuid(),
-            Code = "ITEM-01",
-            Name = "Sample",
-            Status = SampleItemStatuses.Active,
+            Slug = "category-01",
+            NameEn = "Sample",
         };
-        db.SampleItems.Add(item);
+        db.Categories.Add(item);
         await db.SaveChangesAsync();
 
-        db.SampleItems.Remove(item);
+        db.Categories.Remove(item);
         await db.SaveChangesAsync();
 
-        var liveCount = await db.SampleItems.CountAsync();
-        var stored = await db.SampleItems.IgnoreQueryFilters().SingleAsync(x => x.Id == item.Id);
+        var liveCount = await db.Categories.CountAsync();
+        var stored = await db.Categories.IgnoreQueryFilters().SingleAsync(x => x.Id == item.Id);
 
         Assert.Equal(0, liveCount);
         Assert.True(stored.IsDeleted);
@@ -81,19 +80,18 @@ public sealed class SoftDeleteInterceptorTests
         // 1. Create as User A at T1
         await using (var db1 = CreateDb(clock, actorContext, dbName))
         {
-            db1.SampleItems.Add(new SampleItem
+            db1.Categories.Add(new Category
             {
                 Id = itemId,
-                Code = "ITEM-AUTO-01",
-                Name = "Original Name",
-                Status = SampleItemStatuses.Active,
+                Slug = "category-auto-01",
+                NameEn = "Original Name",
             });
             await db1.SaveChangesAsync();
         }
 
         await using (var verify1 = CreateDb(clock, actorContext, dbName))
         {
-            var created = await verify1.SampleItems.SingleAsync(x => x.Id == itemId);
+            var created = await verify1.Categories.SingleAsync(x => x.Id == itemId);
             Assert.Equal(t1.UtcDateTime, created.CreatedAt);
             Assert.Equal(userA, created.CreatedBy);
             Assert.Equal(t1.UtcDateTime, created.UpdatedAt);
@@ -110,8 +108,8 @@ public sealed class SoftDeleteInterceptorTests
 
         await using (var db2 = CreateDb(clock, actorContext, dbName))
         {
-            var item = await db2.SampleItems.SingleAsync(x => x.Id == itemId);
-            item.Name = "Updated Name";
+            var item = await db2.Categories.SingleAsync(x => x.Id == itemId);
+            item.NameEn = "Updated Name";
             item.CreatedAt = t2.UtcDateTime;
             item.CreatedBy = userB;
             await db2.SaveChangesAsync();
@@ -119,8 +117,8 @@ public sealed class SoftDeleteInterceptorTests
 
         await using (var verify2 = CreateDb(clock, actorContext, dbName))
         {
-            var updated = await verify2.SampleItems.SingleAsync(x => x.Id == itemId);
-            Assert.Equal("Updated Name", updated.Name);
+            var updated = await verify2.Categories.SingleAsync(x => x.Id == itemId);
+            Assert.Equal("Updated Name", updated.NameEn);
             Assert.Equal(t1.UtcDateTime, updated.CreatedAt);
             Assert.Equal(userA, updated.CreatedBy);
             Assert.Equal(t2.UtcDateTime, updated.UpdatedAt);
@@ -135,15 +133,15 @@ public sealed class SoftDeleteInterceptorTests
 
         await using (var db3 = CreateDb(clock, actorContext, dbName))
         {
-            var item = await db3.SampleItems.SingleAsync(x => x.Id == itemId);
-            db3.SampleItems.Remove(item);
+            var item = await db3.Categories.SingleAsync(x => x.Id == itemId);
+            db3.Categories.Remove(item);
             await db3.SaveChangesAsync();
         }
 
         await using (var verify3 = CreateDb(clock, actorContext, dbName))
         {
-            Assert.Equal(0, await verify3.SampleItems.CountAsync());
-            var deleted = await verify3.SampleItems.IgnoreQueryFilters().SingleAsync(x => x.Id == itemId);
+            Assert.Equal(0, await verify3.Categories.CountAsync());
+            var deleted = await verify3.Categories.IgnoreQueryFilters().SingleAsync(x => x.Id == itemId);
             Assert.True(deleted.IsDeleted);
             Assert.Equal(t3.UtcDateTime, deleted.DeletedAt);
             Assert.Equal(userC, deleted.DeletedBy);
@@ -167,27 +165,26 @@ public sealed class SoftDeleteInterceptorTests
 
         await using (var db = CreateDb(clock, actorContext, dbName))
         {
-            var item = new SampleItem
+            var item = new Category
             {
                 Id = itemId,
-                Code = "ITEM-JOB-01",
-                Name = "Job Item",
-                Status = SampleItemStatuses.Active,
+                Slug = "category-job-01",
+                NameEn = "Job Item",
             };
-            db.SampleItems.Add(item);
+            db.Categories.Add(item);
             await db.SaveChangesAsync();
 
             clock.Advance(TimeSpan.FromMinutes(10));
-            item.Name = "Job Item Updated";
+            item.NameEn = "Job Item Updated";
             await db.SaveChangesAsync();
 
             clock.Advance(TimeSpan.FromMinutes(10));
-            db.SampleItems.Remove(item);
+            db.Categories.Remove(item);
             await db.SaveChangesAsync();
         }
 
         await using var verify = CreateDb(clock, actorContext, dbName);
-        var stored = await verify.SampleItems.IgnoreQueryFilters().SingleAsync(x => x.Id == itemId);
+        var stored = await verify.Categories.IgnoreQueryFilters().SingleAsync(x => x.Id == itemId);
         Assert.Equal(expectedJobActor, stored.CreatedBy);
         Assert.Equal(expectedJobActor, stored.UpdatedBy);
         Assert.Equal(expectedJobActor, stored.DeletedBy);
