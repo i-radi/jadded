@@ -1,0 +1,224 @@
+# جَدِّد — قائمة فحص الطلوع للإنتاج (Production Go-Live Checklist)
+
+- **التاريخ:** 24 ديسمبر 2026
+- **لمن:** `@i-radi` — تمشي عليها بند بند قبل ما تعلن عن التطبيق.
+- **التفاصيل الكاملة لكل بند:** [التقرير الشامل للتكاملات](./integrations-master-report-ar.md) (رقم القسم مذكور جنب كل بند).
+- **نشر الموبايل على المتاجر:** [دليل النشر على Google Play و Apple](./store-publishing-guide-ar.md).
+- **قاعدة:** ممنوع كتابة أي مفتاح أو كلمة سر حقيقية في هذا الملف أو في git.
+
+**إزاي تستخدمها:** كل بند فيه «إيه المطلوب» و«إزاي أتأكد». ما تعلّمش ✅ إلا لما اختبار التأكد ينجح فعلاً على رابط الإنتاج — مش لما تضبط القيمة بس.
+
+**نموذج الإطلاق المعتمد:** مجاني بالكامل بحدود، بدون باقات مدفوعة ولا دفع. لذلك بنود الدفع كلها في المرحلة (هـ) المؤجلة.
+
+| الرمز | المعنى |
+| :-: | :--- |
+| 🔴 | مانع إطلاق — ما ينفعش تطلع من غيره |
+| 🟠 | لازم قبل الإعلانات المدفوعة أو قبل المتاجر |
+| 🟢 | مؤجل — بعد الإطلاق |
+| 🛠️ | محتاج كود من Sprint 8 أو 9 الأول |
+
+---
+
+## المرحلة (أ) — الحسابات اللي لازم تفتحها
+
+| # | الحساب | الرابط | التكلفة | الأولوية | تم؟ |
+| :-: | :--- | :--- | :--- | :-: | :-: |
+| أ1 | Google Cloud (مشروع عليه فوترة) | <https://console.cloud.google.com> | مجاني ضمن الحدود | 🔴 | ☐ |
+| أ2 | Neon (قاعدة البيانات) | <https://console.neon.tech> | مجاني | 🔴 | ☐ |
+| أ3 | Cloudflare (تخزين R2 + DNS) | <https://dash.cloudflare.com> | مجاني | 🔴 | ☐ |
+| أ4 | Resend (البريد) | <https://resend.com> | مجاني حتى 3,000 رسالة/شهر | 🔴 | ☐ |
+| أ5 | دومين خاص (موصى به بقوة) | أي مسجّل دومينات | سنوي | 🟠 | ☐ |
+| أ6 | Expo | <https://expo.dev> | مجاني | 🟠 | ☐ |
+| أ7 | Google Play Console | <https://play.google.com/console> | 25$ مرة واحدة | 🟠 | ☐ |
+| أ8 | Apple Developer Program | <https://developer.apple.com/programs/> | 99$ سنوياً | 🟠 | ☐ |
+| أ9 | Firebase (إشعارات أندرويد) | <https://console.firebase.google.com> | مجاني | 🟠 | ☐ |
+| أ10 | Meta Business (Pixel + صفحة + إعلانات) | <https://business.facebook.com> | مجاني | 🟠 | ☐ |
+| أ11 | Google Analytics 4 | <https://analytics.google.com> | مجاني | 🟠 | ☐ |
+| أ12 | Microsoft Clarity | <https://clarity.microsoft.com> | مجاني | 🟠 | ☐ |
+| أ13 | Sentry (تتبع الأخطاء) | <https://sentry.io> | مجاني | 🟠 | ☐ |
+| أ14 | Paymob (أو Kashier لو ما نفعش) | <https://accept.paymob.com> | عمولة على العمليات | 🟢 | ☐ |
+| أ15 | Meta WhatsApp Business (OTP) | <https://developers.facebook.com/apps> | بالرسالة | 🟢 | ☐ |
+
+---
+
+## المرحلة (ب) — الأساس: السيرفر وقاعدة البيانات 🔴
+
+### 1. قاعدة البيانات Neon *(التقرير: 4.1)*
+- ☐ أنشأت المشروع وقاعدة البيانات `jadded`.
+- ☐ نسخت رابط **Pooled** ورابط **Direct**.
+- ☐ أنشأت السرّين `DATABASE_URL` و`DIRECT_DATABASE_URL` في Secret Manager.
+- ☐ فعّلت النسخ الاحتياطي / الاستعادة لنقطة زمنية ودوّنت مدة الاحتفاظ.
+- **التأكد:** `https://<api-host>/health/ready` يرجع سليم، و`select count(*) from schema_migrations;` يعرض كل الترحيلات.
+
+### 2. مفتاح التوقيع ومفتاح التشفير *(4.2)*
+- ☐ ولّدت قيمتين عشوائيتين جديدتين (مش قيم التطوير).
+- ☐ خزّنتهم في السرّين `AUTH_SIGNING_KEY` و`SECRETS_ENCRYPTION_KEY`.
+- ☐ احتفظت بنسخة في مدير كلمات سر (ضياع `SECRETS_ENCRYPTION_KEY` = ضياع أي قيمة مشفّرة).
+- **التأكد:** الـ API بيشتغل في وضع Production من غير خطأ عند التشغيل.
+
+### 3. Google Cloud Run والنشر التلقائي *(4.3)*
+- ☐ فعّلت الواجهات: Cloud Run، Cloud Build، Artifact Registry، Secret Manager، IAM Credentials.
+- ☐ أنشأت حساب خدمة النشر بالأدوار المطلوبة.
+- ☐ أنشأت Workload Identity Pool ومزوّد GitHub مقيّد بالمستودع.
+- ☐ أضفت في GitHub Secrets: `GCP_PROJECT_ID`، `GCP_WORKLOAD_IDENTITY_PROVIDER`، `GCP_SERVICE_ACCOUNT`.
+- ☐ أضفت في GitHub Variables: `GCP_REGION` (اختار منطقة قريبة من مصر).
+- ☐ أنشأت بيئة `production` في GitHub وجعلت نفسي مراجعاً إلزامياً.
+- ☐ حساب تشغيل Cloud Run له دور **Secret Manager Secret Accessor** على كل الأسرار.
+- **التأكد:** بعد Push على `Production` والموافقة، اللوج بيطبع `Deployed Backend API URL`. ⚠️ العلامة الخضراء لوحدها مش دليل — لو القيم ناقصة الـ workflow بينجح من غير ما ينشر.
+
+### 4. حساب الأدمن الأول *(4.4)*
+- ☐ أضفت `BOOTSTRAP_ADMIN_EMAIL`، `BOOTSTRAP_ADMIN_PASSWORD`، `BOOTSTRAP_ADMIN_FULLNAME` في GitHub Secrets.
+- ☐ كلمة السر طويلة وفريدة ومش مستخدمة في أي مكان تاني.
+- **التأكد:** دخلت من `/login` وفتحت `/admin`.
+
+### 5. تخزين الصور R2 *(4.5)*
+- ☐ أنشأت الـ Bucket.
+- ☐ أنشأت API Token بصلاحية قراءة وكتابة على هذا الـ Bucket فقط.
+- ☐ أنشأت الأسرار `R2_ACCOUNT_ID`، `R2_ACCESS_KEY_ID`، `R2_SECRET_ACCESS_KEY`.
+- ☐ أضفتهم إلى `CLOUDRUN_API_SECRETS` **مع تكرار الأربعة الافتراضية** (ضبط المتغير بيستبدل القائمة كلها).
+- ☐ أضفت `FileStorage__R2__Bucket` إلى `CLOUDRUN_API_ENV_VARS`.
+- **التأكد:** نشرت إعلان بـ 3 صور على الإنتاج والصور ظهرت. ⚠️ من غير R2 النشر يبان سليم لحد أول صورة تترفع.
+
+### 6. البريد *(4.6)*
+- ☐ وثّقت دومين الإرسال (SPF + DKIM).
+- ☐ أنشأت مفتاح API وخزّنته في السر `RESEND_API_KEY` وأضفته إلى `CLOUDRUN_API_SECRETS`.
+- ☐ أضفت `Email__Provider=resend` و`Email__From` و`Email__TeamInbox`.
+- **التأكد:** سجّلت حساب جديد بإيميل والكود وصل خلال دقيقة ومش في الـ Spam. ⚠️ من غيره محدش يقدر يكمّل تسجيل بإيميل وباسورد.
+
+### 7. الروابط العامة *(4.8)*
+- ☐ حدّدت عنوان الويب النهائي (دومين خاص أو رابط Cloud Run).
+- ☐ `PublicWeb__BaseUrl` مضبوط في `CLOUDRUN_API_ENV_VARS`.
+- ☐ `SITE_URL` مضبوط على خدمة الويب. 🛠️ *(`STORY-054`: الـ workflow هيمرّره تلقائياً؛ لحد كده اضبطه يدوي من لوحة Cloud Run وراجعه بعد كل نشر.)*
+- ☐ `Cors__AllowedOrigins__0` مضبوط على عنوان الويب.
+- **التأكد:** شاركت إعلان على واتساب: المعاينة فيها الصورة والعنوان والسعر، واللينك بيفتح الإنتاج.
+
+### 8. إعدادات لازم تتأكد إنها مقفولة
+- ☐ `NEXT_PUBLIC_DEMO_MODE` قيمته `false` أو مش مضبوط. ⚠️ لو `true` أي حد يدخل بأي باسورد و`admin@jadded.eg` ياخد صلاحية أدمن.
+- ☐ `TestTools__Enabled` مش مضبوط على الإنتاج.
+- ☐ مفيش أي قيمة من `appsettings.Development.json` مستخدمة على الإنتاج.
+
+---
+
+## المرحلة (ج) — تجربة المستخدم الأساسية 🔴
+
+### 9. الدخول بجوجل *(4.7)*
+- ☐ ضبطت شاشة الموافقة (OAuth consent screen) ونشرتها.
+- ☐ أنشأت 3 Client IDs: Web، Android، iOS.
+- ☐ API: `OAuth__Google__ClientIds__0` (Web) و`__1` (iOS).
+- ☐ الويب: المتغير `NEXT_PUBLIC_GOOGLE_CLIENT_ID` في GitHub Variables.
+- ☐ الموبايل (EAS): `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`، `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`، `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`.
+- **التأكد:** زر جوجل ظاهر في `/login` والدخول بيعمل حساب.
+
+### 10. بنود محتاجة كود Sprint 8 🛠️
+| # | البند | القصة | التأكد | تم؟ |
+| :-: | :--- | :--- | :--- | :-: |
+| 10.1 | «نسيت كلمة السر» شغالة | `STORY-047` | طلبت إعادة تعيين ودخلت بالباسورد الجديد | ☐ |
+| 10.2 | الوظائف المجدولة شغالة (Cloud Scheduler) | `STORY-048` | `/health/jobs` سليم وآخر تشغيل من أقل من 24 ساعة | ☐ |
+| 10.3 | تجديد الإعلان المنتهي | `STORY-048` | جددت إعلان منتهي ورجع ظهر | ☐ |
+| 10.4 | إشعار «إعلانك اتنشر» | `STORY-049` | وصلني إيميل وإشعار بعد موافقة الأدمن | ☐ |
+| 10.5 | حذف الـ Endpoints والشاشات التجريبية | `STORY-050` | `/api/products` بيرجع 404 | ☐ |
+| 10.6 | قائمة الموبايل في الويب + ضغط الصور | `STORY-051` | رفعت صورة من كاميرا الموبايل ونجحت | ☐ |
+| 10.7 | أحياء برج العرب موجودة | `STORY-046` | الأحياء ظاهرة في اختيار المنطقة | ☐ |
+| 10.8 | وضع الإطلاق المجاني | `STORY-055` | صفحة الباقات مخفية، حد الفرد 5 والتاجر 3، وبادج «تاجر» ظاهر | ☐ |
+
+### 11. الاختبار الشخصي الكامل (من موبايل حقيقي على رابط الإنتاج)
+- ☐ سجّلت بجوجل.
+- ☐ سجّلت بإيميل وباسورد ووصلني الكود.
+- ☐ نشرت إعلان بـ 3 صور من الكاميرا.
+- ☐ وافقت عليه كأدمن ووصل إشعار للبائع.
+- ☐ فتحت الإعلان من حساب تاني وكشفت الرقم وفتح واتساب.
+- ☐ حطيته في المفضلة وشاركته على واتساب.
+- ☐ بلّغت عنه من حساب ثالث.
+- ☐ علّمته «تم البيع».
+- ☐ غيّرت اللغة لإنجليزي ورجعت عربي.
+- ☐ حذفت حساب تجريبي من `/account`.
+
+---
+
+## المرحلة (د) — قبل الإعلانات المدفوعة وقبل المتاجر 🟠
+
+### 12. القياس *(6.1)* 🛠️ `STORY-053`
+- ☐ أنشأت Meta Pixel و GA4 و Clarity.
+- ☐ ضبطت `NEXT_PUBLIC_META_PIXEL_ID`، `NEXT_PUBLIC_GA_MEASUREMENT_ID`، `NEXT_PUBLIC_CLARITY_PROJECT_ID` في GitHub Variables.
+- ☐ وثّقت الدومين في Meta (محتاج دومين خاص).
+- **التأكد:** إضافة Meta Pixel Helper بتعرض `PageView` و`CompleteRegistration`.
+
+### 13. المراقبة *(5.6)*
+- ☐ فحص Uptime على `/health/ready` وعلى الصفحة الرئيسية مع تنبيه بالإيميل.
+- ☐ Sentry متوصل بالـ API والويب والموبايل. 🛠️ `STORY-062`
+- ☐ جرّبت استعادة نسخة احتياطية من Neon مرة واحدة.
+
+### 14. الأمان 🛠️ `STORY-056`
+- ☐ رؤوس الأمان (HSTS، CSP…) موجودة.
+- ☐ صور إثبات الدفع مش متاحة من غير تسجيل دخول.
+- ☐ كلمة سر الأدمن الأول في Secret Manager مش متغير بيئة.
+- ☐ رقم الموبايل ما يتكررش بين حسابين.
+
+### 15. الصفحات القانونية 🛠️ `STORY-058`
+- ☐ الشروط، الخصوصية، نصائح الأمان، السلع الممنوعة، اتصل بنا — عربي وإنجليزي ومراجعة منك.
+- ☐ رابط حذف الحساب العام شغال: `https://<web-host>/delete-account`.
+
+### 16. الموبايل *(5.3، 5.5)*
+- ☐ `EXPO_TOKEN` في GitHub Secrets.
+- ☐ `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_WEB_URL` مضبوطين لبيئة `production` على expo.dev. ⚠️ من غيرهم التطبيق بيكلم `localhost`.
+- ☐ `google-services.json` مرفوع كسر ملف باسم `GOOGLE_SERVICES_JSON`.
+- ☐ مفتاح FCM V1 مرفوع في EAS Credentials.
+- ☐ Sign in with Apple مفعّل على App ID، و`OAuth__Apple__ClientIds__0` مضبوط.
+- ☐ نسخة الإنتاج المثبتة بتكلم API الإنتاج وزر جوجل ظاهر.
+- ☐ إشعار تجريبي وصل على جهاز حقيقي.
+- ☐ خلصت خطوات [دليل النشر على المتاجر](./store-publishing-guide-ar.md).
+
+### 17. لوحة الأدمن جاهزة للتشغيل
+- ☐ راجعت حدود الإعلانات المجانية (فرد / تاجر).
+- ☐ راجعت الحد الأدنى للسعر لكل فئة.
+- ☐ `Moderation.AutoHideReportThreshold` بالقيمة المناسبة (الافتراضي 3).
+- ☐ محافظة الإسكندرية وأحياء برج العرب مفعّلة.
+- ☐ حددت ميعادين ثابتين يومياً لمراجعة الإعلانات.
+
+---
+
+## المرحلة (هـ) — مؤجل: الدفع وواتساب 🟢
+
+> مش مطلوب للإطلاق المجاني. يتفتح بعد ما السوق يثبت (شروط الفتح في خطة التسويق، قسم 16.3).
+
+### 18. بوابة دفع واحدة *(5.1)* 🛠️ `STORY-069`
+- ☐ حاولت تفتح حساب تاجر على **Paymob**. لو اتقبل ← كمّل عليه. لو ما نفعش ← **Kashier**.
+- ☐ القرار النهائي اتسجّل هنا: البوابة المعتمدة = ____________
+- ☐ البوابة التانية وكل المحوّلات غير المستخدمة اتشالت من الكود والإعدادات.
+- ☐ كل مفاتيح البوابة المعتمدة مضبوطة (Paymob محتاج الأربعة: `SecretKey`، `PublicKey`، `HmacSecret`، `IntegrationId`).
+- ☐ سجّلت رابط الـ Webhook في لوحة البوابة: `https://<api-host>/api/webhooks/payments/paymob` (أو `/kashier`).
+- **التأكد (في وضع الاختبار قبل التشغيل الفعلي):** دفعة ناجحة فعّلت التمييز؛ إعادة إرسال نفس الـ Callback ما عملتش حاجة؛ توقيع غلط رجّع `401`.
+
+### 19. الدفع اليدوي (InstaPay / فودافون كاش) *(4.9)*
+- ☐ قررت: هيتفعّل مع فتح الدفع ولا لأ.
+- ☐ لو آه: البيانات مدخلة في `/admin/payments`.
+
+### 20. WhatsApp OTP *(5.2)*
+- ☐ قالب `jadded_otp` معتمد من Meta.
+- ☐ `Whatsapp__AccessToken` و`Whatsapp__PhoneNumberId` مضبوطين.
+- ☐ ⚠️ ما تفعّلش `Auth.RequireWhatsAppOtpOnFirstListing` قبل اعتماد القالب — هيوقف كل البائعين.
+
+---
+
+## المرحلة (و) — يوم الإطلاق
+
+- ☐ كل بنود 🔴 عليها ✅.
+- ☐ فيه 50 إعلان حقيقي على الأقل، منهم 30 من أفراد.
+- ☐ حصة إعلانات التجار ≤ 40%.
+- ☐ رقم واتساب الدعم شغال ومكتوب في صفحة «اتصل بنا».
+- ☐ صفحة فيسبوك وإنستجرام جاهزين وعليهم اللينك.
+- ☐ حد الإنفاق في حساب إعلانات Meta مضبوط على 5,000 ج.
+- ☐ عارف هتعمل إيه لو السيرفر وقع: مين يتبلّغ، وإزاي ترجع لنسخة سابقة من Cloud Run (Revisions ← Manage traffic).
+
+---
+
+## ملحق — أسماء المتغيرات في مكان واحد
+
+| المكان | الأسماء |
+| :--- | :--- |
+| **Secret Manager** | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SIGNING_KEY`, `SECRETS_ENCRYPTION_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY` |
+| **GitHub Secrets** | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_FULLNAME`, `EXPO_TOKEN` |
+| **GitHub Variables** | `GCP_REGION`, `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (+ بعد Sprint 8: `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID`) |
+| **داخل `CLOUDRUN_API_ENV_VARS`** | `PublicWeb__BaseUrl`, `Email__Provider`, `Email__From`, `Email__TeamInbox`, `FileStorage__R2__Bucket`, `OAuth__Google__ClientIds__0`, `OAuth__Google__ClientIds__1`, `OAuth__Apple__ClientIds__0`, `Cors__AllowedOrigins__0` |
+| **خدمة الويب على Cloud Run** | `SITE_URL` |
+| **EAS (بيئة production)** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`، وسر الملف `GOOGLE_SERVICES_JSON` |
