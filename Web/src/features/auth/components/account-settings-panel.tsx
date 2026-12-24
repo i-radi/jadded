@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { authKeys } from "@/features/auth/api/auth-api";
+import { AvatarUploader } from "@/features/auth/components/avatar-uploader";
 import { useCurrentUser, useDeleteAccount } from "@/features/auth/hooks/use-auth";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -91,6 +92,9 @@ export function AccountSettingsPanel({
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <div className="pb-2">
+            <AvatarUploader name={user.fullName} avatarUrl={user.avatarUrl} />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <p>
               <strong className="text-foreground">

@@ -10,6 +10,8 @@ export interface AuthUser {
   roles?: string[]
   isEmailVerified: boolean
   requiresProfileCompletion: boolean
+  /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null
 }
 
 export interface AuthSession {

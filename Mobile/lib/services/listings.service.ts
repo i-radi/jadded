@@ -310,6 +310,8 @@ export interface PublicListingSeller {
   showroomName: string | null
   isVerifiedMerchant: boolean
   memberSince: string
+  /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null
 }
 
 export interface PublicListingDetail {

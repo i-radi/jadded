@@ -234,6 +234,13 @@ export const ar: Record<WebTranslationKey, string> = {
   "account.deleteBtn": "حذف حسابي نهائياً",
   "account.deleteConfirm": "تأكيد الحذف النهائي",
   "account.cancel": "إلغاء",
+  "account.avatarChange": "تغيير الصورة",
+  "account.avatarRemove": "حذف الصورة",
+  "account.avatarUploading": "جارٍ الرفع...",
+  "account.avatarRemoving": "جارٍ الحذف...",
+  "account.avatarHint": "JPEG أو PNG أو WebP بحد أقصى 5 ميجابايت.",
+  "toast.avatarUpdated": "تم تحديث صورة الملف الشخصي.",
+  "toast.avatarRemoved": "تم حذف صورة الملف الشخصي.",
 
   "adminUsers.colRole": "الدور",
   "adminUsers.roleAdmin": "أدمن",

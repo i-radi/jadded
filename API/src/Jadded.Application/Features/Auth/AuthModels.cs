@@ -15,7 +15,8 @@ public sealed record AuthUserDto(
     bool RequiresProfileCompletion,
     string AccountType,
     string? ShowroomName,
-    bool IsVerifiedMerchant);
+    bool IsVerifiedMerchant,
+    string? AvatarUrl);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -58,7 +59,8 @@ internal static class AuthMapper
             string.IsNullOrWhiteSpace(user.PhoneNumber),
             user.AccountType,
             user.ShowroomName,
-            user.IsVerifiedMerchant);
+            user.IsVerifiedMerchant,
+            user.AvatarUrl);
 
     public static AuthResponse ToResponse(User user, TokenPairResult tokens) =>
         new(

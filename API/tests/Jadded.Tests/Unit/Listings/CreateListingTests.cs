@@ -207,7 +207,7 @@ public sealed class CreateListingTests
         Assert.Equal("Account banned", listingAfterBan.ModerationNote);
 
         // DeleteMyAccountHandler soft-deletes seller's listings and photos
-        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(seller.Id, seller.Email), new NoOpAccessTokenStateCheck(), clock);
+        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(seller.Id, seller.Email), new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
         var delRes = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(delRes.Succeeded);
 

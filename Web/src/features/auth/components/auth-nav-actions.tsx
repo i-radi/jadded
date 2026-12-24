@@ -9,8 +9,8 @@ import {
   LogOut,
   Plus,
   ShieldCheck,
-  User,
 } from "lucide-react";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
@@ -75,9 +75,14 @@ export function AuthNavActions() {
         ) : null}
         <Link
           href="/account"
-          className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-full bg-secondary py-1 ps-1 pe-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex"
         >
-          <User className="size-3.5 text-primary" />
+          <UserAvatar
+            name={user.fullName}
+            avatarUrl={user.avatarUrl}
+            size="sm"
+            className="bg-background"
+          />
           <span>{user.fullName}</span>
           {user.isVerifiedMerchant ? (
             <Badge variant="default" className="ms-1 gap-1 px-1.5 py-0 text-[10px]">

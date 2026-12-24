@@ -32,6 +32,7 @@ import { SellerBadge } from '@/components/listings/ListingCard'
 import { ReportListingModal } from '@/components/listings/ReportListingModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
@@ -382,10 +383,22 @@ export default function ListingDetailScreen() {
 
           <Card style={s.sectionCard}>
             <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('detail.sellerTitle')}</Text>
-            <Text style={[s.sellerName, rtlText(isRTL)]}>{detail.seller.showroomName || detail.seller.displayName}</Text>
-            {detail.seller.showroomName ? (
-              <Text style={[s.metaTxt, rtlText(isRTL)]}>{detail.seller.displayName}</Text>
-            ) : null}
+            <View style={s.sellerRow}>
+              <UserAvatar
+                name={detail.seller.showroomName || detail.seller.displayName}
+                avatarUrl={detail.seller.avatarUrl}
+                size={44}
+                testID="detail-seller-avatar"
+              />
+              <View style={s.sellerInfo}>
+                <Text style={[s.sellerName, rtlText(isRTL)]}>
+                  {detail.seller.showroomName || detail.seller.displayName}
+                </Text>
+                {detail.seller.showroomName ? (
+                  <Text style={[s.metaTxt, rtlText(isRTL)]}>{detail.seller.displayName}</Text>
+                ) : null}
+              </View>
+            </View>
             <SellerBadge
               accountType={detail.seller.accountType}
               isVerifiedMerchant={detail.seller.isVerifiedMerchant}
@@ -537,6 +550,8 @@ const s = StyleSheet.create({
   defectLabel: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#92400E' },
   defectTxt: { fontFamily: fonts.regular, fontSize: 13.5, color: '#92400E' },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.text },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sellerInfo: { flex: 1, gap: 2 },
   sellerName: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
   reportBtn: {
     flexDirection: 'row',

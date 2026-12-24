@@ -1,7 +1,9 @@
 import {
   register,
+  removeAvatar,
   resendEmailOtp,
   updateProfile,
+  uploadAvatar,
   verifyEmailOtp,
 } from '@/lib/services/auth.service'
 
@@ -123,5 +125,84 @@ describe('auth.service email OTP endpoints', () => {
       expect.stringContaining('/api/auth/profile'),
       expect.objectContaining({ method: 'PUT' })
     )
+  })
+
+  describe('avatar endpoints', () => {
+    const user = {
+      id: 'u-1',
+      fullName: 'Buyer',
+      email: 'buyer@jadded.eg',
+      isEmailVerified: true,
+      requiresProfileCompletion: false,
+    }
+
+    it('uploadAvatar posts FormData with a single `file` field to /api/auth/me/avatar', async () => {
+      const updated = { ...user, avatarUrl: '/api/auth/avatars/u1/abc.png' }
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: updated }),
+      } as unknown as Response)
+      const append = jest.spyOn(FormData.prototype, 'append')
+
+      const result = await uploadAvatar({ uri: 'file:///tmp/me.png', name: 'me.png', type: 'image/png' })
+
+      expect(result).toEqual(updated)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/auth\/me\/avatar$/)
+      expect(init.method).toBe('POST')
+      expect(init.body).toBeInstanceOf(FormData)
+      expect(init.headers['Content-Type']).toBeUndefined()
+      expect(append).toHaveBeenCalledTimes(1)
+      expect(append).toHaveBeenCalledWith('file', { uri: 'file:///tmp/me.png', name: 'me.png', type: 'image/png' })
+      append.mockRestore()
+    })
+
+    it('uploadAvatar defaults the file name and type', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: user }),
+      } as unknown as Response)
+      const append = jest.spyOn(FormData.prototype, 'append')
+
+      await uploadAvatar({ uri: 'file:///tmp/me' })
+
+      expect(append).toHaveBeenCalledWith('file', { uri: 'file:///tmp/me', name: 'avatar.jpg', type: 'image/jpeg' })
+      append.mockRestore()
+    })
+
+    it.each(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE'])('uploadAvatar surfaces HTTP 422 %s as ApiRequestError', async (code) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: false, error: { code, message: code } }),
+      } as unknown as Response)
+
+      await expect(uploadAvatar({ uri: 'file:///tmp/me.gif' })).rejects.toMatchObject({
+        name: 'ApiRequestError',
+        code,
+      })
+    })
+
+    it('removeAvatar sends DELETE /api/auth/me/avatar and returns the updated user', async () => {
+      const cleared = { ...user, avatarUrl: null }
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: cleared }),
+      } as unknown as Response)
+
+      const result = await removeAvatar()
+
+      expect(result).toEqual(cleared)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/auth\/me\/avatar$/)
+      expect(init.method).toBe('DELETE')
+    })
   })
 })

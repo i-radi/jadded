@@ -19,7 +19,8 @@ public sealed record AdminUserSummaryDto(
     bool IsBanned,
     string? BanReason,
     DateTime? BannedAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? AvatarUrl);
 
 public sealed record VerifyMerchantBody(bool Verified, string? Note);
 
@@ -50,7 +51,8 @@ internal static class AdminUserMapper
             user.IsBanned,
             user.BanReason,
             user.BannedAt,
-            user.CreatedAt);
+            user.CreatedAt,
+            user.AvatarUrl);
 }
 
 internal static class AdminUserDataTableMap

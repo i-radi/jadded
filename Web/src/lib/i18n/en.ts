@@ -238,6 +238,13 @@ export const en = {
   "account.deleteBtn": "Delete My Account",
   "account.deleteConfirm": "Confirm Permanent Deletion",
   "account.cancel": "Cancel",
+  "account.avatarChange": "Change photo",
+  "account.avatarRemove": "Remove photo",
+  "account.avatarUploading": "Uploading...",
+  "account.avatarRemoving": "Removing...",
+  "account.avatarHint": "JPEG, PNG or WebP, up to 5 MB.",
+  "toast.avatarUpdated": "Profile photo updated.",
+  "toast.avatarRemoved": "Profile photo removed.",
 
   "adminUsers.colRole": "Role",
   "adminUsers.roleAdmin": "Admin",

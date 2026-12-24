@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -125,6 +126,10 @@ export function ListingDetailView({
     listing.seller.isVerifiedMerchant
   );
   const isMerchant = listing.seller.accountType === "Merchant";
+  const sellerName =
+    isMerchant && listing.seller.showroomName
+      ? listing.seller.showroomName
+      : listing.seller.displayName;
   const category = findCategoryById(categories, listing.categoryId);
   const attributes = parseListingAttributes(
     listing.attributesJson,
@@ -308,18 +313,24 @@ export function ListingDetailView({
               {t("listingDetail.sellerTitle")}
             </h2>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                {isMerchant ? (
-                  <Store className="size-5" aria-hidden="true" />
-                ) : (
-                  <User className="size-5" aria-hidden="true" />
-                )}
-              </span>
+              {listing.seller.avatarUrl ? (
+                <UserAvatar
+                  name={sellerName}
+                  avatarUrl={listing.seller.avatarUrl}
+                  size="md"
+                />
+              ) : (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  {isMerchant ? (
+                    <Store className="size-5" aria-hidden="true" />
+                  ) : (
+                    <User className="size-5" aria-hidden="true" />
+                  )}
+                </span>
+              )}
               <div className="min-w-0 space-y-1">
                 <p className="truncate font-semibold text-foreground">
-                  {isMerchant && listing.seller.showroomName
-                    ? listing.seller.showroomName
-                    : listing.seller.displayName}
+                  {sellerName}
                 </p>
                 <Badge variant={sellerBadge.variant} className="gap-1">
                   {listing.seller.isVerifiedMerchant && isMerchant ? (

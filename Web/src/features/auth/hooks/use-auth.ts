@@ -11,6 +11,7 @@ import type {
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
+import type { AuthUser } from "@/types/common";
 
 export function useCurrentUser() {
   return useQuery({
@@ -84,6 +85,39 @@ export function useUpdateProfile(redirectTo = "/") {
       router.refresh();
     },
   });
+}
+
+function useAvatarMutation<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<AuthUser>,
+  successKey: "toast.avatarUpdated" | "toast.avatarRemoved"
+) {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn,
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      toast.success(t(successKey));
+      // /api/auth/me re-reads the profile and refreshes the session cookie.
+      void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+    },
+  });
+}
+
+export function useUploadAvatar() {
+  return useAvatarMutation(
+    (file: File) => authApi.uploadAvatar(file),
+    "toast.avatarUpdated"
+  );
+}
+
+export function useRemoveAvatar() {
+  return useAvatarMutation<void>(
+    () => authApi.removeAvatar(),
+    "toast.avatarRemoved"
+  );
 }
 
 export function useRegister() {

@@ -33,6 +33,8 @@ export interface AuthUser {
   accountType?: UserAccountType;
   showroomName?: string | null;
   isVerifiedMerchant?: boolean;
+  /** Absolute URL, or an API-relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null;
 }
 
 export interface AuthTokenResponse {

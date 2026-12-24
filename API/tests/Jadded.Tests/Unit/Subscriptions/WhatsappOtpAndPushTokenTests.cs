@@ -285,7 +285,7 @@ public sealed class WhatsappOtpAndPushTokenTests
         db.Users.Add(admin);
         await db.SaveChangesAsync();
 
-        var deleted = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Individual.Id), new NoOpTokenState(), world.Clock)
+        var deleted = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Individual.Id), new NoOpTokenState(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), world.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance)
             .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(deleted.Succeeded);
 

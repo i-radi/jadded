@@ -221,6 +221,8 @@ export interface PublicListingSeller {
   showroomName: string | null;
   isVerifiedMerchant: boolean;
   memberSince: string;
+  /** Absolute URL, or an API-relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null;
 }
 
 export interface PublicListingDetail {

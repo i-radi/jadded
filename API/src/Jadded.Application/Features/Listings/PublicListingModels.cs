@@ -34,7 +34,8 @@ public sealed record PublicListingSellerDto(
     string AccountType,
     string? ShowroomName,
     bool IsVerifiedMerchant,
-    DateTime MemberSince);
+    DateTime MemberSince,
+    string? AvatarUrl);
 
 /// <summary>Buyer-facing listing detail. It never carries the seller's phone number; see contact reveal.</summary>
 public sealed record PublicListingDetailDto(

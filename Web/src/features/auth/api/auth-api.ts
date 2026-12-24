@@ -47,6 +47,16 @@ export const authApi = {
       showroomName:
         payload.accountType === "Merchant" ? payload.showroomName : undefined,
     }),
+  /** `POST /auth/me/avatar` — multipart field `file`; returns the updated user. */
+  uploadAvatar: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiClient.post<AuthUser>("/auth/me/avatar", formData, {
+      timeoutMs: 30_000,
+    });
+  },
+  /** `DELETE /auth/me/avatar` — idempotent; returns the updated user. */
+  removeAvatar: () => apiClient.delete<AuthUser>("/auth/me/avatar"),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
   deleteAccount: () =>
     authHttpClient.post<{ success: boolean }>("/delete-account"),

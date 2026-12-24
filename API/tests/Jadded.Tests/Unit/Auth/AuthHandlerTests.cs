@@ -169,7 +169,7 @@ public sealed class AuthHandlerTests
 
         // Self-service account deletion anonymizes PII, revokes tokens, and logs audit
         var userCtx = new TestCurrentUser(userId, "ali@jadded.eg");
-        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), clock);
+        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
         var deleteResult = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(deleteResult.Succeeded);
         Assert.Equal(HttpStatusCode.NoContent, deleteResult.StatusCode);

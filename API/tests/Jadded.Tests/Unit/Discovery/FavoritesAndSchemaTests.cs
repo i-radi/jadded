@@ -126,7 +126,7 @@ public sealed class FavoritesAndSchemaTests
         await AddAsync(world, world.Buyer.Id, other.Id);
         await AddAsync(world, world.ProSeller.Id, listing.Id);
 
-        var response = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Buyer.Id), new NoOpTokenState(), world.Clock)
+        var response = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Buyer.Id), new NoOpTokenState(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), world.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance)
             .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(response.Succeeded);
 

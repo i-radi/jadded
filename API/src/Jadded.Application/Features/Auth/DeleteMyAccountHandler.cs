@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
@@ -15,7 +16,9 @@ public sealed class DeleteMyAccountHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IAccessTokenStateCheck accessTokenStateCheck,
-    TimeProvider timeProvider)
+    IFileStorage fileStorage,
+    TimeProvider timeProvider,
+    ILogger<DeleteMyAccountHandler> logger)
     : ResponseHandler, IRequestHandler<DeleteMyAccountRequest, Response<Unit>>
 {
     public async Task<Response<Unit>> Handle(DeleteMyAccountRequest request, CancellationToken cancellationToken)
@@ -33,6 +36,9 @@ public sealed class DeleteMyAccountHandler(
         user.PhoneNumber = null;
         user.IsPhoneVerified = false;
         user.ShowroomName = null;
+        var avatarStorageKey = user.AvatarStorageKey;
+        user.AvatarStorageKey = null;
+        user.AvatarUrl = null;
         user.IsVerifiedMerchant = false;
         user.MerchantVerifiedAt = null;
         user.IsActive = false;
@@ -131,6 +137,7 @@ public sealed class DeleteMyAccountHandler(
         });
 
         await db.SaveChangesAsync(cancellationToken);
+        await UserAvatarStorage.TryDeleteAsync(fileStorage, avatarStorageKey, logger);
         accessTokenStateCheck.InvalidateUser(user.Id);
         return NoContent();
     }

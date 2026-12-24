@@ -54,6 +54,8 @@ export interface AuthUserProfile {
   accountType?: UserAccountType
   showroomName?: string | null
   isVerifiedMerchant?: boolean
+  /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -115,6 +117,39 @@ export async function getMe(): Promise<AuthUserProfile> {
 
 export async function deleteMyAccount(): Promise<void> {
   await callApi('/api/auth/me', {
+    method: 'DELETE',
+  })
+}
+
+export interface AvatarUploadAsset {
+  uri: string
+  name?: string
+  type?: string
+}
+
+/**
+ * Uploads the profile photo (JPEG / PNG / WebP, up to 5 MB) as multipart field `file`.
+ * Throws `ApiRequestError` with `FILE_TOO_LARGE` or `INVALID_FILE_TYPE`.
+ */
+export async function uploadAvatar(file: AvatarUploadAsset): Promise<AuthUser> {
+  const formData = new FormData()
+  const filePayload = {
+    uri: file.uri,
+    name: file.name ?? 'avatar.jpg',
+    type: file.type ?? 'image/jpeg',
+  }
+  formData.append('file', filePayload as unknown as Blob)
+
+  return callApi<AuthUser>('/api/auth/me/avatar', {
+    method: 'POST',
+    body: formData,
+    timeoutMs: 30_000,
+  })
+}
+
+/** Removes the profile photo. Idempotent: succeeds when there is none. */
+export async function removeAvatar(): Promise<AuthUser> {
+  return callApi<AuthUser>('/api/auth/me/avatar', {
     method: 'DELETE',
   })
 }

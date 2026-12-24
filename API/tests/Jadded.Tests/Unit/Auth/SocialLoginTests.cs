@@ -264,7 +264,7 @@ public sealed class SocialLoginTests
         });
         await db.SaveChangesAsync();
 
-        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(firstUserId, "resignup@jadded.eg"), new NoOpAccessTokenStateCheck(), clock);
+        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(firstUserId, "resignup@jadded.eg"), new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
         var deleteRes = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(deleteRes.Succeeded);
 

@@ -19,6 +19,8 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     public bool IsBanned { get; set; }
     public string? BanReason { get; set; }
     public DateTime? BannedAt { get; set; }
+    public string? AvatarStorageKey { get; set; }
+    public string? AvatarUrl { get; set; }
 }
 
 public static class UserRoles
