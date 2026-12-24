@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid, Tags } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -17,6 +17,13 @@ export function SiteHeaderNav() {
       >
         <LayoutGrid className="size-4" aria-hidden="true" />
         <span>{t("nav.browse")}</span>
+      </Link>
+      <Link
+        href="/pricing"
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        <Tags className="size-4" aria-hidden="true" />
+        <span>{t("nav.pricing")}</span>
       </Link>
     </nav>
   );

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Alert, FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +18,14 @@ import {
   type SellerListingSummary,
   type SellerQuotaStatus,
 } from '@/lib/services/listings.service'
+import {
+  boostListing,
+  getMySubscription,
+  type MySubscription,
+} from '@/lib/services/subscriptions.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
+import { formatShortDate } from '@/lib/utils/format'
+import { describeSubscriptionError, errorCodeOf } from '@/lib/utils/subscription-errors'
 
 const STATUS_FILTERS: Array<ListingStatus | 'All'> = [
   'All',
@@ -48,8 +55,11 @@ function statusTone(status: ListingStatus): 'neutral' | 'success' | 'danger' | '
 
 export default function MyListingsScreen() {
   const router = useRouter()
-  const { t, isRTL } = useI18n()
+  const { t, lang, isRTL } = useI18n()
+  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
 
+  const [subscription, setSubscription] = useState<MySubscription | null>(null)
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<ListingStatus | 'All'>('All')
   const [quota, setQuota] = useState<SellerQuotaStatus | null>(null)
   const [items, setItems] = useState<SellerListingSummary[]>([])
@@ -61,8 +71,10 @@ export default function MyListingsScreen() {
     setLoading(true)
     setErrorMsg(null)
     try {
-      const [q, page] = await Promise.all([
+      const [q, sub, page] = await Promise.all([
         getSellerQuota().catch(() => null),
+        // Boost balance and which listings are already featured; optional for this screen.
+        getMySubscription().catch(() => null),
         listMyListings({
           page: 1,
           pageSize: 50,
@@ -70,6 +82,7 @@ export default function MyListingsScreen() {
         }),
       ])
       setQuota(q)
+      setSubscription(sub)
       setItems(page.items)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
@@ -118,6 +131,45 @@ export default function MyListingsScreen() {
     ])
   }
 
+  const goToPricing = () => router.push('/subscription/pricing' as Href)
+
+  const runBoost = async (id: string) => {
+    setBusyId(id)
+    setErrorMsg(null)
+    setNoticeMsg(null)
+    try {
+      const res = await boostListing(id)
+      setNoticeMsg(
+        t('boost.success', {
+          date: formatShortDate(res.featuredUntil, dateLocale),
+          remaining: res.boostsRemaining,
+        }),
+      )
+      await loadData()
+    } catch (err) {
+      if (errorCodeOf(err) === 'BOOST_NOT_AVAILABLE') {
+        Alert.alert(t('boost.unavailableTitle'), t('boost.err.notAvailable'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('boost.viewPlans'), onPress: goToPricing },
+        ])
+      } else {
+        setErrorMsg(describeSubscriptionError(err, t))
+      }
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleBoost = (id: string) => {
+    const message = subscription
+      ? t('boost.confirmMsgRemaining', { remaining: subscription.boostsRemaining })
+      : t('boost.confirmMsg')
+    Alert.alert(t('boost.confirmTitle'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('boost.action'), onPress: () => void runBoost(id) },
+    ])
+  }
+
   const handleDelete = (id: string) => {
     Alert.alert(t('listings.mine.deleteConfirmTitle'), t('listings.mine.deleteConfirmMsg'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -159,11 +211,16 @@ export default function MyListingsScreen() {
           <View style={s.quotaWrap}>
             <Card style={s.quotaCard}>
               <Text style={[s.quotaTxt, rtlText(isRTL)]}>
-                {t('listings.create.quotaBanner', {
-                  active: quota.activeListingsCount,
-                  max: quota.maxActiveListings,
-                })}
+                {quota.maxActiveListings === null
+                  ? t('listings.create.quotaBannerUnlimited', { active: quota.activeListingsCount })
+                  : t('listings.create.quotaBanner', {
+                      active: quota.activeListingsCount,
+                      max: quota.maxActiveListings,
+                    })}
               </Text>
+              <TouchableOpacity onPress={() => router.push('/subscription' as Href)} testID="mine-subscription-link">
+                <Text style={[s.quotaLink, rtlText(isRTL)]}>{t('subscription.title')}</Text>
+              </TouchableOpacity>
             </Card>
           </View>
         ) : null}
@@ -188,6 +245,7 @@ export default function MyListingsScreen() {
         </View>
 
         {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+        {noticeMsg ? <Text style={[s.notice, rtlText(isRTL)]}>{noticeMsg}</Text> : null}
 
         <FlatList
           data={items}
@@ -211,6 +269,8 @@ export default function MyListingsScreen() {
             const canResubmit = item.status === 'NeedsRevision'
             const canMarkSold = item.status === 'Approved'
             const canDelete = item.status !== 'SuspendedByReports'
+            const featured = subscription?.listings.find((l) => l.id === item.id && l.isFeatured) ?? null
+            const canBoost = item.status === 'Approved' && !featured
 
             return (
               <Card style={s.itemCard}>
@@ -232,7 +292,15 @@ export default function MyListingsScreen() {
                     <View style={s.badgeRow}>
                       <Badge label={t(`listings.status.${item.status}`)} tone={statusTone(item.status)} />
                       <Badge label={t(`listings.create.condition.${item.condition}`)} tone="neutral" />
+                      {featured ? <Badge label={t('discovery.featured')} tone="warning" /> : null}
                     </View>
+                    {featured?.featuredUntil ? (
+                      <Text style={[s.featuredTxt, rtlText(isRTL)]}>
+                        {t('subscription.featuredUntil', {
+                          date: formatShortDate(featured.featuredUntil, dateLocale),
+                        })}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -274,6 +342,16 @@ export default function MyListingsScreen() {
                       <Text style={s.primaryChipTxt}>{t('listings.mine.markSold')}</Text>
                     </TouchableOpacity>
                   ) : null}
+                  {canBoost ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.boostChip]}
+                      disabled={isBusy}
+                      onPress={() => handleBoost(item.id)}
+                      testID={`boost-listing-${item.id}`}
+                    >
+                      <Text style={s.boostChipTxt}>{t('boost.action')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
                   {canDelete ? (
                     <TouchableOpacity
                       style={[s.actionChip, s.dangerChip]}
@@ -313,7 +391,12 @@ const s = StyleSheet.create({
   },
   sellBtnTxt: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primaryText },
   quotaWrap: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
-  quotaCard: { backgroundColor: '#CCFBF1', borderColor: '#99F6E4', padding: spacing.md },
+  quotaCard: { backgroundColor: '#CCFBF1', borderColor: '#99F6E4', padding: spacing.md, gap: spacing.xs },
+  quotaLink: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primary, textDecorationLine: 'underline' },
+  notice: { color: colors.success, paddingHorizontal: spacing.lg, fontFamily: fonts.medium, fontSize: 13 },
+  featuredTxt: { fontFamily: fonts.medium, fontSize: 12, color: '#92400E' },
+  boostChip: { borderColor: colors.accent, backgroundColor: '#FEF3C7' },
+  boostChipTxt: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#92400E' },
   quotaTxt: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.primary },
   filterWrap: { marginBottom: spacing.sm },
   filterRow: { paddingHorizontal: spacing.lg, gap: spacing.xs },

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
@@ -19,6 +20,7 @@ export default function AccountScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [otpVisible, setOtpVisible] = useState(false)
 
   useEffect(() => {
     if (!session) {
@@ -58,6 +60,11 @@ export default function AccountScreen() {
               <Text style={[s.muted, rtlText(isRTL)]}>{t('account.signedOutDesc')}</Text>
               <Button label={t('auth.signIn')} onPress={() => router.push('/(auth)/login')} />
               <Button label={t('auth.register')} tone="plain" onPress={() => router.push('/(auth)/register')} />
+              <Button
+                label={t('pricing.title')}
+                tone="plain"
+                onPress={() => router.push('/subscription/pricing' as Href)}
+              />
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
               </TouchableOpacity>
@@ -82,13 +89,39 @@ export default function AccountScreen() {
                   {profile.isVerifiedMerchant ? (
                     <Badge label={t('auth.verifiedMerchant')} tone="success" />
                   ) : null}
+                  {profile.phoneNumber && profile.isPhoneVerified === true ? (
+                    <Badge label={t('phoneOtp.verifiedBadge')} tone="success" />
+                  ) : null}
+                  {profile.phoneNumber && profile.isPhoneVerified === false ? (
+                    <Badge label={t('phoneOtp.unverifiedBadge')} tone="warning" />
+                  ) : null}
                 </View>
+                {profile.phoneNumber && profile.isPhoneVerified === false ? (
+                  <Button
+                    label={t('phoneOtp.verifyAction')}
+                    tone="plain"
+                    onPress={() => setOtpVisible(true)}
+                    testID="verify-phone-button"
+                  />
+                ) : null}
               </Card>
             ) : null}
 
             <Card style={{ gap: spacing.sm }}>
               <Button label={t('listings.sellItem')} onPress={() => router.push('/listings/create')} />
               <Button label={t('listings.myListings')} tone="plain" onPress={() => router.push('/listings/mine')} />
+              <Button
+                label={t('subscription.title')}
+                tone="plain"
+                onPress={() => router.push('/subscription' as Href)}
+                testID="account-subscription-button"
+              />
+              <Button
+                label={t('pricing.title')}
+                tone="plain"
+                onPress={() => router.push('/subscription/pricing' as Href)}
+                testID="account-pricing-button"
+              />
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
               </TouchableOpacity>
@@ -127,6 +160,20 @@ export default function AccountScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      <WhatsAppOtpModal
+        visible={otpVisible}
+        onClose={() => setOtpVisible(false)}
+        onVerified={() => {
+          setOtpVisible(false)
+          setProfile((prev) => (prev ? { ...prev, isPhoneVerified: true } : prev))
+          void getMe().then(setProfile).catch(() => {})
+        }}
+        onPhoneMissing={() => {
+          setOtpVisible(false)
+          router.push('/(auth)/complete-profile')
+        }}
+      />
     </SafeAreaView>
   )
 }

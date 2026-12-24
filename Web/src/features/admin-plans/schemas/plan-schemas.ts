@@ -1,0 +1,174 @@
+import { z } from "zod";
+import type { TranslateFn } from "@/lib/i18n";
+import type {
+  AdminPlan,
+  FeatureFlags,
+  UpdatePlanPayload,
+} from "@/features/admin-plans/types";
+import {
+  isoToLocalInput,
+  localInputToIso,
+} from "@/features/admin-plans/utils/datetime-local";
+
+export const STARTER_PLAN_CODE = "starter";
+
+const POSITIVE_INT_PATTERN = /^[1-9]\d*$/;
+
+export function createPlanSchema(
+  t: TranslateFn,
+  options: { isStarter: boolean }
+) {
+  const wholeNumber = (min: number) =>
+    z
+      .number({ error: t("val.numberInvalid") })
+      .int(t("val.numberInvalid"))
+      .min(min, t("val.numberMin"));
+
+  return z
+    .object({
+      nameAr: z
+        .string()
+        .trim()
+        .min(1, t("val.fieldRequired"))
+        .max(100, t("val.fieldMax")),
+      nameEn: z
+        .string()
+        .trim()
+        .min(1, t("val.fieldRequired"))
+        .max(100, t("val.fieldMax")),
+      unlimitedListings: z.boolean(),
+      /** Kept as text so it can be left empty when the plan is unlimited. */
+      maxActiveListings: z.string().trim(),
+      listingDurationDays: wholeNumber(1),
+      monthlyPriceEgp: z
+        .number({ error: t("val.numberInvalid") })
+        .min(0, t("val.numberMin")),
+      priorityWeight: wholeNumber(0),
+      featuredBoostsPerMonth: wholeNumber(0),
+      isActive: z.boolean(),
+    })
+    .superRefine((values, ctx) => {
+      if (
+        !values.unlimitedListings &&
+        !POSITIVE_INT_PATTERN.test(values.maxActiveListings)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["maxActiveListings"],
+          message: t("val.maxListingsMin"),
+        });
+      }
+      // Mirrors the API's STARTER_PLAN_PROTECTED rule.
+      if (options.isStarter && !values.isActive) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["isActive"],
+          message: t("err.starterPlanProtected"),
+        });
+      }
+      if (options.isStarter && values.monthlyPriceEgp > 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["monthlyPriceEgp"],
+          message: t("err.starterPlanProtected"),
+        });
+      }
+    });
+}
+
+export type PlanFormValues = z.infer<ReturnType<typeof createPlanSchema>>;
+
+export function toPlanFormValues(plan: AdminPlan): PlanFormValues {
+  return {
+    nameAr: plan.nameAr,
+    nameEn: plan.nameEn,
+    unlimitedListings: plan.maxActiveListings === null,
+    maxActiveListings:
+      plan.maxActiveListings === null ? "" : String(plan.maxActiveListings),
+    listingDurationDays: plan.listingDurationDays,
+    monthlyPriceEgp: plan.monthlyPriceEgp,
+    priorityWeight: plan.priorityWeight,
+    featuredBoostsPerMonth: plan.featuredBoostsPerMonth,
+    isActive: plan.isActive,
+  };
+}
+
+export function toPlanPayload(values: PlanFormValues): UpdatePlanPayload {
+  return {
+    nameAr: values.nameAr.trim(),
+    nameEn: values.nameEn.trim(),
+    maxActiveListings: values.unlimitedListings
+      ? null
+      : Number(values.maxActiveListings),
+    listingDurationDays: values.listingDurationDays,
+    monthlyPriceEgp: values.monthlyPriceEgp,
+    priorityWeight: values.priorityWeight,
+    featuredBoostsPerMonth: values.featuredBoostsPerMonth,
+    isActive: values.isActive,
+  };
+}
+
+export function createFeatureFlagsSchema(t: TranslateFn) {
+  return z
+    .object({
+      launchPromoEnabled: z.boolean(),
+      launchPromoPlanCode: z.string().trim(),
+      /** `datetime-local` value; empty = open-ended. */
+      launchPromoEndsAt: z.string().trim(),
+      singleBoostPriceEgp: z
+        .number({ error: t("val.numberInvalid") })
+        .min(0, t("val.numberMin")),
+      requireWhatsAppOtpOnFirstListing: z.boolean(),
+    })
+    .superRefine((values, ctx) => {
+      if (
+        values.launchPromoEnabled &&
+        (!values.launchPromoPlanCode ||
+          values.launchPromoPlanCode === STARTER_PLAN_CODE)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["launchPromoPlanCode"],
+          message: t("val.promoPlanRequired"),
+        });
+      }
+      if (
+        values.launchPromoEndsAt &&
+        localInputToIso(values.launchPromoEndsAt) === null
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["launchPromoEndsAt"],
+          message: t("val.dateInvalid"),
+        });
+      }
+    });
+}
+
+export type FeatureFlagsFormValues = z.infer<
+  ReturnType<typeof createFeatureFlagsSchema>
+>;
+
+export function toFeatureFlagsFormValues(
+  flags: FeatureFlags
+): FeatureFlagsFormValues {
+  return {
+    launchPromoEnabled: flags.launchPromoEnabled,
+    launchPromoPlanCode: flags.launchPromoPlanCode ?? "",
+    launchPromoEndsAt: isoToLocalInput(flags.launchPromoEndsAt),
+    singleBoostPriceEgp: flags.singleBoostPriceEgp,
+    requireWhatsAppOtpOnFirstListing: flags.requireWhatsAppOtpOnFirstListing,
+  };
+}
+
+export function toFeatureFlagsPayload(
+  values: FeatureFlagsFormValues
+): FeatureFlags {
+  return {
+    launchPromoEnabled: values.launchPromoEnabled,
+    launchPromoPlanCode: values.launchPromoPlanCode.trim(),
+    launchPromoEndsAt: localInputToIso(values.launchPromoEndsAt),
+    singleBoostPriceEgp: values.singleBoostPriceEgp,
+    requireWhatsAppOtpOnFirstListing: values.requireWhatsAppOtpOnFirstListing,
+  };
+}

@@ -45,6 +45,9 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ListingFavorite> ListingFavorites => Set<ListingFavorite>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
+    public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();
+    public DbSet<ListingBoost> ListingBoosts => Set<ListingBoost>();
+    public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

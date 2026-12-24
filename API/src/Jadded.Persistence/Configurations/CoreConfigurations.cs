@@ -469,6 +469,77 @@ internal sealed class UserSubscriptionConfiguration : IEntityTypeConfiguration<U
         builder.Property(x => x.ExternalTransactionId).HasColumnName("external_transaction_id").HasMaxLength(128);
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<SubscriptionPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.AmountEgp).HasColumnName("amount_egp").HasPrecision(12, 2);
+        builder.Property(x => x.ActivatedAt).HasColumnName("activated_at");
+        builder.Property(x => x.ExpiryReminderSentAt).HasColumnName("expiry_reminder_sent_at");
+        builder.Property(x => x.ExpiredNotifiedAt).HasColumnName("expired_notified_at");
         builder.HasIndex(x => new { x.UserId, x.Status, x.EndsAt }).HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.ExternalTransactionId).IsUnique().HasFilter("external_transaction_id IS NOT NULL AND is_deleted = false");
+    }
+}
+
+internal sealed class ManualPaymentProofConfiguration : IEntityTypeConfiguration<ManualPaymentProof>
+{
+    public void Configure(EntityTypeBuilder<ManualPaymentProof> builder)
+    {
+        builder.ToTable("manual_payment_proofs", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.SubscriptionId).HasColumnName("subscription_id");
+        builder.Property(x => x.PlanId).HasColumnName("plan_id");
+        builder.Property(x => x.Method).HasColumnName("method").HasMaxLength(32);
+        builder.Property(x => x.AmountEgp).HasColumnName("amount_egp").HasPrecision(12, 2);
+        builder.Property(x => x.ReferenceNumber).HasColumnName("reference_number").HasMaxLength(64);
+        builder.Property(x => x.ScreenshotStorageKey).HasColumnName("screenshot_storage_key").HasMaxLength(512);
+        builder.Property(x => x.ScreenshotUrl).HasColumnName("screenshot_url").HasMaxLength(1024);
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);
+        builder.Property(x => x.AdminNote).HasColumnName("admin_note").HasMaxLength(1000);
+        builder.Property(x => x.ReviewedByAdminId).HasColumnName("reviewed_by_admin_id");
+        builder.Property(x => x.ReviewedAt).HasColumnName("reviewed_at");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserSubscription>().WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<SubscriptionPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.ReviewedByAdminId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.UserId, x.Status }).HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.SubscriptionId).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingBoostConfiguration : IEntityTypeConfiguration<ListingBoost>
+{
+    public void Configure(EntityTypeBuilder<ListingBoost> builder)
+    {
+        builder.ToTable("listing_boosts", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.SubscriptionId).HasColumnName("subscription_id");
+        builder.Property(x => x.StartsAt).HasColumnName("starts_at");
+        builder.Property(x => x.EndsAt).HasColumnName("ends_at");
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserSubscription>().WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.SubscriptionId).HasFilter("is_deleted = false");
+        builder.HasIndex(x => new { x.ListingId, x.EndsAt }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class DevicePushTokenConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.DevicePushToken>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.DevicePushToken> builder)
+    {
+        builder.ToTable("device_push_tokens", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.UserId).HasColumnName("user_id");
+        builder.Property(x => x.Token).HasColumnName("token").HasMaxLength(255);
+        builder.Property(x => x.Platform).HasColumnName("platform").HasMaxLength(16);
+        builder.Property(x => x.LastSeenAt).HasColumnName("last_seen_at");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => x.Token).IsUnique();
+        builder.HasIndex(x => x.UserId);
     }
 }

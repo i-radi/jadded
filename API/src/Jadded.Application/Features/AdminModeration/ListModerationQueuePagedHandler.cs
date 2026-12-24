@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Listings;
+using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.AdminModeration;
@@ -26,14 +27,14 @@ public sealed class ListModerationQueuePagedRequestValidator : AbstractValidator
     }
 }
 
-public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
+public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ListModerationQueuePagedRequest, Response<PagedResult<ModerationQueueItemDto>>>
 {
     public async Task<Response<PagedResult<ModerationQueueItemDto>>> Handle(
         ListModerationQueuePagedRequest request,
         CancellationToken cancellationToken)
     {
-        var query = BuildFilteredQuery(db, request);
+        var query = BuildFilteredQuery(db, request, timeProvider.GetUtcNow().UtcDateTime);
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await BuildPageQuery(db, query, request).ToListAsync(cancellationToken);
 
@@ -42,7 +43,8 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
 
     internal static IQueryable<Listing> BuildFilteredQuery(
         IApplicationDBContext db,
-        ListModerationQueuePagedRequest request)
+        ListModerationQueuePagedRequest request,
+        DateTime now)
     {
         var hasStatusFilter = request.Filters?.Any(
             f => string.Equals(f.Field, "status", StringComparison.OrdinalIgnoreCase)) == true;
@@ -57,8 +59,17 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db)
 
         if (string.IsNullOrWhiteSpace(request.SortBy))
         {
-            // FIFO ordering (Sprint 7 hook: PriorityWeight DESC, CreatedAt ASC)
-            query = query.OrderBy(x => x.CreatedAt);
+            // Sellers on a higher plan are reviewed first; within the same priority the queue is FIFO.
+            // Only a subscription inside its time window counts (the Launch Promo grants no priority).
+            query = query
+                .OrderByDescending(l => db.UserSubscriptions
+                    .Where(s => s.UserId == l.SellerId
+                                && s.Status == SubscriptionStatuses.Active
+                                && s.StartsAt <= now
+                                && s.EndsAt > now)
+                    .Join(db.SubscriptionPlans, s => s.PlanId, p => p.Id, (s, p) => (int?)p.PriorityWeight)
+                    .Max() ?? 0)
+                .ThenBy(l => l.CreatedAt);
         }
 
         return query;

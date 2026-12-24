@@ -8,7 +8,8 @@ import { getSessionUser } from "@/lib/auth/session";
 const ADMIN_MODULES = [
   { title: "المستخدمين والتجار والحظر", subtitle: "Users & Merchant Verification", href: "/admin/users" },
   { title: "طابور مراجعة الإعلانات", subtitle: "Moderation Queue (FIFO)", href: "/admin/moderation" },
-  { title: "تأكيد تحويلات إنستاباي وفودافون كاش", subtitle: "Manual Payments (Sprint 7)", href: null },
+  { title: "تأكيد تحويلات إنستاباي وفودافون كاش", subtitle: "Manual Payments & Receiver Settings", href: "/admin/payments" },
+  { title: "الباقات وعرض الافتتاح", subtitle: "Subscription Plans, Launch Promo & Flags", href: "/admin/plans" },
   { title: "المحافظات والمناطق النشطة", subtitle: "Geo Rollout & Waitlist Demand", href: "/admin/geo" },
   { title: "التصنيفات وحدود الأسعار", subtitle: "Categories & Moderation Rules", href: "/admin/categories" },
   { title: "البلاغات والإخفاء التلقائي", subtitle: "Abuse Reports Queue", href: "/admin/reports" },
@@ -44,29 +45,18 @@ async function AdminPortalContent() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ADMIN_MODULES.map((mod) =>
-          mod.href ? (
-            <Link key={mod.title} href={mod.href} className="block">
-              <Card className="h-full border-primary/40 transition-colors hover:bg-muted/40">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base text-primary">{mod.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">{mod.subtitle}</p>
-                </CardContent>
-              </Card>
-            </Link>
-          ) : (
-            <Card key={mod.title}>
+        {ADMIN_MODULES.map((mod) => (
+          <Link key={mod.title} href={mod.href} className="block">
+            <Card className="h-full border-primary/40 transition-colors hover:bg-muted/40">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">{mod.title}</CardTitle>
+                <CardTitle className="text-base text-primary">{mod.title}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-xs text-muted-foreground">{mod.subtitle}</p>
               </CardContent>
             </Card>
-          )
-        )}
+          </Link>
+        ))}
       </div>
     </section>
   );

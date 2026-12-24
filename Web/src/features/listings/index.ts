@@ -19,6 +19,7 @@ export {
   useMarkListingSold,
   useResubmitListing,
   useDeleteListing,
+  useBoostListing,
   useReportListing,
 } from "@/features/listings/hooks/use-listings";
 export type {
@@ -32,6 +33,7 @@ export type {
   ListingPhotoDto,
   UploadListingMediaResponse,
   SellerQuotaStatus,
+  BoostListingResponse,
   CreateListingPayload,
   SellerListingSummary,
   ListingDetail,

@@ -2,6 +2,7 @@ import { env } from "@/config/env";
 import { apiClient } from "@/lib/api/http-client";
 import type { PaginatedResponse } from "@/types/common";
 import type {
+  BoostListingResponse,
   CategoryOption,
   CreateListingPayload,
   CreateListingReportPayload,
@@ -311,6 +312,23 @@ export const listingsApi = {
       return updated;
     }
     return apiClient.post<ListingDetail>(`/listings/${id}/resubmit`);
+  },
+
+  /** Features an Approved listing for 7 days using one plan boost. */
+  boostListing: async (id: string): Promise<BoostListingResponse> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return {
+        listingId: id,
+        isFeatured: true,
+        featuredUntil: new Date(
+          Date.now() + 7 * 24 * 60 * 60 * 1000
+        ).toISOString(),
+        boostsRemaining: 0,
+      };
+    }
+    return apiClient.post<BoostListingResponse>(
+      `/listings/${encodeURIComponent(id)}/boost`
+    );
   },
 
   deleteListing: async (id: string): Promise<void> => {

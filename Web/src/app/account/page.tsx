@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AccountSettingsPanel } from "@/features/auth/components/account-settings-panel";
+import { AccountPanel } from "@/app/account/account-panel";
 
 export default function AccountPage() {
   return (
@@ -15,7 +15,7 @@ export default function AccountPage() {
           <div className="h-48 animate-pulse rounded-xl border border-border bg-muted/40" />
         }
       >
-        <AccountSettingsPanel />
+        <AccountPanel />
       </Suspense>
     </section>
   );

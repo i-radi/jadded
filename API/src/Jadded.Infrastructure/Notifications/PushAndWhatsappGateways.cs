@@ -70,18 +70,55 @@ internal sealed class MetaWhatsappGateway(
     IMetaWhatsappRefitApi api,
     IOptions<WhatsappOptions> options) : IWhatsappGateway
 {
-    public async Task<WhatsappSendResult> SendTextAsync(WhatsappAccount account, string recipientPhone, string text, CancellationToken ct = default)
+    public Task<WhatsappSendResult> SendTextAsync(WhatsappAccount account, string recipientPhone, string text, CancellationToken ct = default) =>
+        SendAsync(
+            account,
+            new
+            {
+                messaging_product = "whatsapp",
+                recipient_type = "individual",
+                to = recipientPhone,
+                type = "text",
+                text = new { preview_url = false, body = text },
+            },
+            ct);
+
+    // Meta's authentication templates take the code twice: once for the body and once for the
+    // copy-code button, which the send API addresses as a "url" button at index "0".
+    public Task<WhatsappSendResult> SendAuthenticationTemplateAsync(
+        WhatsappAccount account,
+        string recipientPhone,
+        string templateName,
+        string languageCode,
+        string code,
+        CancellationToken ct = default)
+    {
+        var codeParameter = new[] { new { type = "text", text = code } };
+        return SendAsync(
+            account,
+            new
+            {
+                messaging_product = "whatsapp",
+                recipient_type = "individual",
+                to = recipientPhone,
+                type = "template",
+                template = new
+                {
+                    name = templateName,
+                    language = new { code = languageCode },
+                    components = new object[]
+                    {
+                        new { type = "body", parameters = codeParameter },
+                        new { type = "button", sub_type = "url", index = "0", parameters = codeParameter },
+                    },
+                },
+            },
+            ct);
+    }
+
+    private async Task<WhatsappSendResult> SendAsync(WhatsappAccount account, object payload, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(account);
-
-        var payload = new
-        {
-            messaging_product = "whatsapp",
-            recipient_type = "individual",
-            to = recipientPhone,
-            type = "text",
-            text = new { preview_url = false, body = text },
-        };
 
         try
         {

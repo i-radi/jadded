@@ -14,6 +14,7 @@ using Jadded.Domain.Geo;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Users;
 using Jadded.Persistence.Context;
+using Jadded.Tests.Unit.Subscriptions;
 
 namespace Jadded.Tests.Unit.Listings;
 
@@ -26,7 +27,7 @@ public sealed class CreateListingTests
         await using var db = CreateInMemoryDb();
         var (seller, _, leafCat, _, activeDist, _) = await SeedBaseAsync(db);
 
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), new FakeAppSettingsStore(), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var res = await handler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
 
         Assert.True(res.Succeeded);
@@ -50,7 +51,7 @@ public sealed class CreateListingTests
         seller.PhoneNumber = null;
         await db.SaveChangesAsync();
 
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), new FakeAppSettingsStore(), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var noPhone = await handler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
         Assert.False(noPhone.Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, noPhone.StatusCode);
@@ -73,7 +74,7 @@ public sealed class CreateListingTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
         await using var db = CreateInMemoryDb();
         var (seller, _, leafCat, _, activeDist, _) = await SeedBaseAsync(db);
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), new FakeAppSettingsStore(), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
 
         // < 3 photos -> 422 LISTING_MIN_PHOTOS_REQUIRED
         var tooFew = BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id) with
@@ -127,7 +128,7 @@ public sealed class CreateListingTests
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
         await using var db = CreateInMemoryDb();
         var (seller, parentCat, leafCat, inactiveCat, activeDist, inactiveDist) = await SeedBaseAsync(db);
-        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
+        var handler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), new FakeAppSettingsStore(), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
 
         // Parent category -> 422 CATEGORY_LEAF_REQUIRED
         var parentRes = await handler.Handle(BuildValidRequest(seller.Id, parentCat.Id, activeDist.Id), CancellationToken.None);
@@ -173,15 +174,15 @@ public sealed class CreateListingTests
         db.Users.Add(new User { Id = adminId, FullName = "Admin", Email = "admin@jadded.eg", Role = UserRoles.Admin, IsActive = true, IsEmailVerified = true });
         await db.SaveChangesAsync();
 
-        var quotaHandler = new GetSellerQuotaHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db));
+        var quotaHandler = new GetSellerQuotaHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db));
         var beforeQuota = await quotaHandler.Handle(new GetSellerQuotaRequest(), CancellationToken.None);
-        Assert.Equal("Starter", beforeQuota.Data!.PlanCode);
+        Assert.Equal("starter", beforeQuota.Data!.PlanCode);
         Assert.Equal(1, beforeQuota.Data.MaxActiveListings);
         Assert.Equal(0, beforeQuota.Data.ActiveListingsCount);
         Assert.Equal(1, beforeQuota.Data.RemainingSlots);
         Assert.Equal(30, beforeQuota.Data.ListingDurationDays);
 
-        var createHandler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), new DefaultSellerQuotaProvider(db), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
+        var createHandler = new CreateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), new FakeAppSettingsStore(), new NoOpListingNotificationDispatcher(), new EmptyHeaderAccessor(), clock, NullLogger<CreateListingHandler>.Instance);
         var created = await createHandler.Handle(BuildValidRequest(seller.Id, leafCat.Id, activeDist.Id), CancellationToken.None);
         Assert.True(created.Succeeded);
 

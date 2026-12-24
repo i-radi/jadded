@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthGuard } from '@/components/AuthGuard'
+import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { ListingPhotoUploader } from '@/components/listings/ListingPhotoUploader'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -64,6 +65,8 @@ export default function CreateListingScreen() {
   const [defectDescription, setDefectDescription] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // Set when the API answered PHONE_VERIFICATION_REQUIRED: holds the submit to retry after the OTP.
+  const [otpRetry, setOtpRetry] = useState<{ andResubmit: boolean } | null>(null)
 
   useEffect(() => {
     let active = true
@@ -153,7 +156,11 @@ export default function CreateListingScreen() {
     [governorates, selectedGovId],
   )
 
-  const quotaExceeded = !editingId && quota !== null && quota.activeListingsCount >= quota.maxActiveListings
+  const quotaExceeded =
+    !editingId &&
+    quota !== null &&
+    quota.maxActiveListings !== null &&
+    quota.activeListingsCount >= quota.maxActiveListings
   const parsedPrice = Number.parseFloat(priceText)
   const defectRequired = condition === 'NeedsMaintenance'
   const defectError =
@@ -254,11 +261,23 @@ export default function CreateListingScreen() {
       }
       router.replace('/listings/mine')
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'PHONE_VERIFICATION_REQUIRED') {
+        // The refused attempt must not be replayed from the idempotency cache after verifying.
+        idempotencyKeyRef.current = createIdempotencyKey()
+        setOtpRetry({ andResubmit })
+        return
+      }
       const msg = mapCreateError(err)
       if (msg) setErrorMsg(msg)
     } finally {
       setBusy(false)
     }
+  }
+
+  const handlePhoneVerified = () => {
+    const retry = otpRetry
+    setOtpRetry(null)
+    if (retry) void handleSubmit(retry.andResubmit)
   }
 
   return (
@@ -281,12 +300,14 @@ export default function CreateListingScreen() {
                   {quotaExceeded
                     ? t('listings.create.quotaFullBanner', {
                         active: quota.activeListingsCount,
-                        max: quota.maxActiveListings,
+                        max: quota.maxActiveListings ?? 0,
                       })
-                    : t('listings.create.quotaBanner', {
-                        active: quota.activeListingsCount,
-                        max: quota.maxActiveListings,
-                      })}
+                    : quota.maxActiveListings === null
+                      ? t('listings.create.quotaBannerUnlimited', { active: quota.activeListingsCount })
+                      : t('listings.create.quotaBanner', {
+                          active: quota.activeListingsCount,
+                          max: quota.maxActiveListings,
+                        })}
                 </Text>
               </Card>
             ) : null}
@@ -565,6 +586,19 @@ export default function CreateListingScreen() {
             ) : null}
           </KeyboardSafeScrollView>
         </KeyboardSafeView>
+
+        <WhatsAppOtpModal
+          visible={otpRetry !== null}
+          onClose={() => {
+            setOtpRetry(null)
+            setErrorMsg(t('phoneOtp.err.verificationRequired'))
+          }}
+          onVerified={handlePhoneVerified}
+          onPhoneMissing={() => {
+            setOtpRetry(null)
+            router.replace('/(auth)/complete-profile')
+          }}
+        />
       </SafeAreaView>
     </AuthGuard>
   )

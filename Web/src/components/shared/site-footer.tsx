@@ -8,6 +8,7 @@ export function SiteFooter() {
 
   const footerItems = [
     { label: t("footer.home"), href: "/" },
+    { label: t("nav.pricing"), href: "/pricing" },
     { label: t("footer.safety"), href: "/safety" },
     { label: t("footer.terms"), href: "/terms" },
     { label: t("footer.privacy"), href: "/privacy" },

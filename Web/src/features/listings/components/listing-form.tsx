@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +35,7 @@ import {
   createListingSchema,
   type ListingFormValues,
 } from "@/features/listings/schemas/listing-schema";
+import { isQuotaExhausted as isQuotaFull } from "@/features/listings/utils/seller-utils";
 import type {
   CategoryAttributeField,
   CategoryOption,
@@ -52,6 +53,15 @@ interface ListingFormProps {
     payload: CreateListingPayload,
     resubmitAfterSave?: boolean
   ) => Promise<void>;
+  /**
+   * Renders the WhatsApp phone-verification dialog (composed by the page so
+   * this feature stays independent). Shown when creating a listing returns
+   * PHONE_VERIFICATION_REQUIRED; `onVerified` retries the submit.
+   */
+  renderPhoneVerification?: (controls: {
+    onVerified: () => void;
+    onClose: () => void;
+  }) => ReactNode;
 }
 
 const CONDITION_CARDS: {
@@ -125,10 +135,16 @@ export function ListingForm({
   initialListing = null,
   isSubmittingEdit = false,
   onSubmitEdit,
+  renderPhoneVerification,
 }: ListingFormProps) {
   const { lang, t } = useI18n();
   const schema = useMemo(() => createListingSchema(t), [t]);
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID()
+  );
+  const [requiresPhoneVerification, setRequiresPhoneVerification] =
+    useState(false);
+  const [phoneDialogOpen, setPhoneDialogOpen] = useState(false);
 
   const { data: quota } = useSellerQuota();
   const { data: categories = [] } = useListingCategories();
@@ -228,8 +244,7 @@ export function ListingForm({
     return (gov?.districts ?? []).filter((d) => d.isActive);
   }, [activeGeo, effectiveGovId]);
 
-  const isQuotaExhausted =
-    mode === "create" && Boolean(quota && quota.remainingSlots <= 0);
+  const isQuotaExhausted = mode === "create" && isQuotaFull(quota);
   const isBusy = createMutation.isPending || isSubmittingEdit;
   const isEditNeedsRevision =
     mode === "edit" && initialListing?.status === "NeedsRevision";
@@ -238,11 +253,13 @@ export function ListingForm({
 
   const submitListing = async (
     values: ListingFormValues,
-    resubmitAfterSave = false
+    resubmitAfterSave = false,
+    idempotencyKeyOverride?: string
   ) => {
     form.clearErrors("root");
     setPhotoError(null);
     setRequiresPhoneCompletion(false);
+    setRequiresPhoneVerification(false);
 
     if (photos.length < 3) {
       setPhotoError(t("err.listingMinPhotosRequired"));
@@ -270,11 +287,22 @@ export function ListingForm({
       if (mode === "edit" && onSubmitEdit) {
         await onSubmitEdit(payload, resubmitAfterSave);
       } else {
-        await createMutation.mutateAsync({ payload, idempotencyKey });
+        await createMutation.mutateAsync({
+          payload,
+          idempotencyKey: idempotencyKeyOverride ?? idempotencyKey,
+        });
       }
     } catch (error) {
       if (isAppError(error) && error.apiCode === "PROFILE_PHONE_REQUIRED") {
         setRequiresPhoneCompletion(true);
+      }
+      if (
+        isAppError(error) &&
+        error.apiCode === "PHONE_VERIFICATION_REQUIRED"
+      ) {
+        setRequiresPhoneVerification(true);
+        // Open the WhatsApp OTP dialog; the submit is retried on success.
+        setPhoneDialogOpen(Boolean(renderPhoneVerification));
       }
       const mapped = applyServerValidationErrors(error, form.setError);
       if (!mapped) {
@@ -291,6 +319,17 @@ export function ListingForm({
     submitListing(values, true)
   );
 
+  const handlePhoneVerified = () => {
+    setPhoneDialogOpen(false);
+    // The first attempt was rejected, so retry (re-validating the current
+    // form values) under a fresh idempotency key.
+    const retryKey = crypto.randomUUID();
+    setIdempotencyKey(retryKey);
+    void form.handleSubmit((values) =>
+      submitListing(values, false, retryKey)
+    )();
+  };
+
   const rootError = form.formState.errors.root?.message;
 
   return (
@@ -302,7 +341,12 @@ export function ListingForm({
             <span>
               {t("listings.quotaBanner")
                 .replace("{active}", String(quota.activeListingsCount))
-                .replace("{max}", String(quota.maxActiveListings))}
+                .replace(
+                  "{max}",
+                  quota.maxActiveListings === null
+                    ? t("common.unlimited")
+                    : String(quota.maxActiveListings)
+                )}
             </span>
             {isQuotaExhausted ? (
               <span className="font-medium">{t("listings.quotaReached")}</span>
@@ -357,6 +401,16 @@ export function ListingForm({
                     >
                       {t("listings.completeProfileCta")}
                     </Link>
+                  ) : null}
+                  {requiresPhoneVerification && renderPhoneVerification ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPhoneDialogOpen(true)}
+                    >
+                      {t("account.verifyPhoneBtn")}
+                    </Button>
                   ) : null}
                 </AlertDescription>
               </Alert>
@@ -761,6 +815,13 @@ export function ListingForm({
           </CardFooter>
         </form>
       </Card>
+
+      {phoneDialogOpen && renderPhoneVerification
+        ? renderPhoneVerification({
+            onVerified: handlePhoneVerified,
+            onClose: () => setPhoneDialogOpen(false),
+          })
+        : null}
     </div>
   );
 }

@@ -17,8 +17,8 @@
 | **Sprint 3 (Done)** | `EPIC-02` (`STORY-008`–`010`) + `EPIC-03` (`STORY-011`–`012`) | 19 | Egypt geo rollout (Alexandria active with ~30 neighborhoods + Coming Soon waitlist), 6-parent/37-sub category tree & pricing rules |
 | **Sprint 4 (Done)** | `EPIC-04` (`STORY-013`–`016`) | 20 | R2 multi-photo upload, Structured Condition Card authoring, quota check, My Listings & expiration job |
 | **Sprint 5 (Done)** | `EPIC-05` (`STORY-017`–`020`) | 18 | Hybrid moderation evaluator, Admin moderation queue (`NeedsRevision`), buyer reporting & auto-hide |
-| **Sprint 6** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
-| **Sprint 7** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & WhatsApp OTP flag |
+| **Sprint 6 (Done)** | `EPIC-06` (`STORY-021`–`024`, `STORY-029`) | 26 | Hyper-local proximity feed, `IndividualsOnly` & filters, Condition Card detail, auth-gated WhatsApp, Favorites & Share |
+| **Sprint 7 (Done)** | `EPIC-07` (`STORY-025`–`028`) + `STORY-006` | 23 | 4 subscription plans, 7-day Boosts, Launch Promo, Paymob/Kashier + InstaPay/Vodafone Cash, analytics & WhatsApp OTP flag |
 
 ---
 

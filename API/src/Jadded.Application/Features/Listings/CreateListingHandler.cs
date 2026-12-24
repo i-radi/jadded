@@ -7,6 +7,7 @@ using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Auth;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
@@ -62,6 +63,7 @@ public sealed partial class CreateListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     ISellerQuotaProvider quotaProvider,
+    IAppSettingsStore settings,
     IListingNotificationDispatcher notifier,
     IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider,
@@ -91,6 +93,15 @@ public sealed partial class CreateListingHandler(
             return phoneError;
         }
 
+        // 1b. WhatsApp phone verification, only while the Admin flag is on
+        if (!seller.IsPhoneVerified
+            && await settings.GetBoolAsync(SubscriptionSettingKeys.RequireWhatsAppOtpOnFirstListing, false, cancellationToken))
+        {
+            return Forbidden<ListingDetailDto>(
+                "Verify your phone number on WhatsApp to publish a listing.",
+                ApiErrorCodes.PhoneVerificationRequired);
+        }
+
         // 2. Seller quota check
         var quota = await quotaProvider.GetQuotaAsync(seller.Id, cancellationToken);
         var activeCount = await db.Listings
@@ -99,7 +110,7 @@ public sealed partial class CreateListingHandler(
                 l => l.SellerId == seller.Id && ListingStatuses.QuotaConsuming.Contains(l.Status),
                 cancellationToken);
 
-        if (activeCount >= quota.MaxActiveListings)
+        if (quota.IsReached(activeCount))
         {
             return Forbidden<ListingDetailDto>(
                 $"Active listing quota reached ({quota.MaxActiveListings}).",

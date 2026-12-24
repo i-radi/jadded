@@ -21,6 +21,8 @@ module.exports = {
     },
     android: {
       package: 'com.jadded.app',
+      // FCM config for Android push. Provide it as an EAS file secret (GOOGLE_SERVICES_JSON).
+      ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#E2F2F1',
@@ -35,6 +37,7 @@ module.exports = {
       'expo-secure-store',
       'expo-apple-authentication',
       ['expo-image-picker', { microphonePermission: false }],
+      'expo-notifications',
       ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]
         : []),

@@ -156,6 +156,24 @@ export function useDeleteListing() {
   });
 }
 
+/**
+ * Boost mutation. Errors are NOT toasted here: the caller renders them inline
+ * (BOOST_NOT_AVAILABLE needs a link to the pricing page).
+ */
+export function useBoostListing() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => listingsApi.boostListing(id),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all });
+      // Boost balance / featured dates shown by the subscription screens.
+      queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+    },
+  });
+}
+
 export function useReportListing() {
   const { lang, t } = useI18n();
 

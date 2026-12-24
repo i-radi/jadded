@@ -93,3 +93,21 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
   launchCameraAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
 }))
+
+// `__esModule` keeps `import * as Device` live, so a test can flip `isDevice`.
+jest.mock('expo-device', () => ({
+  __esModule: true,
+  isDevice: false,
+}))
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 3 },
+  getPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' }),
+  requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: false, status: 'denied' }),
+  getExpoPushTokenAsync: jest.fn().mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[mock]' }),
+  setNotificationChannelAsync: jest.fn().mockResolvedValue(null),
+  setNotificationHandler: jest.fn(),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+}))

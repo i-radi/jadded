@@ -121,7 +121,7 @@ public sealed class UploadListingMediaHandler(
         return Created(new UploadListingMediaResponse(uploaded));
     }
 
-    private static async Task<int> ReadHeaderBytesAsync(Stream stream, byte[] buffer, CancellationToken ct)
+    internal static async Task<int> ReadHeaderBytesAsync(Stream stream, byte[] buffer, CancellationToken ct)
     {
         var totalRead = 0;
         while (totalRead < buffer.Length)
@@ -138,7 +138,7 @@ public sealed class UploadListingMediaHandler(
         return totalRead;
     }
 
-    private static (string ContentType, string Extension)? DetectImageType(ReadOnlySpan<byte> bytes)
+    internal static (string ContentType, string Extension)? DetectImageType(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
         {
