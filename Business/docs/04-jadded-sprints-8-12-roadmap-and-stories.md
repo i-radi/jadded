@@ -68,7 +68,41 @@ Side effect of D3: with purchasing hidden, the App Store rule against selling di
 
 **Dependencies:** neighbourhood names and coordinates from `@i-radi` (`STORY-046`); confirmation of the limits in D4 (`STORY-055`); P0 accounts created (integrations report, section 4).
 
-**Risks:** migrations `0011` and `0012` have never run on a real PostgreSQL; `0012` and the avatar feature are still uncommitted in the working tree and must be committed or dropped before this sprint branches; scope is large (see split above).
+**Risks:** migrations `0011` and `0012` have never run on a real PostgreSQL; scope is large (see split above).
+
+**Branch:** `feat/sprint-8-launch-blockers`, cut from `Production` with the avatar feature (`0012_user_avatars.sql`) and the documentation branch merged in, so the sprint ships as one PR.
+
+### 4.0 Business Gap Gate — resolutions approved by `@i-radi` (24 Dec 2026)
+
+These resolutions **override** any conflicting wording in the stories below.
+
+| # | Story | Resolution |
+| :-: | :-- | :--- |
+| R1 | `055` | While `Subscriptions.PaidPlansEnabled = false`, the listing limit comes **only** from the account type (`Listings.FreeLimitIndividual` = 5, `Listings.FreeLimitMerchant` = 3) and the duration from `Listings.FreeDurationDays` = 30. The launch promo and the `starter` plan are ignored. An admin override (`STORY-052`) wins over all of them. |
+| R2 | `055` | When paid plans are switched on later, 5 / 3 remains the free base; plans add on top. (Replaces AC7's "previous behaviour returns" for users without a subscription.) |
+| R3 | `055` | Ranking uses four distance bands — same district, up to 10 km, up to 25 km, beyond — and inside each band individuals come before merchants, then newest first. With no district selected every listing is in one band, so all individual listings precede all merchant listings. Plan priority and boosts do not rank while paid plans are disabled, and the "مميز" badge is hidden. |
+| R4 | `055` | The whole `/subscription` area (Web and Mobile), `/pricing`, checkout, boost actions and every upgrade link are hidden while paid plans are disabled. Per-listing statistics return with `STORY-068`. Admin pages for plans and payments stay available to Admins. |
+| R5 | `055` | A user who is over a newly applicable limit (for example, reclassified to merchant with 5 live listings) keeps existing listings and cannot create new ones until under the limit. |
+| R6 | `055` | A public, anonymous `GET /api/config/public` exposes `paidPlansEnabled` and `individualsOnlyDefault`. Clients treat a missing or failed response as "paid plans disabled". The individuals-only choice is remembered on the device; the default applies only when the user has made no explicit choice. |
+| R7 | `048` | Renewal is free, unlimited and not re-moderated; it sets `ExpiresAt` to now + the free duration; it is available for an expired listing or one with 7 days or less remaining; it requires a free slot. Expired listings are not editable — renew first, then edit. |
+| R8 | `048` | Resubmitting a rejected listing is available **only** when it was rejected in normal moderation. Listings rejected by admin takedown, upheld reports or a ban are final. A new `listings.rejection_source` column (`moderation`, `takedown`, `reports`, `ban`) records the source. Resubmission requires a free slot. |
+| R9 | `048` | Reactivating a sold listing is allowed within 7 days, requires a free slot, and grants a fresh duration if the original expiry has passed. |
+| R10 | `048` | Scheduled jobs run through a Cloud Scheduler call to an internal endpoint (hourly; the endpoint runs whichever jobs are due). |
+| R11 | `049` | Approved, expiring-in-3-days and expired events send **push and email** (web-only users have no push). The BRD notifications matrix is updated accordingly. The in-app inbox stays in `STORY-065`. |
+| R12 | `049` | Tapping a listing push opens "My listings". Mobile gains a language switch for signed-in users and remembers the choice. Language is saved through a dedicated `PUT /api/auth/language`. |
+| R13 | `047` | The password rule for reset and change equals registration: 8+ characters with an uppercase letter and a digit. |
+| R14 | `047` | `forgot` always returns `200`, including when rate-limited (no email is sent). Unverified-email accounts receive the code and a successful reset also verifies the email. Social-only accounts may set a first password this way. Banned accounts receive nothing. `/me` exposes `hasPassword`. |
+| R15 | `046` | Neighbourhoods are seeded with approximate coordinates, correctable from the new admin screen. Names: الحي الأول، الحي الثاني، الـ 14 عمارة، الـ 1800، الـ 1200، ابني بيتك، مساكن الجيش، برج العرب القديم، بهيج. The old row stays selectable as "برج العرب الجديدة (عام)", ordered after them. Mobile stops preselecting the first district. Users have no district column, so AC2 applies to listings and waitlist rows only. |
+| R16 | `052` | A custom limit overrides every other limit while valid, ranges 1–50 and may be lower than the default. Takedown applies to `Approved` and `SuspendedByReports` listings, closes their open reports as upheld, and is final (R8). Unban restores listings from a stored previous status; for bans made before this sprint, listings with an approval date and an unexpired period return to `Approved`. |
+| R17 | `053` | `CompleteRegistration` fires when an account first becomes active (email code verified, or first social sign-in); `SubmitApplication` on listing submission; `Contact` once per listing per browser session. UTM is first-touch, Web only, stored for every sign-up path regardless of the consent choice (first-party data, disclosed in the privacy policy). Pixel, GA4 and Clarity load only after consent, and never on `/admin` or `/account`. |
+| R18 | `051` | AC5 (resized thumbnails) moves to `STORY-059`; client-side compression brings uploads under 1 MB. On Web, a photo the browser cannot decode (for example HEIC) shows a clear message asking for a JPG/PNG. Mobile already has the contact bar, so the sticky bar is Web only. |
+
+**Technical notes found during the gate:**
+- `DatabaseMigrator` uses `public.items` as its "baseline applied" sentinel; `STORY-050` must switch the sentinel in the same change or the boilerplate tables and seed rows are recreated at the next start.
+- Listing notifications are currently sent before the transaction commits; `STORY-049` moves them to post-commit.
+- `ci.yml` builds PRs to `Production` with demo mode on and `APP_ENV=production`; `STORY-054` changes CI together with the build guard.
+- The default Cloud Run region is not changed in code, because changing it creates new services with new URLs; it stays a repository variable.
+- The "تاجر" badge for unverified merchants and the "أفراد فقط" filter already exist on both clients.
 
 ## `EPIC-11`: Launch Blockers & Free Launch Mode
 
