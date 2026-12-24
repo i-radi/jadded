@@ -30,7 +30,7 @@ public sealed class GetMySubscriptionHandler(
 
         var usedSlots = await db.Listings
             .AsNoTracking()
-            .CountAsync(l => l.SellerId == userId && ListingStatuses.QuotaConsuming.Contains(l.Status), cancellationToken);
+            .CountAsync(ListingLifecycle.OccupiesSlot(userId, now), cancellationToken);
 
         var boostsRemaining = await SubscriptionBoosts.RemainingAsync(db, plan, cancellationToken);
         var analyticsEnabled = plan.AnalyticsEnabled;

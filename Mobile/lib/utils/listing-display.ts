@@ -1,3 +1,4 @@
+import type { ListingStatus } from '@/lib/services/listings.service'
 import { deserializeListingAttributes, type AttributeFieldDef } from '@/lib/utils/listing-attributes'
 
 /** Public Web origin used for shared listing links (no trailing slash). */
@@ -76,4 +77,17 @@ export function sanitizeReturnTo(raw: string | string[] | null | undefined): str
     return null
   }
   return value
+}
+
+export function isPastExpiry(expiresAt: string | null | undefined, now = Date.now()): boolean {
+  return Boolean(expiresAt) && Date.parse(expiresAt as string) <= now
+}
+
+/** An approved listing past its expiry reads as expired even before the nightly job flips it. */
+export function sellerDisplayStatus(
+  status: ListingStatus,
+  expiresAt: string | null | undefined,
+  now = Date.now(),
+): ListingStatus {
+  return status === 'Approved' && isPastExpiry(expiresAt, now) ? 'Expired' : status
 }

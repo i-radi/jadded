@@ -52,6 +52,14 @@ public static class DependencyInjection
             services.AddHostedService<ErrorLogRetentionHostedService>();
         }
 
+        // Registered in both modes: the job trigger endpoint runs them even without Hangfire.
+        services.AddTransient<ListingExpirationJob>();
+        services.AddTransient<SubscriptionLifecycleJob>();
+        services.AddTransient<OperationLockCleanupJob>();
+        services.AddTransient<IdempotencyCleanupJob>();
+        services.AddTransient<HousekeepingPurgeJob>();
+        services.AddScoped<Application.Features.Jobs.IScheduledJobRunner, ScheduledJobRunner>();
+
         services.AddSingleton<BackgroundWorkQueue>();
         services.AddSingleton<Application.Common.Interfaces.IBackgroundWorkDispatcher>(sp => sp.GetRequiredService<BackgroundWorkQueue>());
         services.AddHostedService(sp => sp.GetRequiredService<BackgroundWorkQueue>());

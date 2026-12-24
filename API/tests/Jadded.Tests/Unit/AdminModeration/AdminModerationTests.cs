@@ -217,6 +217,8 @@ public sealed class AdminModerationTests
         public List<Guid> NeedsRevision { get; } = [];
         public List<Guid> Rejected { get; } = [];
 
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken)
         {

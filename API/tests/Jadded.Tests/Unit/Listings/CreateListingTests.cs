@@ -174,7 +174,7 @@ public sealed class CreateListingTests
         db.Users.Add(new User { Id = adminId, FullName = "Admin", Email = "admin@jadded.eg", Role = UserRoles.Admin, IsActive = true, IsEmailVerified = true });
         await db.SaveChangesAsync();
 
-        var quotaHandler = new GetSellerQuotaHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db));
+        var quotaHandler = new GetSellerQuotaHandler(db, new TestCurrentUser(seller.Id, seller.Email), SubscriptionTestKit.QuotaProvider(db), TimeProvider.System);
         var beforeQuota = await quotaHandler.Handle(new GetSellerQuotaRequest(), CancellationToken.None);
         Assert.Equal("starter", beforeQuota.Data!.PlanCode);
         Assert.Equal(1, beforeQuota.Data.MaxActiveListings);
@@ -354,6 +354,8 @@ public sealed class CreateListingTests
 
     private sealed class NoOpListingNotificationDispatcher : IListingNotificationDispatcher
     {
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken) => Task.CompletedTask;

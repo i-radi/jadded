@@ -57,22 +57,22 @@ public sealed class MyListingsLifecycleTests
         db.Listings.Add(listing);
         await db.SaveChangesAsync();
 
-        var ownerRes = await new GetManagedListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User))
+        var ownerRes = await new GetManagedListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User), clock)
             .Handle(new GetManagedListingRequest(listing.Id), CancellationToken.None);
         Assert.True(ownerRes.Succeeded);
         Assert.Equal(listing.Id, ownerRes.Data!.Id);
 
-        var adminRes = await new GetManagedListingHandler(db, new TestCurrentUser(Guid.NewGuid(), "admin@jadded.eg", UserRoles.Admin))
+        var adminRes = await new GetManagedListingHandler(db, new TestCurrentUser(Guid.NewGuid(), "admin@jadded.eg", UserRoles.Admin), clock)
             .Handle(new GetManagedListingRequest(listing.Id), CancellationToken.None);
         Assert.True(adminRes.Succeeded);
 
-        var forbiddenRes = await new GetManagedListingHandler(db, new TestCurrentUser(otherSeller.Id, otherSeller.Email, UserRoles.User))
+        var forbiddenRes = await new GetManagedListingHandler(db, new TestCurrentUser(otherSeller.Id, otherSeller.Email, UserRoles.User), clock)
             .Handle(new GetManagedListingRequest(listing.Id), CancellationToken.None);
         Assert.False(forbiddenRes.Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
         Assert.Equal(ApiErrorCodes.ListingForbidden, forbiddenRes.ErrorCode);
 
-        var notFoundRes = await new GetManagedListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User))
+        var notFoundRes = await new GetManagedListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User), clock)
             .Handle(new GetManagedListingRequest(Guid.NewGuid()), CancellationToken.None);
         Assert.False(notFoundRes.Succeeded);
         Assert.Equal(HttpStatusCode.NotFound, notFoundRes.StatusCode);
@@ -161,7 +161,7 @@ public sealed class MyListingsLifecycleTests
         Assert.Equal(ApiErrorCodes.ListingNotMarkableSold, soldInvalid.ErrorCode);
 
         // ResubmitListingHandler
-        var resubmitHandler = new ResubmitListingHandler(db, currentUser, clock);
+        var resubmitHandler = new ResubmitListingHandler(db, currentUser, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.QuotaProvider(db, clock: clock), clock);
         var resubmitOk = await resubmitHandler.Handle(new ResubmitListingRequest(revision.Id), CancellationToken.None);
         Assert.True(resubmitOk.Succeeded);
         Assert.Equal(ListingStatuses.PendingReview, resubmitOk.Data!.Status);

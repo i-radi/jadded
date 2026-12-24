@@ -21,6 +21,7 @@ internal static class ListingMapper
     public static async Task<ListingDetailDto?> LoadDetailAsync(
         IApplicationDBContext db,
         Guid listingId,
+        DateTime now,
         CancellationToken ct)
     {
         var listing = await db.Listings
@@ -96,7 +97,10 @@ internal static class ListingMapper
             listing.ExpiresAt,
             listing.SoldAt,
             listing.CreatedAt,
-            photos);
+            photos,
+            ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
+            ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
+            ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
     }
 
     public static ListingDetailDto ToDetailDto(
@@ -106,7 +110,8 @@ internal static class ListingMapper
         Governorate governorate,
         District district,
         List<ListingPhotoDto> photos,
-        bool isFeatured) =>
+        bool isFeatured,
+        DateTime now) =>
         new(
             listing.Id,
             seller.Id,
@@ -139,7 +144,10 @@ internal static class ListingMapper
             listing.ExpiresAt,
             listing.SoldAt,
             listing.CreatedAt,
-            photos);
+            photos,
+            ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
+            ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
+            ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
 
     public static async Task<(ValidatedListingDependencies? Deps, Response<T>? Error)> ValidateListingRulesAsync<T>(
         IApplicationDBContext db,

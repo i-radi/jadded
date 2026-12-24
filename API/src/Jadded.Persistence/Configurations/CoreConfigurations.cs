@@ -328,6 +328,8 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
+        builder.Property(x => x.RejectionSource).HasColumnName("rejection_source").HasMaxLength(16);
+        builder.Property(x => x.ExpiryReminderSentAt).HasColumnName("expiry_reminder_sent_at");
         builder.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);

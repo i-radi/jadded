@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   isBoostActive,
+  isPastExpiry,
   isQuotaExhausted,
+  resolveDisplayStatus,
   resolveFeaturedUntil,
 } from "@/features/listings/utils/seller-utils";
 
@@ -48,5 +50,15 @@ describe("resolveFeaturedUntil", () => {
     expect(
       resolveFeaturedUntil({ id: "a", isFeatured: false, featuredUntil: FUTURE }, {}, NOW)
     ).toBeNull();
+  });
+});
+
+describe("expiry display", () => {
+  it("shows an Approved listing past its expiry as Expired", () => {
+    expect(resolveDisplayStatus({ status: "Approved", expiresAt: PAST }, NOW)).toBe("Expired");
+    expect(resolveDisplayStatus({ status: "Approved", expiresAt: FUTURE }, NOW)).toBe("Approved");
+    expect(resolveDisplayStatus({ status: "Approved", expiresAt: null }, NOW)).toBe("Approved");
+    expect(resolveDisplayStatus({ status: "Sold", expiresAt: PAST }, NOW)).toBe("Sold");
+    expect(isPastExpiry(undefined, NOW)).toBe(false);
   });
 });

@@ -194,6 +194,8 @@ export default function CreateListingScreen() {
           return t('listings.create.errMinPhotos')
         case 'LISTING_ATTRIBUTES_INVALID':
           return t('listings.create.errAttributesInvalid')
+        case 'LISTING_NOT_EDITABLE':
+          return t('listings.create.errNotEditable')
         default:
           return err.message || t('common.errorGeneric')
       }
@@ -584,7 +586,7 @@ export default function CreateListingScreen() {
               disabled={busy || quotaExceeded}
               testID="submit-listing-button"
             />
-            {editingId && editingListing?.status === 'NeedsRevision' ? (
+            {editingId && editingListing?.canResubmit ? (
               <Button
                 label={t('listings.create.saveAndResubmit')}
                 tone="plain"

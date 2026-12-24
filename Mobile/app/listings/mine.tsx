@@ -13,7 +13,8 @@ import {
   getSellerQuota,
   listMyListings,
   markListingSold,
-  resubmitListing,
+  reactivateListing,
+  renewListing,
   resolveListingMediaUrl,
   type ListingStatus,
   type SellerListingSummary,
@@ -26,6 +27,7 @@ import {
 } from '@/lib/services/subscriptions.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 import { formatShortDate } from '@/lib/utils/format'
+import { isPastExpiry, sellerDisplayStatus } from '@/lib/utils/listing-display'
 import { describeSubscriptionError, errorCodeOf } from '@/lib/utils/subscription-errors'
 
 const STATUS_FILTERS: Array<ListingStatus | 'All'> = [
@@ -97,19 +99,35 @@ export default function MyListingsScreen() {
     void loadData()
   }, [loadData])
 
-  const handleResubmit = async (id: string) => {
+  /** API messages are English only, so known codes are translated here. */
+  const actionErrorText = (err: unknown): string => {
+    switch (errorCodeOf(err)) {
+      case 'LISTING_NOT_RENEWABLE':
+        return t('listings.mine.errNotRenewable')
+      case 'LISTING_NOT_REACTIVATABLE':
+        return t('listings.mine.errNotReactivatable')
+      case 'LISTING_QUOTA_EXCEEDED':
+        return quota?.maxActiveListings
+          ? t('listings.create.errQuotaLimit', { max: quota.maxActiveListings })
+          : t('listings.create.errQuotaExceeded')
+      default:
+        return err instanceof Error ? err.message : t('common.errorGeneric')
+    }
+  }
+
+  /** Reloads list and quota after success and failure alike: a refusal means the card is stale. */
+  const runLifecycleAction = async (id: string, action: (id: string) => Promise<void>, success: string) => {
     setBusyId(id)
     setErrorMsg(null)
+    setNoticeMsg(null)
     try {
-      await resubmitListing(id)
+      await action(id)
       await loadData()
+      setNoticeMsg(success)
     } catch (err) {
-      const limit = quota?.maxActiveListings
-      if (!paidPlansEnabled && limit && errorCodeOf(err) === 'LISTING_QUOTA_EXCEEDED') {
-        setErrorMsg(t('listings.create.errQuotaLimit', { max: limit }))
-      } else {
-        setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
-      }
+      const message = actionErrorText(err)
+      await loadData()
+      setErrorMsg(message)
     } finally {
       setBusyId(null)
     }
@@ -271,17 +289,19 @@ export default function MyListingsScreen() {
           }
           renderItem={({ item }) => {
             const isBusy = busyId === item.id
+            const status = sellerDisplayStatus(item.status, item.expiresAt)
+            const expired = status === 'Expired' || isPastExpiry(item.expiresAt)
+            // Expired listings are not editable (renew first). Resubmittable ones get their own button.
             const canEdit =
-              item.status === 'PendingReview' ||
-              item.status === 'NeedsRevision' ||
-              item.status === 'Approved'
-            const canResubmit = item.status === 'NeedsRevision'
-            const canMarkSold = item.status === 'Approved'
+              !item.canResubmit &&
+              (status === 'PendingReview' || status === 'NeedsRevision' || status === 'Approved')
+            const canMarkSold = status === 'Approved'
+            const showNote = status === 'NeedsRevision' || status === 'Rejected'
             const canDelete = item.status !== 'SuspendedByReports'
             const featured = paidPlansEnabled
               ? (subscription?.listings.find((l) => l.id === item.id && l.isFeatured) ?? null)
               : null
-            const canBoost = paidPlansEnabled && item.status === 'Approved' && !featured
+            const canBoost = paidPlansEnabled && status === 'Approved' && !featured
 
             return (
               <Card style={s.itemCard}>
@@ -301,10 +321,17 @@ export default function MyListingsScreen() {
                     </Text>
                     <Text style={[s.price, rtlText(isRTL)]}>{item.priceEgp} EGP</Text>
                     <View style={s.badgeRow}>
-                      <Badge label={t(`listings.status.${item.status}`)} tone={statusTone(item.status)} />
+                      <Badge label={t(`listings.status.${status}`)} tone={statusTone(status)} />
                       <Badge label={t(`listings.create.condition.${item.condition}`)} tone="neutral" />
                       {featured ? <Badge label={t('discovery.featured')} tone="warning" /> : null}
                     </View>
+                    {item.expiresAt ? (
+                      <Text style={[s.expiryTxt, rtlText(isRTL)]}>
+                        {t(expired ? 'listings.mine.expiredOn' : 'listings.mine.expiresOn', {
+                          date: formatShortDate(item.expiresAt, dateLocale),
+                        })}
+                      </Text>
+                    ) : null}
                     {featured?.featuredUntil ? (
                       <Text style={[s.featuredTxt, rtlText(isRTL)]}>
                         {t('subscription.featuredUntil', {
@@ -315,7 +342,7 @@ export default function MyListingsScreen() {
                   </View>
                 </View>
 
-                {item.status === 'NeedsRevision' && item.moderationNote ? (
+                {showNote && item.moderationNote ? (
                   <View style={s.noteBox}>
                     <Text style={[s.noteTxt, rtlText(isRTL)]}>
                       {t('listings.mine.moderationNote', { note: item.moderationNote })}
@@ -335,13 +362,40 @@ export default function MyListingsScreen() {
                       <Text style={s.actionTxt}>{t('listings.mine.edit')}</Text>
                     </TouchableOpacity>
                   ) : null}
-                  {canResubmit ? (
+                  {item.canResubmit ? (
                     <TouchableOpacity
                       style={[s.actionChip, s.primaryChip]}
                       disabled={isBusy}
-                      onPress={() => handleResubmit(item.id)}
+                      onPress={() =>
+                        router.push({ pathname: '/listings/create', params: { id: item.id } })
+                      }
+                      testID={`edit-resubmit-${item.id}`}
                     >
                       <Text style={s.primaryChipTxt}>{t('listings.mine.resubmit')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {item.canRenew ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.primaryChip]}
+                      disabled={isBusy}
+                      onPress={() =>
+                        void runLifecycleAction(item.id, renewListing, t('listings.mine.renewSuccess'))
+                      }
+                      testID={`renew-listing-${item.id}`}
+                    >
+                      <Text style={s.primaryChipTxt}>{t('listings.mine.renew')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {item.canReactivate ? (
+                    <TouchableOpacity
+                      style={[s.actionChip, s.primaryChip]}
+                      disabled={isBusy}
+                      onPress={() =>
+                        void runLifecycleAction(item.id, reactivateListing, t('listings.mine.reactivateSuccess'))
+                      }
+                      testID={`reactivate-listing-${item.id}`}
+                    >
+                      <Text style={s.primaryChipTxt}>{t('listings.mine.reactivate')}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {canMarkSold ? (
@@ -405,6 +459,7 @@ const s = StyleSheet.create({
   quotaCard: { backgroundColor: '#CCFBF1', borderColor: '#99F6E4', padding: spacing.md, gap: spacing.xs },
   quotaLink: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primary, textDecorationLine: 'underline' },
   notice: { color: colors.success, paddingHorizontal: spacing.lg, fontFamily: fonts.medium, fontSize: 13 },
+  expiryTxt: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted },
   featuredTxt: { fontFamily: fonts.medium, fontSize: 12, color: '#92400E' },
   boostChip: { borderColor: colors.accent, backgroundColor: '#FEF3C7' },
   boostChipTxt: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#92400E' },

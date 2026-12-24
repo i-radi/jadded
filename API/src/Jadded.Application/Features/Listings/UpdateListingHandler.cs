@@ -87,7 +87,16 @@ public sealed class UpdateListingHandler(
                 ApiErrorCodes.ListingForbidden);
         }
 
-        if (!EditableStatuses.Contains(listing.Status))
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Rejected is editable only after normal moderation (R8). An Approved listing past its expiry counts
+        // as expired even before the job runs: renew first, then edit (R7).
+        var editable = listing.Status == ListingStatuses.Rejected
+            ? ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource)
+            : EditableStatuses.Contains(listing.Status)
+              && !ListingLifecycle.IsPastExpiry(listing.Status, listing.ExpiresAt, now);
+
+        if (!editable)
         {
             return Conflict<ListingDetailDto>(
                 $"Listings in '{listing.Status}' status cannot be edited.",
@@ -117,7 +126,6 @@ public sealed class UpdateListingHandler(
             return ruleError!;
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
         var trimmedTitle = request.Title.Trim();
         var trimmedDescription = request.Description.Trim();
         var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
@@ -229,6 +237,7 @@ public sealed class UpdateListingHandler(
             deps.Governorate,
             deps.District,
             newPhotoDtos,
-            listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, cancellationToken)));
+            listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, cancellationToken),
+            now));
     }
 }

@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -37,7 +38,8 @@ import {
   useDeleteListing,
   useMarkListingSold,
   useMyListings,
-  useResubmitListing,
+  useReactivateListing,
+  useRenewListing,
   useSellerQuota,
 } from "@/features/listings/hooks/use-listings";
 import type {
@@ -46,7 +48,9 @@ import type {
   SellerListingSummary,
 } from "@/features/listings/types";
 import {
+  isPastExpiry,
   isQuotaExhausted,
+  resolveDisplayStatus,
   resolveFeaturedUntil,
 } from "@/features/listings/utils/seller-utils";
 
@@ -160,7 +164,8 @@ export function MyListingsView() {
   });
 
   const markSoldMutation = useMarkListingSold();
-  const resubmitMutation = useResubmitListing();
+  const renewMutation = useRenewListing();
+  const reactivateMutation = useReactivateListing();
   const deleteMutation = useDeleteListing();
   const boostMutation = useBoostListing();
   const quotaFull = isQuotaExhausted(quota);
@@ -332,20 +337,22 @@ export function MyListingsView() {
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {
-              const statusProps = getStatusBadgeProps(item.status);
+              const displayStatus = resolveDisplayStatus(item);
+              const statusProps = getStatusBadgeProps(displayStatus);
+              // Expired listings must be renewed before they can be edited.
               const canEdit =
-                item.status === "PendingReview" ||
-                item.status === "NeedsRevision" ||
-                item.status === "Approved";
-              const canResubmit = item.status === "NeedsRevision";
-              const canMarkSold = item.status === "Approved";
+                !item.canResubmit &&
+                (displayStatus === "PendingReview" ||
+                  displayStatus === "NeedsRevision" ||
+                  displayStatus === "Approved");
+              const canMarkSold = displayStatus === "Approved";
               const canDelete = item.status !== "SuspendedByReports";
               const featuredUntil = paidPlansEnabled
                 ? resolveFeaturedUntil(item, sessionBoosts)
                 : null;
               const canBoost =
                 paidPlansEnabled &&
-                item.status === "Approved" &&
+                displayStatus === "Approved" &&
                 !featuredUntil;
 
               return (
@@ -402,7 +409,9 @@ export function MyListingsView() {
                       {lang === "ar" ? item.districtNameAr : item.districtNameEn}
                     </p>
 
-                    {item.status === "NeedsRevision" && item.moderationNote ? (
+                    {(item.status === "NeedsRevision" ||
+                      item.status === "Rejected") &&
+                    item.moderationNote ? (
                       <Alert variant="destructive" className="py-2">
                         <AlertDescription className="text-xs">
                           <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
@@ -413,7 +422,9 @@ export function MyListingsView() {
 
                     {item.expiresAt ? (
                       <p className="text-xs text-muted-foreground">
-                        {t("listings.expiresOn")}{" "}
+                        {isPastExpiry(item.expiresAt)
+                          ? t("listings.expiredOn")
+                          : t("listings.expiresOn")}{" "}
                         <span dir="ltr">
                           {new Date(item.expiresAt).toLocaleDateString()}
                         </span>
@@ -451,14 +462,35 @@ export function MyListingsView() {
                       </Link>
                     ) : null}
 
-                    {canResubmit ? (
+                    {item.canResubmit ? (
+                      <Link
+                        href={`/my-listings/${item.id}/edit`}
+                        className={buttonVariants({ size: "sm" })}
+                      >
+                        <Pencil className="size-3.5" />
+                        <span>{t("listings.editResubmitBtn")}</span>
+                      </Link>
+                    ) : null}
+
+                    {item.canRenew ? (
                       <Button
                         size="sm"
-                        disabled={resubmitMutation.isPending}
-                        onClick={() => resubmitMutation.mutate(item.id)}
+                        disabled={renewMutation.isPending}
+                        onClick={() => renewMutation.mutate(item.id)}
                       >
                         <RefreshCw className="size-3.5" />
-                        {t("listings.resubmitBtn")}
+                        {t("listings.renewBtn")}
+                      </Button>
+                    ) : null}
+
+                    {item.canReactivate ? (
+                      <Button
+                        size="sm"
+                        disabled={reactivateMutation.isPending}
+                        onClick={() => reactivateMutation.mutate(item.id)}
+                      >
+                        <RotateCcw className="size-3.5" />
+                        {t("listings.reactivateBtn")}
                       </Button>
                     ) : null}
 

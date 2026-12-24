@@ -18,6 +18,8 @@ export {
   useUpdateListing,
   useMarkListingSold,
   useResubmitListing,
+  useRenewListing,
+  useReactivateListing,
   useDeleteListing,
   useBoostListing,
   useReportListing,

@@ -79,6 +79,8 @@ public static class ApiErrorCodes
     public const string ListingForbidden = "LISTING_FORBIDDEN";
     public const string ListingNotEditable = "LISTING_NOT_EDITABLE";
     public const string ListingNotMarkableSold = "LISTING_NOT_MARKABLE_SOLD";
+    public const string ListingNotRenewable = "LISTING_NOT_RENEWABLE";
+    public const string ListingNotReactivatable = "LISTING_NOT_REACTIVATABLE";
     public const string ListingUnderReviewCannotDelete = "LISTING_UNDER_REVIEW_CANNOT_DELETE";
 
     public const string ModerationNoteRequired = "MODERATION_NOTE_REQUIRED";

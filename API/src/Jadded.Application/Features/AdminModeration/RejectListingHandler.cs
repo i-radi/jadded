@@ -54,6 +54,7 @@ public sealed partial class RejectListingHandler(
         var previousStatus = listing.Status;
 
         listing.Status = ListingStatuses.Rejected;
+        listing.RejectionSource = ListingRejectionSources.Moderation;
         listing.ModerationNote = trimmedNote;
         listing.IsFeatured = false;
         listing.UpdatedAt = now;
@@ -87,7 +88,7 @@ public sealed partial class RejectListingHandler(
             LogNotificationFailed(logger, ex, listing.Id);
         }
 
-        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, now, cancellationToken);
         return Success(detail!);
     }
 

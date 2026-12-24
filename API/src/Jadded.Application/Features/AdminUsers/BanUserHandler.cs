@@ -84,6 +84,7 @@ public sealed partial class BanUserHandler(
         foreach (var listing in sellerListings)
         {
             listing.Status = ListingStatuses.Rejected;
+            listing.RejectionSource = ListingRejectionSources.Ban;
             listing.ModerationNote = "Account banned";
             listing.IsFeatured = false;
             listing.UpdatedAt = now;

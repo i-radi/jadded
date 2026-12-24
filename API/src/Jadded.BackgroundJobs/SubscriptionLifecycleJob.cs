@@ -11,7 +11,7 @@ public sealed class SubscriptionLifecycleJob(
     IServiceScopeFactory scopes,
     ILogger<SubscriptionLifecycleJob> logger)
 {
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:subscription-lifecycle",

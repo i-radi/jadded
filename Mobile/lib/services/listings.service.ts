@@ -72,7 +72,16 @@ export interface CreateListingPayload {
   photos: ListingPhotoItem[]
 }
 
-export interface SellerListingSummary {
+/** Seller-only lifecycle fields (STORY-048). The API decides which actions are allowed. */
+export interface ListingLifecycle {
+  canRenew?: boolean
+  canReactivate?: boolean
+  canResubmit?: boolean
+  expiresAt?: string | null
+  soldAt?: string | null
+}
+
+export interface SellerListingSummary extends ListingLifecycle {
   id: string
   title: string
   priceEgp: number
@@ -83,7 +92,7 @@ export interface SellerListingSummary {
   createdAt: string
 }
 
-export interface ListingDetail {
+export interface ListingDetail extends ListingLifecycle {
   id: string
   title: string
   description: string
@@ -207,6 +216,18 @@ export async function markListingSold(id: string): Promise<void> {
 
 export async function resubmitListing(id: string): Promise<ListingDetail> {
   return callApi<ListingDetail>(`/api/listings/${id}/resubmit`, {
+    method: 'POST',
+  })
+}
+
+export async function renewListing(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}/renew`, {
+    method: 'POST',
+  })
+}
+
+export async function reactivateListing(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}/reactivate`, {
     method: 'POST',
   })
 }

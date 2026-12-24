@@ -168,6 +168,12 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "LISTING_MIN_PHOTOS_REQUIRED") {
       return t("err.listingMinPhotosRequired");
     }
+    if (error.apiCode === "LISTING_NOT_RENEWABLE") {
+      return t("err.listingNotRenewable");
+    }
+    if (error.apiCode === "LISTING_NOT_REACTIVATABLE") {
+      return t("err.listingNotReactivatable");
+    }
     if (error.apiCode === "LISTING_NOT_RESUBMITTABLE") {
       return t("err.listingNotResubmittable");
     }

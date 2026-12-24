@@ -147,7 +147,7 @@ public sealed class EffectivePlanAndActivationTests
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.HomeRefresh);
         Assert.True((await free.Handle(ListingRequest(world, world.Individual.Id), CancellationToken.None)).Succeeded);
 
-        var quota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.Individual.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock))
+        var quota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.Individual.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock), world.Clock)
             .Handle(new GetSellerQuotaRequest(), CancellationToken.None);
         Assert.Equal(SubscriptionPlanCodes.HomeRefresh, quota.Data!.PlanCode);
         Assert.Equal(5, quota.Data.MaxActiveListings);
@@ -160,7 +160,7 @@ public sealed class EffectivePlanAndActivationTests
             Assert.True((await unlimited.Handle(ListingRequest(world, world.ProSeller.Id), CancellationToken.None)).Succeeded);
         }
 
-        var proQuota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.ProSeller.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock))
+        var proQuota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.ProSeller.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock), world.Clock)
             .Handle(new GetSellerQuotaRequest(), CancellationToken.None);
         Assert.Equal(SubscriptionPlanCodes.ProUnlimited, proQuota.Data!.PlanCode);
         Assert.Null(proQuota.Data.MaxActiveListings);
@@ -281,6 +281,8 @@ public sealed class EffectivePlanAndActivationTests
 
     private sealed class NoOpListingNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken) => Task.CompletedTask;

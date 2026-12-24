@@ -26,6 +26,12 @@ public sealed class Listing : BaseSoftDeleteAuditableEntity<Guid>
     public DateTime? ApprovedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public DateTime? SoldAt { get; set; }
+
+    /// <summary>One of <see cref="ListingRejectionSources"/> while Rejected.</summary>
+    public string? RejectionSource { get; set; }
+
+    /// <summary>Stamped when the "expiring soon" reminder is sent; cleared when the expiry is extended.</summary>
+    public DateTime? ExpiryReminderSentAt { get; set; }
     public string? IdempotencyKey { get; set; }
     public ICollection<ListingPhoto> Photos { get; } = [];
 }

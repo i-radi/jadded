@@ -12,7 +12,8 @@ public sealed record GetSellerQuotaRequest : IRequest<Response<SellerQuotaStatus
 public sealed class GetSellerQuotaHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
-    ISellerQuotaProvider quotaProvider)
+    ISellerQuotaProvider quotaProvider,
+    TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<GetSellerQuotaRequest, Response<SellerQuotaStatusDto>>
 {
     public async Task<Response<SellerQuotaStatusDto>> Handle(
@@ -23,7 +24,7 @@ public sealed class GetSellerQuotaHandler(
         var activeCount = await db.Listings
             .AsNoTracking()
             .CountAsync(
-                l => l.SellerId == currentUser.Id && ListingStatuses.QuotaConsuming.Contains(l.Status),
+                ListingLifecycle.OccupiesSlot(currentUser.Id, timeProvider.GetUtcNow().UtcDateTime),
                 cancellationToken);
 
         var max = quota.MaxActiveListings;

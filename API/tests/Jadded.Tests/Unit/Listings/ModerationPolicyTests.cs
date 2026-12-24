@@ -265,6 +265,8 @@ public sealed class ModerationPolicyTests
     private sealed class SpyListingNotifier : IListingNotificationDispatcher
     {
         public List<Guid> ApprovedListingIds { get; } = [];
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken)
         {

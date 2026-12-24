@@ -9,6 +9,7 @@ namespace Jadded.Application.Features.Listings;
 public interface IListingNotificationDispatcher
 {
     Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken);
+    Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken);
     Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken);
     Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken);
     Task NotifyListingRejectedAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken);
@@ -24,6 +25,12 @@ public sealed partial class LoggingListingNotificationDispatcher(
     public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken)
     {
         LogListingExpired(logger, sellerId, listingId, title);
+        return Task.CompletedTask;
+    }
+
+    public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken)
+    {
+        LogListingExpiring(logger, sellerId, listingId, title, expiresAt);
         return Task.CompletedTask;
     }
 
@@ -123,6 +130,11 @@ public sealed partial class LoggingListingNotificationDispatcher(
         Level = LogLevel.Information,
         Message = "Listing expired notification queued (in-app/push hook; Email=No): SellerId={SellerId}, ListingId={ListingId}, Title={Title}")]
     private static partial void LogListingExpired(ILogger logger, Guid sellerId, Guid listingId, string title);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Listing expiring notification queued (in-app/push hook; Email=No): SellerId={SellerId}, ListingId={ListingId}, Title={Title}, ExpiresAt={ExpiresAt}")]
+    private static partial void LogListingExpiring(ILogger logger, Guid sellerId, Guid listingId, string title, DateTime expiresAt);
 
     [LoggerMessage(
         Level = LogLevel.Information,

@@ -32,3 +32,23 @@ export function resolveFeaturedUntil(
   }
   return null;
 }
+
+/** True once an expiry date is in the past. */
+export function isPastExpiry(
+  expiresAt: string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!expiresAt) return false;
+  const until = Date.parse(expiresAt);
+  return !Number.isNaN(until) && until <= now.getTime();
+}
+
+/** An Approved listing past its expiry shows as Expired, even before the job runs. */
+export function resolveDisplayStatus<TStatus extends string>(
+  item: { status: TStatus; expiresAt?: string | null },
+  now: Date = new Date()
+): TStatus | "Expired" {
+  return item.status === "Approved" && isPastExpiry(item.expiresAt, now)
+    ? "Expired"
+    : item.status;
+}

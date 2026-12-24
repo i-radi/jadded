@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Config;
+using Jadded.Domain.Listings;
 
 namespace Jadded.Application.Features.Listings;
 
@@ -38,10 +39,20 @@ public sealed class ListMyListingsHandler(
             .AsNoTracking()
             .Where(l => l.SellerId == currentUser.Id);
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
+            // Filter on the effective status: an Approved listing past its expiry is Expired to its owner
+            // before the scheduled job has flipped the row.
             var status = request.Status.Trim();
-            query = query.Where(l => l.Status == status);
+            query = status switch
+            {
+                ListingStatuses.Approved => query.Where(l => l.Status == status && (l.ExpiresAt == null || l.ExpiresAt > now)),
+                ListingStatuses.Expired => query.Where(l => l.Status == status
+                    || (l.Status == ListingStatuses.Approved && l.ExpiresAt != null && l.ExpiresAt <= now)),
+                _ => query.Where(l => l.Status == status),
+            };
         }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -53,8 +64,9 @@ public sealed class ListMyListingsHandler(
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var now = timeProvider.GetUtcNow().UtcDateTime;
 
+        var renewHorizon = now.AddDays(ListingLifecycle.RenewWindowDays);
+        var soldSince = now.AddDays(-ListingLifecycle.ReactivateWindowDays);
         var paidPlansEnabled = await settings.IsPaidPlansEnabledAsync(cancellationToken);
 
         var items = await query
@@ -87,7 +99,14 @@ public sealed class ListMyListingsHandler(
                 l.SoldAt,
                 l.CreatedAt,
                 paidPlansEnabled && l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now,
-                paidPlansEnabled && l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now ? l.FeaturedUntil : null))
+                paidPlansEnabled && l.IsFeatured && l.FeaturedUntil != null && l.FeaturedUntil > now ? l.FeaturedUntil : null,
+
+                // Query-side copies of the ListingLifecycle rules.
+                l.Status == ListingStatuses.Expired
+                    || (l.Status == ListingStatuses.Approved && l.ExpiresAt != null && l.ExpiresAt <= renewHorizon),
+                l.Status == ListingStatuses.Sold && l.SoldAt != null && l.SoldAt >= soldSince,
+                l.Status == ListingStatuses.NeedsRevision
+                    || (l.Status == ListingStatuses.Rejected && l.RejectionSource == ListingRejectionSources.Moderation)))
             .ToListAsync(cancellationToken);
 
         return Success(new PagedResult<SellerListingSummaryDto>(items, request.Page, request.PageSize, totalCount));

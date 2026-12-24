@@ -246,8 +246,12 @@ export function ListingForm({
 
   const isQuotaExhausted = mode === "create" && isQuotaFull(quota);
   const isBusy = createMutation.isPending || isSubmittingEdit;
-  const isEditNeedsRevision =
-    mode === "edit" && initialListing?.status === "NeedsRevision";
+  const canResubmitEdit =
+    mode === "edit" && initialListing?.canResubmit === true;
+  const showModerationNote =
+    mode === "edit" &&
+    (initialListing?.status === "NeedsRevision" ||
+      initialListing?.status === "Rejected");
   const isEditApproved =
     mode === "edit" && initialListing?.status === "Approved";
 
@@ -394,7 +398,7 @@ export function ListingForm({
               </Alert>
             ) : null}
 
-            {isEditNeedsRevision && initialListing?.moderationNote ? (
+            {showModerationNote && initialListing?.moderationNote ? (
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
                 <AlertDescription>
@@ -796,7 +800,7 @@ export function ListingForm({
           <CardFooter className="flex flex-wrap justify-end gap-3 border-t border-border pt-6">
             <Button
               type="submit"
-              variant={isEditNeedsRevision ? "outline" : "default"}
+              variant={canResubmitEdit ? "outline" : "default"}
               disabled={isBusy || isQuotaExhausted}
               className="w-full sm:w-auto"
             >
@@ -812,7 +816,7 @@ export function ListingForm({
                   : t("listings.submitBtn")}
             </Button>
 
-            {isEditNeedsRevision ? (
+            {canResubmitEdit ? (
               <Button
                 type="button"
                 disabled={isBusy}

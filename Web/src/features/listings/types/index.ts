@@ -74,6 +74,9 @@ export interface SellerListingSummary {
   moderationNote?: string | null;
   expiresAt?: string | null;
   soldAt?: string | null;
+  canRenew?: boolean;
+  canReactivate?: boolean;
+  canResubmit?: boolean;
   createdAt: string;
   /** Sprint 7 boost state (present when the API returns it). */
   isFeatured?: boolean;
@@ -105,6 +108,10 @@ export interface ListingDetail {
   moderationNote?: string | null;
   expiresAt?: string | null;
   soldAt?: string | null;
+  /** Seller actions, returned by the owner get-for-edit endpoint. */
+  canRenew?: boolean;
+  canReactivate?: boolean;
+  canResubmit?: boolean;
   photos: ListingPhotoDto[];
   createdAt: string;
 }

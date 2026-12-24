@@ -29,7 +29,7 @@ public sealed record CreateListingRequest(
     : IRequest<Response<ListingDetailDto>>, IIdempotentRequest, ITransactionalRequest
 {
     public bool IsIdempotencyKeyRequired => false;
-    public string GetLockKey(ICurrentUser currentUser) => $"listing-create:{currentUser.Id:N}";
+    public string GetLockKey(ICurrentUser currentUser) => ListingSlots.LockKey(currentUser.Id);
 }
 
 public sealed class CreateListingRequestValidator : AbstractValidator<CreateListingRequest>
@@ -107,7 +107,7 @@ public sealed partial class CreateListingHandler(
         var activeCount = await db.Listings
             .AsNoTracking()
             .CountAsync(
-                l => l.SellerId == seller.Id && ListingStatuses.QuotaConsuming.Contains(l.Status),
+                ListingLifecycle.OccupiesSlot(seller.Id, timeProvider.GetUtcNow().UtcDateTime),
                 cancellationToken);
 
         if (quota.IsReached(activeCount))
@@ -234,7 +234,8 @@ public sealed partial class CreateListingHandler(
             deps.Governorate,
             deps.District,
             photoDtos,
-            isFeatured: false));
+            isFeatured: false,
+            now));
     }
 
     [LoggerMessage(

@@ -11,7 +11,7 @@ public sealed class ListingExpirationJob(
     IServiceScopeFactory scopes,
     ILogger<ListingExpirationJob> logger)
 {
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:listing-expiration",
@@ -25,6 +25,7 @@ public sealed class ListingExpirationJob(
                 var clock = services.GetRequiredService<TimeProvider>();
 
                 await ListingExpirationProcessor.ExpireDueListingsAsync(db, notifier, clock, logger, ct);
+                await ListingExpirationProcessor.SendExpiryRemindersAsync(db, notifier, clock, logger, ct);
             },
             cancellationToken);
 }

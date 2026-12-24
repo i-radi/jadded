@@ -139,6 +139,42 @@ export function useResubmitListing() {
   });
 }
 
+/** One-tap seller action; list and quota refresh even when the API refuses. */
+function useSellerListingAction(
+  action: (id: string) => Promise<unknown>,
+  successKey: "toast.listingRenewed" | "toast.listingReactivated"
+) {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: action,
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      toast.success(t(successKey));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all }),
+  });
+}
+
+export function useRenewListing() {
+  return useSellerListingAction(
+    (id) => listingsApi.renewListing(id),
+    "toast.listingRenewed"
+  );
+}
+
+export function useReactivateListing() {
+  return useSellerListingAction(
+    (id) => listingsApi.reactivateListing(id),
+    "toast.listingReactivated"
+  );
+}
+
 export function useDeleteListing() {
   const queryClient = useQueryClient();
   const { lang, t } = useI18n();
