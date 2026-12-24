@@ -47,6 +47,8 @@ jobs:
   web:
     name: Web (Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
+    env:
+      WEB_APP_ENV: ${{ (github.ref_name == 'QA' || github.base_ref == 'QA') && 'qa' || (github.ref_name == 'Staging' || github.base_ref == 'Staging') && 'staging' || 'production' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -83,8 +85,9 @@ jobs:
         working-directory: Web
         env:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
-          NEXT_PUBLIC_APP_ENV: ${{ (github.ref_name == 'QA' || github.base_ref == 'QA') && 'qa' || (github.ref_name == 'Staging' || github.base_ref == 'Staging') && 'staging' || 'production' }}
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_APP_ENV: ${{ env.WEB_APP_ENV }}
+          # The build refuses demo mode in production; QA and Staging may use it.
+          NEXT_PUBLIC_DEMO_MODE: ${{ env.WEB_APP_ENV == 'production' && 'false' || vars.NEXT_PUBLIC_DEMO_MODE || 'true' }}
         run: pnpm build
 
   mobile:
