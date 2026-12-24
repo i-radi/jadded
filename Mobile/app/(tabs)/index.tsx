@@ -59,7 +59,7 @@ export default function DiscoveryFeedScreen() {
   const [search, setSearch] = useState('')
   // `undefined` while reading storage, `null` when the user never chose.
   const [individualsChoice, setIndividualsChoice] = useState<boolean | null | undefined>(undefined)
-  const { individualsOnlyDefault } = usePublicConfig()
+  const { individualsOnlyDefault, loading: configLoading } = usePublicConfig()
   const individualsOnly = individualsChoice ?? individualsOnlyDefault
   const [filters, setFilters] = useState<FeedFilters>(EMPTY_FEED_FILTERS)
   const [sheetVisible, setSheetVisible] = useState(false)
@@ -140,7 +140,9 @@ export default function DiscoveryFeedScreen() {
       fetchPage,
       keyOf: keyOfListing,
       pageSize: PAGE_SIZE,
-      enabled: geo !== null && !authLoading && individualsChoice !== undefined,
+      // Without a stored choice the server default decides, so wait for it instead of loading twice.
+      enabled:
+        geo !== null && !authLoading && individualsChoice !== undefined && (individualsChoice !== null || !configLoading),
     })
 
   useEffect(

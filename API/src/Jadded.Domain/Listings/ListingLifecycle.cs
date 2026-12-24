@@ -19,13 +19,16 @@ public static class ListingLifecycle
     public const int ExpiryReminderDays = 3;
 
     /// <summary>
-    /// Listings that occupy one of the seller's slots. An Approved listing past its expiry does not count,
-    /// even before the expiry job has flipped its status.
+    /// Listings that occupy one of the seller's slots. A listing suspended by reports keeps its slot, so that
+    /// dismissing the reports cannot push the seller over the limit. A published listing past its expiry does
+    /// not count, even before the expiry job has flipped its status.
     /// </summary>
     public static Expression<Func<Listing, bool>> OccupiesSlot(Guid sellerId, DateTime now) =>
         l => l.SellerId == sellerId
              && ListingStatuses.QuotaConsuming.Contains(l.Status)
-             && (l.Status != ListingStatuses.Approved || l.ExpiresAt == null || l.ExpiresAt > now);
+             && ((l.Status != ListingStatuses.Approved && l.Status != ListingStatuses.SuspendedByReports)
+                 || l.ExpiresAt == null
+                 || l.ExpiresAt > now);
 
     public static bool IsPastExpiry(string status, DateTime? expiresAt, DateTime now) =>
         status == ListingStatuses.Approved && expiresAt != null && expiresAt <= now;

@@ -243,7 +243,7 @@ public sealed class ManualPaymentAndAdminTests
         world.Clock.Advance(TimeSpan.FromHours(1));
         var reviewed = await SubmitAsync(world, storage, world.Merchant.Id, SubscriptionPlanCodes.FullMove, "InstaPay", "BBB-2", await UploadAsync(storage, world.Merchant.Id));
         world.Clock.Advance(TimeSpan.FromHours(1));
-        var newer = await SubmitAsync(world, storage, world.Buyer.Id, SubscriptionPlanCodes.HomeRefresh, "InstaPay", "CCC-3", await UploadAsync(storage, world.Buyer.Id));
+        var newer = await SubmitAsync(world, storage, world.Buyer.Id, SubscriptionPlanCodes.HomeRefresh, "InstaPay", "ZZZ-3", await UploadAsync(storage, world.Buyer.Id));
         await new RejectManualPaymentProofHandler(db, new DiscoveryTestUser(AdminId), new RecordingSubscriptionNotifier(), world.Clock)
             .Handle(new RejectManualPaymentProofRequest(reviewed.Data!.ProofId, "wrong amount"), CancellationToken.None);
 
@@ -258,7 +258,7 @@ public sealed class ManualPaymentAndAdminTests
         var rejected = await handler.Handle(new ListManualPaymentProofsPagedRequest(1, 10, "rejected", null), CancellationToken.None);
         Assert.Equal(reviewed.Data.ProofId, Assert.Single(rejected.Data!.Items).Id);
 
-        var byReference = await handler.Handle(new ListManualPaymentProofsPagedRequest(1, 10, null, "ccc"), CancellationToken.None);
+        var byReference = await handler.Handle(new ListManualPaymentProofsPagedRequest(1, 10, null, "zzz"), CancellationToken.None);
         Assert.Equal(newer.Data.ProofId, Assert.Single(byReference.Data!.Items).Id);
 
         var paged = await handler.Handle(new ListManualPaymentProofsPagedRequest(2, 2, null, null), CancellationToken.None);

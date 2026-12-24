@@ -232,9 +232,16 @@ function withDemoSellerFlags(item: ListingDetail): ListingDetail {
   };
 }
 
+const SLOT_STATUSES = [
+  "PendingReview",
+  "Approved",
+  "NeedsRevision",
+  "SuspendedByReports",
+];
+
 function countDemoActiveListings(): number {
   return demoMyListings.filter((item) =>
-    ["PendingReview", "Approved", "NeedsRevision"].includes(
+    SLOT_STATUSES.includes(
       resolveDisplayStatus(item)
     )
   ).length;
@@ -260,7 +267,7 @@ function applyDemoAction(
   if (!found) throw new Error("Listing not found");
   if (!withDemoSellerFlags(found)[flag]) throw demoConflict(errorCode);
 
-  const alreadyCounted = ["PendingReview", "Approved", "NeedsRevision"].includes(
+  const alreadyCounted = SLOT_STATUSES.includes(
     resolveDisplayStatus(found)
   );
   if (!alreadyCounted && countDemoActiveListings() >= DEMO_MAX_LISTINGS) {

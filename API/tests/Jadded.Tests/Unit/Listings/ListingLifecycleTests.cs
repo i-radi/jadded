@@ -67,6 +67,21 @@ public sealed class ListingLifecycleTests
         Assert.Equal(2, status.Data.RemainingSlots);
     }
 
+    [Fact]
+    public async Task Quota_CountsListingsSuspendedByReports_UntilTheirPeriodEnds()
+    {
+        var world = await DiscoveryWorld.CreateAsync();
+        await using var db = world.Db;
+        Add(world, ListingStatuses.SuspendedByReports, expiresInDays: 5);
+        Add(world, ListingStatuses.SuspendedByReports, expiresInDays: -1);
+        await db.SaveChangesAsync();
+
+        var status = await new GetSellerQuotaHandler(db, Owner(world), Quotas(world), world.Clock)
+            .Handle(new GetSellerQuotaRequest(), CancellationToken.None);
+
+        Assert.Equal(1, status.Data!.ActiveListingsCount);
+    }
+
     [Theory]
     [InlineData(ListingStatuses.Expired, -10d)]
     [InlineData(ListingStatuses.Approved, -1d)]

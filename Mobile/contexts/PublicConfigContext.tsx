@@ -12,7 +12,7 @@ export interface PublicConfigState {
 
 const PAID_PLANS_OFF: PublicConfigState = { paidPlansEnabled: false, individualsOnlyDefault: false, loading: false }
 
-const PublicConfigContext = createContext<PublicConfigState>(PAID_PLANS_OFF)
+export const PublicConfigContext = createContext<PublicConfigState>(PAID_PLANS_OFF)
 
 export function PublicConfigProvider({
   children,

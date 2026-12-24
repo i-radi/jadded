@@ -35,5 +35,6 @@ public static class ListingStatuses
         PendingReview,
         Approved,
         NeedsRevision,
+        SuspendedByReports,
     ];
 }

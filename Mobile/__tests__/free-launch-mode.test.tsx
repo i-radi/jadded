@@ -6,7 +6,7 @@ import MyListingsScreen from '@/app/listings/mine'
 import SubscriptionLayout from '@/app/subscription/_layout'
 import { ListingCard } from '@/components/listings/ListingCard'
 import { I18nProvider } from '@/contexts/I18nContext'
-import { PublicConfigProvider, usePublicConfig } from '@/contexts/PublicConfigContext'
+import { PublicConfigContext, PublicConfigProvider, usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { en } from '@/lib/i18n/en'
 import type { PublicListingSummary } from '@/lib/services/listings.service'
@@ -71,6 +71,18 @@ describe('free launch mode', () => {
 
     const on = await renderWith(<SubscriptionLayout />, true)
     expect(on.getByTestId('stack')).toBeTruthy()
+  })
+
+  it('keeps a user inside the subscription area when the flag is switched off mid-payment', async () => {
+    const tree = (paidPlansEnabled: boolean) => (
+      <PublicConfigContext.Provider value={{ paidPlansEnabled, individualsOnlyDefault: false, loading: false }}>
+        <SubscriptionLayout />
+      </PublicConfigContext.Provider>
+    )
+    const view = await render(tree(true))
+    await view.rerender(tree(false))
+    expect(view.getByTestId('stack')).toBeTruthy()
+    expect(view.queryByTestId('redirect')).toBeNull()
   })
 
   it('hides account entries while disabled', async () => {
