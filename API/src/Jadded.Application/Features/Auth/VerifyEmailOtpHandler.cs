@@ -77,7 +77,7 @@ public sealed class VerifyEmailOtpHandler(
                 ApiErrorCodes.OtpInvalidOrExpired);
         }
 
-        if (!EmailOtpService.VerifyHash(user.Id, trimmedCode, otp.CodeHash))
+        if (!EmailOtpService.VerifyHash(user.Id, OtpPurposes.RegisterEmail, trimmedCode, otp.CodeHash))
         {
             otp.AttemptCount += 1;
             otp.UpdatedAt = now;

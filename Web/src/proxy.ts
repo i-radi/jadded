@@ -11,7 +11,13 @@ const PROTECTED_PREFIXES = [
   "/my-listings",
   "/favorites",
 ];
-const AUTH_PAGES = ["/login", "/register"];
+const AUTH_PAGES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+];
+const PASSWORD_PAGES = ["/forgot-password", "/reset-password"];
 
 function isAdminCookie(rawUser?: string): boolean {
   if (!rawUser) return false;
@@ -26,7 +32,9 @@ function isAdminCookie(rawUser?: string): boolean {
 /**
  * Next.js 16 Route Guard (equivalent to ASP.NET Core auth middleware).
  * Redirects unauthenticated users away from protected routes, enforces Admin
- * role on /admin/*, and redirects signed-in users away from /login and /register.
+ * role on /admin/*, and redirects signed-in users away from the auth pages. The
+ * one exception: a signed-in social-only user setting a first password
+ * (`?intent=set-password`, linked from /account) may use the password pages.
  *
  * Public (guest) routes are everything NOT listed in PROTECTED_PREFIXES — in
  * particular the discovery feed `/` and listing detail `/listings/[id]`.
@@ -55,7 +63,10 @@ export function proxy(request: NextRequest) {
   }
 
   const isAuthPage = AUTH_PAGES.includes(pathname);
-  if (isAuthPage && hasSession) {
+  const isSettingPassword =
+    PASSWORD_PAGES.includes(pathname) &&
+    request.nextUrl.searchParams.get("intent") === "set-password";
+  if (isAuthPage && hasSession && !isSettingPassword) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

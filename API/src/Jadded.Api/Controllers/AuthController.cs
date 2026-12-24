@@ -50,6 +50,40 @@ public sealed class AuthController : AppControllerBase
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
 
+    /// <summary>Emails a password reset code. Always answers 200 so it never reveals whether an account exists.</summary>
+    [HttpPost("password/forgot")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<ForgotPasswordResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
+    /// <summary>Sets a new password with the emailed code and signs the account out everywhere.</summary>
+    [HttpPost("password/reset")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<ResetPasswordResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
+    /// <summary>Changes the password, signs out other devices and returns a new token pair for the caller.</summary>
+    [HttpPost("password/change")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [ProducesResponseType<ApiResponse<AuthResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
     [HttpPost("oauth/google")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]

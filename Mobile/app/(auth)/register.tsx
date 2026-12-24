@@ -13,6 +13,7 @@ import { rtlText } from '@/lib/i18n/rtl-style'
 import { register as registerAccount, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { isValidEmail } from '@/lib/utils/format'
+import { isValidPassword } from '@/lib/utils/password'
 
 const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
@@ -32,6 +33,7 @@ export default function RegisterScreen() {
   const emailError = email.length > 0 && !isValidEmail(email) ? t('auth.emailInvalid') : null
   const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
   const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const passwordError = password.length > 0 && !isValidPassword(password) ? t('auth.passwordRule') : null
   const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
 
   const canSubmit =
@@ -39,7 +41,7 @@ export default function RegisterScreen() {
     isValidEmail(email) &&
     phoneValid &&
     showroomValid &&
-    password.length >= 8 &&
+    isValidPassword(password) &&
     !busy
 
   const handleRegister = async () => {
@@ -146,6 +148,7 @@ export default function RegisterScreen() {
               label={t('auth.password')}
               value={password}
               onChangeText={setPassword}
+              error={passwordError}
               secureTextEntry
             />
             <Button label={t('auth.register')} onPress={handleRegister} disabled={!canSubmit} loading={busy} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
+import { useResendCooldown } from "@/features/auth/hooks/use-resend-cooldown";
 import { isAppError } from "@/lib/errors/app-error";
 import {
   applyServerValidationErrors,
@@ -48,17 +50,9 @@ export function VerifyEmailForm({
   const { lang, t } = useI18n();
   const schema = useMemo(() => createVerifyEmailSchema(t), [t]);
 
-  const [cooldownSeconds, setCooldownSeconds] = useState(() =>
-    Math.max(0, initialCooldownSeconds)
+  const [cooldownSeconds, setCooldownSeconds] = useResendCooldown(
+    initialCooldownSeconds
   );
-
-  useEffect(() => {
-    if (cooldownSeconds <= 0) return;
-    const timer = setInterval(() => {
-      setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [cooldownSeconds]);
 
   const form = useForm<VerifyEmailFormValues>({
     resolver: zodResolver(schema),
@@ -122,7 +116,6 @@ export function VerifyEmailForm({
   };
 
   const rootError = form.formState.errors.root?.message;
-  const codeRegister = form.register("code");
 
   return (
     <Card className="w-full max-w-md border-border shadow-sm">
@@ -173,22 +166,11 @@ export function VerifyEmailForm({
 
           <div className="space-y-2">
             <Label htmlFor="verify-code">{t("auth.otpCode")}</Label>
-            <Input
+            <OtpCodeInput
               id="verify-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              dir="ltr"
               placeholder={t("auth.otpPlaceholder")}
-              className="text-center font-mono text-lg tracking-[0.4em]"
               aria-invalid={!!form.formState.errors.code}
-              {...codeRegister}
-              onChange={(event) => {
-                const digitsOnly = event.target.value.replace(/\D/g, "").slice(0, 6);
-                event.target.value = digitsOnly;
-                void codeRegister.onChange(event);
-              }}
+              {...form.register("code")}
             />
             {form.formState.errors.code ? (
               <p className="text-start text-xs text-destructive">

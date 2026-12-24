@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import type {
+  ChangePasswordFormValues,
   CompleteProfileFormValues,
   LoginFormValues,
   RegisterFormValues,
+  ResetPasswordFormValues,
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
@@ -177,6 +179,50 @@ export function useResendEmailOtp() {
     meta: { skipGlobalErrorToast: true },
     onSuccess: () => {
       toast.success(t("toast.verificationCodeSent"));
+    },
+  });
+}
+
+export function useForgotPassword() {
+  const { lang } = useI18n();
+
+  return useMutation({
+    mutationFn: (email: string) => authApi.forgotPassword({ email }, lang),
+    meta: { skipGlobalErrorToast: true },
+  });
+}
+
+export function useResetPassword() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ email, code, newPassword }: ResetPasswordFormValues) =>
+      authApi.resetPassword({ email, code, newPassword }, lang),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.setQueryData(authKeys.me(), null);
+      toast.success(t("toast.passwordReset"));
+      router.push("/login");
+      router.refresh();
+    },
+  });
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ currentPassword, newPassword }: ChangePasswordFormValues) =>
+      authApi.changePassword({ currentPassword, newPassword }, lang),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (data) => {
+      if (data.user) {
+        queryClient.setQueryData(authKeys.me(), data.user);
+      }
+      toast.success(t("toast.passwordChanged"));
     },
   });
 }

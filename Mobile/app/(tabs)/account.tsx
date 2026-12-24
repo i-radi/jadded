@@ -134,6 +134,19 @@ export default function AccountScreen() {
     }
   }
 
+  const hasPassword = profile?.hasPassword ?? session?.user?.hasPassword
+
+  const handlePassword = () => {
+    if (hasPassword === false) {
+      router.push({
+        pathname: '/(auth)/forgot-password',
+        params: { email: profile?.email ?? session?.user?.email ?? '' },
+      })
+    } else {
+      router.push('/account/change-password' as Href)
+    }
+  }
+
   const handleSignOut = async () => {
     await signOut()
     router.replace('/(auth)/login')
@@ -256,6 +269,12 @@ export default function AccountScreen() {
                   />
                 </>
               ) : null}
+              <Button
+                label={hasPassword === false ? t('account.setPassword') : t('account.changePassword')}
+                tone="plain"
+                onPress={handlePassword}
+                testID="account-password-button"
+              />
               <TouchableOpacity onPress={() => router.push('/legal')}>
                 <Text style={[s.link, rtlText(isRTL)]}>{t('account.legalTitle')}</Text>
               </TouchableOpacity>

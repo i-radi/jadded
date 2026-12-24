@@ -1,5 +1,5 @@
 import { callApi } from '@/lib/api/http'
-import type { AuthSession, AuthUser } from '@/lib/api/session'
+import { saveSession, type AuthSession, type AuthUser } from '@/lib/api/session'
 
 export type { AuthUser }
 export type AuthResponse = AuthSession
@@ -50,6 +50,7 @@ export interface AuthUserProfile {
   phoneNumber?: string | null
   isPhoneVerified?: boolean
   isEmailVerified?: boolean
+  hasPassword?: boolean
   requiresProfileCompletion?: boolean
   accountType?: UserAccountType
   showroomName?: string | null
@@ -88,6 +89,45 @@ export async function resendEmailOtp(payload: ResendEmailOtpPayload): Promise<Re
     auth: false,
     body: payload,
   })
+}
+
+export interface ResetPasswordPayload {
+  email: string
+  code: string
+  newPassword: string
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string
+  newPassword: string
+}
+
+/** Always succeeds for a valid email, whether or not the account exists. */
+export async function forgotPassword(payload: { email: string }): Promise<ResendEmailOtpResponse> {
+  return callApi<ResendEmailOtpResponse>('/api/auth/password/forgot', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+/** Returns no tokens: every session is revoked and the user signs in again. */
+export async function resetPassword(payload: ResetPasswordPayload): Promise<{ reset: boolean }> {
+  return callApi<{ reset: boolean }>('/api/auth/password/reset', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  })
+}
+
+/** Signs out other devices and stores the new token pair so this one stays signed in. */
+export async function changePassword(payload: ChangePasswordPayload): Promise<AuthResponse> {
+  const session = await callApi<AuthResponse>('/api/auth/password/change', {
+    method: 'POST',
+    body: payload,
+  })
+  await saveSession(session)
+  return session
 }
 
 export async function logout(refreshToken?: string): Promise<void> {

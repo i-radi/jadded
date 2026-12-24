@@ -25,7 +25,10 @@ type AuthAction =
   | "logout"
   | "refresh"
   | "me"
-  | "delete-account";
+  | "delete-account"
+  | "password-forgot"
+  | "password-reset"
+  | "password-change";
 
 async function forwardToBackend(
   path: string,
@@ -120,6 +123,207 @@ async function tryRefreshForMe(): Promise<AuthUser | null> {
   }
 }
 
+function errorEnvelope(code: string, message: string, status: number) {
+  return NextResponse.json(
+    {
+      success: false,
+      requestId: crypto.randomUUID(),
+      error: { code, message },
+    },
+    { status }
+  );
+}
+
+function backendUnreachable() {
+  return NextResponse.json(
+    {
+      title: "Backend unreachable",
+      detail:
+        "Could not connect to the ASP.NET Core API. Verify API_BASE_URL in .env.local or enable NEXT_PUBLIC_DEMO_MODE=true.",
+      status: 503,
+      traceId: crypto.randomUUID(),
+    },
+    { status: 503 }
+  );
+}
+
+function languageHeaders(request: NextRequest): Record<string, string> {
+  const language = request.headers.get("accept-language");
+  return language ? { "Accept-Language": language } : {};
+}
+
+/** `password-forgot` and `password-reset` (anonymous). */
+async function handlePasswordRecovery(
+  action: "password-forgot" | "password-reset",
+  request: NextRequest
+) {
+  const body = (await request.json().catch(() => ({}))) as {
+    email?: unknown;
+    code?: unknown;
+    newPassword?: unknown;
+  };
+
+  if (env.NEXT_PUBLIC_DEMO_MODE) {
+    if (action === "password-forgot") {
+      return NextResponse.json(
+        { sent: true, cooldownSeconds: 60 },
+        { status: 200 }
+      );
+    }
+    if (String(body.code ?? "").trim() !== "123456") {
+      return errorEnvelope(
+        "OTP_INVALID_OR_EXPIRED",
+        "Invalid or expired verification code.",
+        400
+      );
+    }
+    await clearAuthCookies();
+    return NextResponse.json({ reset: true }, { status: 200 });
+  }
+
+  const isForgot = action === "password-forgot";
+  try {
+    const upstream = await forwardToBackend(
+      isForgot ? "/auth/password/forgot" : "/auth/password/reset",
+      {
+        method: "POST",
+        headers: languageHeaders(request),
+        body: JSON.stringify(
+          isForgot
+            ? { email: body.email }
+            : {
+                email: body.email,
+                code: body.code,
+                newPassword: body.newPassword,
+              }
+        ),
+      }
+    );
+    const payload = await upstream.json().catch(() => ({}));
+
+    if (!upstream.ok) {
+      return NextResponse.json(payload, {
+        status: upstream.status,
+        headers: requestIdHeaders(upstream),
+      });
+    }
+
+    // A reset revokes every session of the account, so drop any local one;
+    // otherwise the route guard would bounce the user away from /login.
+    if (!isForgot) {
+      await clearAuthCookies();
+    }
+
+    return NextResponse.json(unwrapEnvelope<unknown>(payload), {
+      status: 200,
+      headers: requestIdHeaders(upstream),
+    });
+  } catch {
+    return backendUnreachable();
+  }
+}
+
+/** `password-change` (signed in): stores the freshly issued token pair. */
+async function handlePasswordChange(request: NextRequest) {
+  const body = (await request.json().catch(() => ({}))) as {
+    currentPassword?: unknown;
+    newPassword?: unknown;
+  };
+
+  if (env.NEXT_PUBLIC_DEMO_MODE) {
+    const user = (await getAccessToken()) ? await getSessionUser() : null;
+    if (!user) {
+      return NextResponse.json(
+        { title: "Unauthorized", status: 401 },
+        { status: 401 }
+      );
+    }
+    if (body.currentPassword === "wrong") {
+      return errorEnvelope(
+        "PASSWORD_CURRENT_INVALID",
+        "The current password is incorrect.",
+        400
+      );
+    }
+    if (body.currentPassword === body.newPassword) {
+      return errorEnvelope(
+        "PASSWORD_SAME_AS_CURRENT",
+        "The new password must differ from the current one.",
+        400
+      );
+    }
+    await setAuthCookies({
+      accessToken: `demo-jwt-${crypto.randomUUID()}`,
+      refreshToken: `demo-refresh-${crypto.randomUUID()}`,
+      user,
+    });
+    return NextResponse.json({ user }, { status: 200 });
+  }
+
+  const send = (accessToken: string) =>
+    forwardToBackend("/auth/password/change", {
+      method: "POST",
+      headers: {
+        ...languageHeaders(request),
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword,
+      }),
+    });
+
+  try {
+    let accessToken = await getAccessToken();
+    let refreshed = false;
+    if (!accessToken) {
+      await tryRefreshForMe();
+      accessToken = await getAccessToken();
+      refreshed = true;
+    }
+    if (!accessToken) {
+      return NextResponse.json(
+        { title: "Unauthorized", status: 401 },
+        { status: 401 }
+      );
+    }
+
+    let upstream = await send(accessToken);
+    if (upstream.status === 401 && !refreshed) {
+      await tryRefreshForMe();
+      const nextToken = await getAccessToken();
+      if (nextToken && nextToken !== accessToken) {
+        upstream = await send(nextToken);
+      }
+    }
+    const payload = await upstream.json().catch(() => ({}));
+
+    if (!upstream.ok) {
+      return NextResponse.json(payload, {
+        status: upstream.status,
+        headers: requestIdHeaders(upstream),
+      });
+    }
+
+    const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
+    if (tokens.accessToken) {
+      await setAuthCookies({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        user: tokens.user,
+        accessTokenMaxAge: tokens.expiresIn,
+      });
+    }
+
+    return NextResponse.json(
+      { user: tokens.user ?? null },
+      { status: 200, headers: requestIdHeaders(upstream) }
+    );
+  } catch {
+    return backendUnreachable();
+  }
+}
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ action: string }> }
@@ -184,6 +388,14 @@ export async function POST(
   context: { params: Promise<{ action: string }> }
 ) {
   const { action } = (await context.params) as { action: AuthAction };
+
+  if (action === "password-forgot" || action === "password-reset") {
+    return handlePasswordRecovery(action, request);
+  }
+
+  if (action === "password-change") {
+    return handlePasswordChange(request);
+  }
 
   if (action === "delete-account") {
     const accessToken = await getAccessToken();
@@ -330,6 +542,7 @@ export async function POST(
         accountType: "Individual",
         showroomName: null,
         isVerifiedMerchant: false,
+        hasPassword: true,
       };
 
       await setAuthCookies({
@@ -429,6 +642,7 @@ export async function POST(
         accountType: "Individual",
         showroomName: null,
         isVerifiedMerchant: false,
+        hasPassword: false,
       };
 
       await setAuthCookies({
@@ -532,6 +746,7 @@ export async function POST(
         accountType: "Individual",
         showroomName: null,
         isVerifiedMerchant: false,
+        hasPassword: true,
       };
 
       await setAuthCookies({

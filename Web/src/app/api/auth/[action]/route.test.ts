@@ -477,3 +477,67 @@ describe("BFF Auth Route ↔ .NET 10 API Contract", () => {
     expect(mockCookieMap.has("app_access_token")).toBe(false);
   });
 });
+
+describe("BFF password actions", () => {
+  beforeEach(() => {
+    mockCookieMap.clear();
+    vi.clearAllMocks();
+  });
+
+  const post = (action: string, body: unknown) =>
+    POST(
+      new NextRequest(`http://localhost:3000/api/auth/${action}`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ action }) }
+    );
+
+  it("password-change stores the returned tokens in the cookies", async () => {
+    mockCookieMap.set("app_access_token", "old-jwt");
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: { accessToken: "new-jwt", refreshToken: "new-ref" },
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await post("password-change", {
+      currentPassword: "OldPass123",
+      newPassword: "NewPass123",
+    });
+
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5000/api/auth/password/change",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(mockCookieMap.get("app_access_token")).toBe("new-jwt");
+    expect(mockCookieMap.get("app_refresh_token")).toBe("new-ref");
+  });
+
+  it("password-reset clears any local session on success", async () => {
+    mockCookieMap.set("app_access_token", "old-jwt");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ success: true, data: { reset: true } }), {
+          status: 200,
+        })
+      )
+    );
+
+    const res = await post("password-reset", {
+      email: "buyer@jadded.eg",
+      code: "123456",
+      newPassword: "NewPass123",
+    });
+
+    expect(await res.json()).toEqual({ reset: true });
+    expect(mockCookieMap.has("app_access_token")).toBe(false);
+  });
+});

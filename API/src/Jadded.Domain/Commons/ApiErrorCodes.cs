@@ -31,6 +31,9 @@ public static class ApiErrorCodes
     public const string EmailVerificationRequired = "EMAIL_VERIFICATION_REQUIRED";
     public const string OtpInvalidOrExpired = "OTP_INVALID_OR_EXPIRED";
     public const string OtpRateLimited = "OTP_RATE_LIMITED";
+    public const string PasswordCurrentInvalid = "PASSWORD_CURRENT_INVALID";
+    public const string PasswordNotSet = "PASSWORD_NOT_SET";
+    public const string PasswordSameAsCurrent = "PASSWORD_SAME_AS_CURRENT";
     public const string OauthTokenInvalid = "OAUTH_TOKEN_INVALID";
     public const string OauthProviderUnconfigured = "OAUTH_PROVIDER_UNCONFIGURED";
     public const string OauthEmailUnverified = "OAUTH_EMAIL_UNVERIFIED";

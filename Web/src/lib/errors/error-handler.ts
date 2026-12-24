@@ -78,6 +78,15 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "OTP_INVALID_OR_EXPIRED") {
       return t("err.otpInvalidOrExpired");
     }
+    if (error.apiCode === "PASSWORD_CURRENT_INVALID") {
+      return t("err.passwordCurrentInvalid");
+    }
+    if (error.apiCode === "PASSWORD_NOT_SET") {
+      return t("err.passwordNotSet");
+    }
+    if (error.apiCode === "PASSWORD_SAME_AS_CURRENT") {
+      return t("err.passwordSameAsCurrent");
+    }
     if (error.apiCode === "CONTACT_AUTH_REQUIRED") {
       return t("err.contactAuthRequired");
     }

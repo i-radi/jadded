@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { authKeys } from "@/features/auth/api/auth-api";
 import { AvatarUploader } from "@/features/auth/components/avatar-uploader";
+import { PasswordSettingsCard } from "@/features/auth/components/password-settings-card";
 import { useCurrentUser, useDeleteAccount } from "@/features/auth/hooks/use-auth";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -134,6 +135,11 @@ export function AccountSettingsPanel({
           ) : null}
         </CardContent>
       </Card>
+
+      <PasswordSettingsCard
+        email={user.email}
+        hasPassword={user.hasPassword !== false}
+      />
 
       <Card className="border-destructive/40">
         <CardHeader>

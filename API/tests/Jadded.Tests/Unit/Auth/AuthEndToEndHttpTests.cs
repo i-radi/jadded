@@ -222,7 +222,7 @@ public sealed class AuthEndToEndHttpTests
         Assert.Equal("USER_BANNED", refreshBody.GetProperty("error").GetProperty("code").GetString());
     }
 
-    private sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
+    internal sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
     {
         private readonly string _dbName = $"jadded-http-auth-{Guid.NewGuid():N}";
         public CapturingEmailSender EmailSender { get; } = new();
@@ -262,7 +262,7 @@ public sealed class AuthEndToEndHttpTests
         }
     }
 
-    private sealed class CapturingEmailSender : IEmailSender
+    internal sealed class CapturingEmailSender : IEmailSender
     {
         public Dictionary<string, string> CodesByEmail { get; } = new(StringComparer.OrdinalIgnoreCase);
 

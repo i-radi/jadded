@@ -27,10 +27,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Email is required.")
             .EmailAddress().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Email must be valid.")
             .MaximumLength(256).WithErrorCode(ApiErrorCodes.ValidationError);
-        RuleFor(x => x.Password)
-            .NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Password is required.")
-            .MinimumLength(8).WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Password must be at least 8 characters.")
-            .MaximumLength(128).WithErrorCode(ApiErrorCodes.ValidationError);
+        RuleFor(x => x.Password).StrongPassword();
         RuleFor(x => x.PhoneNumber)
             .Must(EgyptianPhoneHelper.IsValid)
             .WithErrorCode(ApiErrorCodes.InvalidPhoneNumber)
@@ -84,7 +81,7 @@ public sealed class RegisterHandler(
         User targetUser;
         if (existing is not null)
         {
-            var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, cancellationToken);
+            var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, OtpPurposes.RegisterEmail, cancellationToken);
             if (retryAfter.HasValue)
             {
                 return TooManyRequests<RegisterResponse>(
@@ -124,7 +121,7 @@ public sealed class RegisterHandler(
             db.Users.Add(targetUser);
         }
 
-        var code = await emailOtpService.PrepareOtpAsync(targetUser, cancellationToken);
+        var code = await emailOtpService.PrepareOtpAsync(targetUser, OtpPurposes.RegisterEmail, cancellationToken);
 
         try
         {
@@ -137,7 +134,7 @@ public sealed class RegisterHandler(
                 ApiErrorCodes.EmailAlreadyExists);
         }
 
-        await emailOtpService.SendOtpEmailAsync(targetUser.Email, code, cancellationToken);
+        await emailOtpService.SendOtpEmailAsync(targetUser.Email, OtpPurposes.RegisterEmail, code, cancellationToken);
 
         return Created(new RegisterResponse(
             true,

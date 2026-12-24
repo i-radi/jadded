@@ -10,6 +10,8 @@ export interface AuthUser {
   roles?: string[]
   isEmailVerified: boolean
   requiresProfileCompletion: boolean
+  /** `false` for social-only accounts. Missing on sessions stored before this field existed. */
+  hasPassword?: boolean
   /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
   avatarUrl?: string | null
 }

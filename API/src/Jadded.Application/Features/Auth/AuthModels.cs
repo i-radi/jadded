@@ -16,7 +16,8 @@ public sealed record AuthUserDto(
     string AccountType,
     string? ShowroomName,
     bool IsVerifiedMerchant,
-    string? AvatarUrl);
+    string? AvatarUrl,
+    bool HasPassword);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -34,6 +35,13 @@ public sealed record RegisterResponse(
 public sealed record ResendEmailOtpResponse(
     bool Sent,
     int CooldownSeconds);
+
+public sealed record ForgotPasswordResponse(
+    bool Sent,
+    int CooldownSeconds);
+
+public sealed record ResetPasswordResponse(
+    bool Reset);
 
 public sealed record SocialAuthResponse(
     string AccessToken,
@@ -60,7 +68,8 @@ internal static class AuthMapper
             user.AccountType,
             user.ShowroomName,
             user.IsVerifiedMerchant,
-            user.AvatarUrl);
+            user.AvatarUrl,
+            !string.IsNullOrWhiteSpace(user.PasswordHash));
 
     public static AuthResponse ToResponse(User user, TokenPairResult tokens) =>
         new(

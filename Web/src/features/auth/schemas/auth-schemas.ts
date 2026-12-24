@@ -11,6 +11,19 @@ export function createLoginSchema(t: TranslateFn) {
   });
 }
 
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+/** The one password rule shared by registration, reset and change. */
+export function createPasswordSchema(t: TranslateFn) {
+  return z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, t("val.passwordMin8"))
+    .max(PASSWORD_MAX_LENGTH, t("val.passwordMax"))
+    .regex(/[A-Z]/, t("val.passwordUpper"))
+    .regex(/[0-9]/, t("val.passwordNumber"));
+}
+
 export function createRegisterSchema(t: TranslateFn) {
   return z
     .object({
@@ -26,11 +39,7 @@ export function createRegisterSchema(t: TranslateFn) {
         .regex(EGYPTIAN_MOBILE_REGEX, t("val.phoneInvalid")),
       accountType: z.enum(["Individual", "Merchant"]),
       showroomName: z.string().trim().max(160).optional(),
-      password: z
-        .string()
-        .min(8, t("val.passwordMin8"))
-        .regex(/[A-Z]/, t("val.passwordUpper"))
-        .regex(/[0-9]/, t("val.passwordNumber")),
+      password: createPasswordSchema(t),
       confirmPassword: z.string().min(1, t("val.confirmRequired")),
     })
     .superRefine((data, ctx) => {
@@ -55,15 +64,52 @@ export function createRegisterSchema(t: TranslateFn) {
     });
 }
 
+function createOtpCodeSchema(t: TranslateFn) {
+  return z
+    .string()
+    .trim()
+    .min(1, t("val.otpRequired"))
+    .regex(OTP_CODE_REGEX, t("val.otpFormat"));
+}
+
 export function createVerifyEmailSchema(t: TranslateFn) {
   return z.object({
     email: z.string().trim().email(t("val.emailInvalid")),
-    code: z
-      .string()
-      .trim()
-      .min(1, t("val.otpRequired"))
-      .regex(OTP_CODE_REGEX, t("val.otpFormat")),
+    code: createOtpCodeSchema(t),
   });
+}
+
+export function createForgotPasswordSchema(t: TranslateFn) {
+  return z.object({
+    email: z.string().trim().email(t("val.emailInvalid")),
+  });
+}
+
+export function createResetPasswordSchema(t: TranslateFn) {
+  return z
+    .object({
+      email: z.string().trim().email(t("val.emailInvalid")),
+      code: createOtpCodeSchema(t),
+      newPassword: createPasswordSchema(t),
+      confirmPassword: z.string().min(1, t("val.confirmRequired")),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("val.passwordsMismatch"),
+      path: ["confirmPassword"],
+    });
+}
+
+export function createChangePasswordSchema(t: TranslateFn) {
+  return z
+    .object({
+      currentPassword: z.string().min(1, t("val.currentPasswordRequired")),
+      newPassword: createPasswordSchema(t),
+      confirmPassword: z.string().min(1, t("val.confirmRequired")),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("val.passwordsMismatch"),
+      path: ["confirmPassword"],
+    });
 }
 
 export function createCompleteProfileSchema(t: TranslateFn) {
@@ -100,8 +146,14 @@ export const loginSchema = createLoginSchema(defaultT);
 export const registerSchema = createRegisterSchema(defaultT);
 export const verifyEmailSchema = createVerifyEmailSchema(defaultT);
 export const completeProfileSchema = createCompleteProfileSchema(defaultT);
+export const forgotPasswordSchema = createForgotPasswordSchema(defaultT);
+export const resetPasswordSchema = createResetPasswordSchema(defaultT);
+export const changePasswordSchema = createChangePasswordSchema(defaultT);
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
 export type CompleteProfileFormValues = z.infer<typeof completeProfileSchema>;
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

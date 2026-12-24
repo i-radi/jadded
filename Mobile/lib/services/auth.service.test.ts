@@ -1,7 +1,11 @@
+import { getSession } from '@/lib/api/session'
 import {
+  changePassword,
+  forgotPassword,
   register,
   removeAvatar,
   resendEmailOtp,
+  resetPassword,
   updateProfile,
   uploadAvatar,
   verifyEmailOtp,
@@ -204,5 +208,55 @@ describe('auth.service email OTP endpoints', () => {
       expect(url).toMatch(/\/api\/auth\/me\/avatar$/)
       expect(init.method).toBe('DELETE')
     })
+  })
+})
+
+describe('auth.service password endpoints', () => {
+  const originalFetch = global.fetch
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
+  const respond = (data: unknown) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data }),
+    } as unknown as Response)
+  }
+
+  const lastCall = () => (global.fetch as jest.Mock).mock.calls[0]
+
+  it('forgotPassword posts the email', async () => {
+    respond({ sent: true, cooldownSeconds: 60 })
+
+    await forgotPassword({ email: 'buyer@jadded.eg' })
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/forgot$/)
+    expect(lastCall()[1].method).toBe('POST')
+    expect(JSON.parse(lastCall()[1].body)).toEqual({ email: 'buyer@jadded.eg' })
+  })
+
+  it('resetPassword posts email, code and the new password', async () => {
+    respond({ reset: true })
+    const payload = { email: 'buyer@jadded.eg', code: '123456', newPassword: 'Passw0rd' }
+
+    await resetPassword(payload)
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/reset$/)
+    expect(JSON.parse(lastCall()[1].body)).toEqual(payload)
+  })
+
+  it('changePassword posts both passwords and stores the returned tokens', async () => {
+    const next = { accessToken: 'jwt-new', refreshToken: 'ref-new', expiresAt: Date.now() + 3_600_000 }
+    respond(next)
+
+    await changePassword({ currentPassword: 'OldPassw0rd', newPassword: 'Passw0rd' })
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/change$/)
+    expect(lastCall()[1].method).toBe('POST')
+    expect(getSession()).toEqual(next)
   })
 })

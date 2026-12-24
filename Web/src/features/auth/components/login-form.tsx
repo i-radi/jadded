@@ -136,6 +136,14 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
                 {form.formState.errors.password.message}
               </p>
             ) : null}
+            <p className="text-end text-sm">
+              <Link
+                href="/forgot-password"
+                className="inline-block py-1 font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {t("auth.forgotPasswordLink")}
+              </Link>
+            </p>
           </div>
         </CardContent>
 

@@ -11,6 +11,7 @@ import type {
   RegisterFormValues,
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
+import type { WebLang } from "@/lib/i18n";
 
 export type {
   GoogleOAuthResponse,
@@ -23,9 +24,19 @@ export const authKeys = {
   me: () => [...authKeys.all, "me"] as const,
 };
 
+export interface ForgotPasswordResponse {
+  sent: boolean;
+  cooldownSeconds: number;
+}
+
 export interface AuthResponse {
   user: AuthUser | null;
 }
+
+/** Lets the API pick the language of the password emails. */
+const inLanguage = (lang: WebLang) => ({
+  headers: { "Accept-Language": lang },
+});
 
 export const authApi = {
   me: () => authHttpClient.get<AuthResponse>("/me"),
@@ -39,6 +50,30 @@ export const authApi = {
     authHttpClient.post<AuthResponse>("/email-otp-verify", payload),
   resendEmailOtp: (payload: { email: string }) =>
     authHttpClient.post<ResendEmailOtpResponse>("/email-otp-resend", payload),
+  forgotPassword: (payload: { email: string }, lang: WebLang) =>
+    authHttpClient.post<ForgotPasswordResponse>(
+      "/password-forgot",
+      payload,
+      inLanguage(lang)
+    ),
+  resetPassword: (
+    payload: { email: string; code: string; newPassword: string },
+    lang: WebLang
+  ) =>
+    authHttpClient.post<{ reset: boolean }>(
+      "/password-reset",
+      payload,
+      inLanguage(lang)
+    ),
+  changePassword: (
+    payload: { currentPassword: string; newPassword: string },
+    lang: WebLang
+  ) =>
+    authHttpClient.post<AuthResponse>(
+      "/password-change",
+      payload,
+      inLanguage(lang)
+    ),
   updateProfile: (payload: CompleteProfileFormValues) =>
     apiClient.put<AuthUser>("/auth/profile", {
       fullName: payload.fullName,

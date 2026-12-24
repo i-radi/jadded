@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   completeProfileSchema,
+  changePasswordSchema,
+  resetPasswordSchema,
   loginSchema,
   registerSchema,
   verifyEmailSchema,
@@ -108,5 +110,38 @@ describe("auth schemas", () => {
         showroomName: "Maadi Home",
       }).success
     ).toBe(true);
+  });
+});
+
+describe("password rule (register, reset, change)", () => {
+  const reset = { email: "a@jadded.eg", code: "123456" };
+  const attempt = (newPassword: string, confirmPassword = newPassword) => [
+    resetPasswordSchema.safeParse({ ...reset, newPassword, confirmPassword }),
+    changePasswordSchema.safeParse({
+      currentPassword: "old",
+      newPassword,
+      confirmPassword,
+    }),
+  ];
+
+  it.each(["Ab1", "alllower1", "NoDigitsHere", `A1${"a".repeat(127)}`])(
+    "rejects %s",
+    (password) => {
+      for (const result of attempt(password)) {
+        expect(result.success).toBe(false);
+      }
+    }
+  );
+
+  it.each(["Abcdefg1", `A1${"a".repeat(126)}`])("accepts %s", (password) => {
+    for (const result of attempt(password)) {
+      expect(result.success).toBe(true);
+    }
+  });
+
+  it("flags a confirmation mismatch on confirmPassword", () => {
+    for (const result of attempt("Abcdefg1", "Abcdefg2")) {
+      expect(result.error?.issues[0]?.path).toEqual(["confirmPassword"]);
+    }
   });
 });
