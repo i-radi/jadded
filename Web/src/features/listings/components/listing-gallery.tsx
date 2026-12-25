@@ -93,7 +93,7 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
               onClick={() => goTo(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label={t("listingDetail.prevPhoto")}
-              className="absolute start-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
+              className="absolute start-2 top-1/2 flex size-9 max-md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
             >
               <ChevronLeft className="size-5 rtl:rotate-180" />
             </button>
@@ -102,7 +102,7 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
               onClick={() => goTo(activeIndex + 1)}
               disabled={activeIndex === sorted.length - 1}
               aria-label={t("listingDetail.nextPhoto")}
-              className="absolute end-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
+              className="absolute end-2 top-1/2 flex size-9 max-md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
             >
               <ChevronRight className="size-5 rtl:rotate-180" />
             </button>

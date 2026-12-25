@@ -291,7 +291,7 @@ export function MyListingsView() {
                   setStatusFilter(chip.value);
                   setPage(1);
                 }}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-full border px-3 py-1 max-md:min-h-11 max-md:min-w-11 text-xs font-medium transition-colors ${
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -571,7 +571,7 @@ export function MyListingsView() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-md border-border shadow-lg">
+          <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
             <CardHeader>
               <CardTitle>
                 {confirmAction.type === "sold"

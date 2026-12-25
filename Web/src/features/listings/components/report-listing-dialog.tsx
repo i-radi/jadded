@@ -86,7 +86,7 @@ export function ReportListingDialog({
       aria-modal="true"
       aria-labelledby="report-listing-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle
@@ -125,7 +125,7 @@ export function ReportListingDialog({
                   return (
                     <label
                       key={opt.value}
-                      className={`flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm transition-colors ${
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 max-md:min-h-11 text-sm transition-colors ${
                         selected
                           ? "border-primary bg-primary/10 text-foreground"
                           : "border-border bg-background text-foreground hover:bg-muted/40"

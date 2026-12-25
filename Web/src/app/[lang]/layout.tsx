@@ -85,7 +85,7 @@ export default async function RootLayout({
         className={`${interSans.variable} ${geistMono.variable} ${ibmPlexArabic.variable} flex min-h-screen flex-col font-sans`}
       >
         <Providers lang={lang}>
-          <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+          <header className="group/header sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
             <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-4 lg:gap-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <SiteHeaderBrand />

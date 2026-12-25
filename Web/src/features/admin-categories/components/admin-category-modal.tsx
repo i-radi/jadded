@@ -114,7 +114,7 @@ export function AdminCategoryModal({
       aria-modal="true"
       aria-labelledby="category-modal-title"
     >
-      <Card className="my-8 w-full max-w-2xl border-border shadow-lg">
+      <Card className="my-auto w-full max-w-2xl border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <CardTitle id="category-modal-title" className="text-xl font-bold">
             {isEdit
@@ -200,7 +200,7 @@ export function AdminCategoryModal({
                 </Label>
                 <select
                   id="cat-parent"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-10 w-full max-md:min-h-11 rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   {...form.register("parentId")}
                 >
                   <option value="">{t("adminCategories.noParent")}</option>
@@ -292,7 +292,7 @@ export function AdminCategoryModal({
                 className="size-4 rounded border-input accent-primary"
                 {...form.register("forceAdminReview")}
               />
-              <Label htmlFor="cat-force-review" className="cursor-pointer">
+              <Label htmlFor="cat-force-review" className="max-md:flex max-md:min-h-11 max-md:items-center cursor-pointer">
                 {t("adminCategories.forceReviewLabel")}
               </Label>
             </div>
@@ -304,7 +304,7 @@ export function AdminCategoryModal({
                 className="size-4 rounded border-input accent-primary"
                 {...form.register("allowsVideo")}
               />
-              <Label htmlFor="cat-allows-video" className="cursor-pointer">
+              <Label htmlFor="cat-allows-video" className="max-md:flex max-md:min-h-11 max-md:items-center cursor-pointer">
                 {t("video.categoryAllows")}
               </Label>
             </div>

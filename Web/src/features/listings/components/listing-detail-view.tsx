@@ -154,7 +154,7 @@ export function ListingDetailView({
     <div className="space-y-5">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary max-md:min-h-11"
       >
         <ArrowRight className="size-4 rotate-180 rtl:rotate-0" aria-hidden="true" />
         {t("listingDetail.backToFeed")}
@@ -201,7 +201,7 @@ export function ListingDetailView({
                   className="mt-0.5 size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <AlertDescription className="space-y-1 opacity-100">
+                <AlertDescription className="min-w-0 space-y-1 opacity-100">
                   <p className="font-semibold">
                     {t("listingDetail.defectTitle")}
                   </p>

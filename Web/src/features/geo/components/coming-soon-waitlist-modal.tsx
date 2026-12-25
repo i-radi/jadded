@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BellRing, Compass, Loader2, MapPin, X } from "lucide-react";
@@ -89,14 +90,15 @@ export function ComingSoonWaitlistModal({
 
   const rootError = form.formState.errors.root?.message;
 
-  return (
+  // Portalled: the blurred header would otherwise contain this fixed overlay.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="waitlist-modal-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1.5 text-start">
             <Badge variant="secondary" className="gap-1">
@@ -196,6 +198,7 @@ export function ComingSoonWaitlistModal({
           </CardFooter>
         </form>
       </Card>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -76,7 +76,7 @@ function TextColumnFilter<TData, TValue>({
         onChange={(e) => handleChange(e.target.value)}
         placeholder={placeholder}
         aria-label={t("table.filterColumn").replace("{column}", colLabel)}
-        className="h-8 pe-7 text-xs"
+        className="h-8 pe-7 text-xs max-md:min-w-20"
       />
       {localValue ? (
         <button
@@ -135,7 +135,7 @@ function RangeColumnFilter<TData, TValue>({
   const colLabel = column.columnDef.meta?.label ?? column.id;
 
   return (
-    <div className="flex min-w-[130px] items-center gap-1">
+    <div className="flex min-w-[150px] items-center gap-1">
       <Input
         type={inputType}
         value={minVal}
@@ -194,7 +194,7 @@ export function ColumnFilter<TData, TValue>({
           column.setFilterValue(selected ? selected : undefined);
         }}
         aria-label={t("table.filterColumn").replace("{column}", colLabel)}
-        className="h-8 text-xs"
+        className="h-8 min-w-24 text-xs"
       >
         <option value="">{t("table.all")}</option>
         {options.map((opt) => (
@@ -216,7 +216,7 @@ export function ColumnFilter<TData, TValue>({
           column.setFilterValue(selected ? selected : undefined);
         }}
         aria-label={t("table.filterColumn").replace("{column}", colLabel)}
-        className="h-8 text-xs"
+        className="h-8 min-w-24 text-xs"
       >
         <option value="">{t("table.all")}</option>
         <option value="true">{t("table.yes")}</option>

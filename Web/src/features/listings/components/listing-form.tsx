@@ -131,7 +131,7 @@ function parseInitialAttributes(
 }
 
 const SELECT_CLASSES =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-10 w-full max-md:min-h-11 rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export function ListingForm({
   mode = "create",
@@ -622,7 +622,7 @@ export function ListingForm({
                           />
                           <Label
                             htmlFor={`attr-${field.key}`}
-                            className="cursor-pointer"
+                            className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center"
                           >
                             {label}
                           </Label>
@@ -781,7 +781,7 @@ export function ListingForm({
                     className="size-4 rounded border-input accent-primary"
                     {...form.register("isNegotiable")}
                   />
-                  <Label htmlFor="listing-negotiable" className="cursor-pointer">
+                  <Label htmlFor="listing-negotiable" className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center">
                     {t("listings.negotiableLabel")}
                   </Label>
                 </div>
@@ -792,7 +792,7 @@ export function ListingForm({
                     className="size-4 rounded border-input accent-primary"
                     {...form.register("hasDelivery")}
                   />
-                  <Label htmlFor="listing-has-delivery" className="cursor-pointer">
+                  <Label htmlFor="listing-has-delivery" className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center">
                     {t("listings.hasDeliveryLabel")}
                   </Label>
                 </div>

@@ -269,7 +269,7 @@ export function getAdminUserColumns(
         const isAdmin = user.role === "Admin";
 
         return (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-[22rem] flex-wrap items-center gap-2">
             {isMerchant ? (
               <Button
                 size="sm"

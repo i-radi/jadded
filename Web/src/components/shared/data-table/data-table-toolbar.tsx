@@ -185,7 +185,7 @@ export function DataTableToolbar<TData>({
                     return (
                       <label
                         key={column.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent max-md:min-h-11"
                       >
                         <Checkbox
                           checked={column.getIsVisible()}

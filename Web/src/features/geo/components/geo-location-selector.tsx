@@ -179,7 +179,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
           className={
             inline
               ? "mt-2 w-full rounded-xl border border-border bg-card p-3"
-              : "absolute end-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card p-4 shadow-lg sm:w-96"
+              : "absolute end-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain w-80 rounded-xl border border-border bg-card p-4 shadow-lg sm:w-96"
           }
         >
           <div className="space-y-4 text-start">
@@ -195,7 +195,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
                       key={gov.id}
                       type="button"
                       onClick={() => handleSelectGovernorate(gov)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 max-md:min-h-11 max-md:min-w-11 max-md:justify-center text-xs font-medium transition-colors ${
                         isSelected
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border bg-background text-foreground hover:bg-muted"
@@ -225,7 +225,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
                   <button
                     type="button"
                     onClick={() => handleSelectDistrict(null)}
-                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-md border px-2.5 py-1.5 max-md:min-h-11 max-md:min-w-11 max-md:justify-center text-xs font-medium transition-colors ${
                       !activeDistrict
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-background text-foreground hover:bg-muted"
@@ -240,7 +240,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
                         key={dist.id}
                         type="button"
                         onClick={() => handleSelectDistrict(dist)}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 max-md:min-h-11 max-md:min-w-11 max-md:justify-center text-xs font-medium transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/10 text-primary"
                             : "border-border bg-background text-foreground hover:bg-muted"
@@ -282,7 +282,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
                           radiusKm: option.value,
                         })
                       }
-                      className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`rounded-md border px-2.5 py-1 max-md:min-h-11 max-md:min-w-11 max-md:justify-center text-xs font-medium transition-colors ${
                         isSelected
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border bg-background text-foreground hover:bg-muted"

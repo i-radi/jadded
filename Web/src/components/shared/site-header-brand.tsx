@@ -11,7 +11,7 @@ export function SiteHeaderBrand() {
   return (
     <Link
       href="/"
-      className="flex min-w-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-foreground"
+      className="flex min-h-11 min-w-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-foreground"
     >
       <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-card shadow-xs shrink-0">
         {brandConfig.logo.imageUrl ? (

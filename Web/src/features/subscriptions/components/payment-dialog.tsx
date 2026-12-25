@@ -429,7 +429,7 @@ export function PaymentDialog({ plan, onClose }: PaymentDialogProps) {
       aria-modal="true"
       aria-labelledby="payment-dialog-title"
     >
-      <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-lg overflow-y-auto border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle id="payment-dialog-title">
@@ -511,7 +511,7 @@ export function PaymentDialog({ plan, onClose }: PaymentDialogProps) {
                     aria-selected={activeTab === value}
                     onClick={() => setTab(value)}
                     className={cn(
-                      "flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                      "flex items-center justify-center gap-2 rounded-md px-3 py-1.5 max-md:min-h-11 text-sm font-medium transition-colors",
                       activeTab === value
                         ? "bg-background text-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground"

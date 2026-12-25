@@ -72,7 +72,7 @@ function TermsDialog() {
   };
 
   const busy = accept.isPending || logout.isPending;
-  const link = "inline-flex min-h-11 items-center text-primary underline";
+  const link = "inline-flex min-h-11 min-w-11 items-center text-primary underline";
 
   return (
     <div className="fixed inset-0 z-60 flex items-end justify-center overflow-y-auto bg-background/90 p-4 backdrop-blur-xs sm:items-center">

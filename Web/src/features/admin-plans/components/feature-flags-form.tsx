@@ -108,7 +108,7 @@ function FlagsFormBody({
           </Alert>
         ) : null}
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium max-md:min-h-11">
           <input
             type="checkbox"
             className="size-4 rounded border-input accent-primary"
@@ -183,7 +183,7 @@ function FlagsFormBody({
         </div>
 
         <div className="space-y-1 rounded-lg border border-border bg-muted/20 p-3">
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium max-md:min-h-11">
             <input
               type="checkbox"
               className="size-4 rounded border-input accent-primary"
@@ -201,7 +201,7 @@ function FlagsFormBody({
             {t("adminPlans.freeModeTitle")}
           </legend>
           <div className="space-y-1">
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium max-md:min-h-11">
               <input
                 type="checkbox"
                 className="size-4 rounded border-input accent-primary"
@@ -213,7 +213,7 @@ function FlagsFormBody({
               {t("adminPlans.paidPlansEnabledHint")}
             </p>
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium max-md:min-h-11">
             <input
               type="checkbox"
               className="size-4 rounded border-input accent-primary"

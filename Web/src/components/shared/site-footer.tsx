@@ -38,7 +38,7 @@ export function SiteFooter() {
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-11 items-center transition-colors hover:text-primary"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-primary"
             >
               {link.label}
             </Link>

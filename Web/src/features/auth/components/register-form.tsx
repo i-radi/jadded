@@ -163,7 +163,7 @@ export function RegisterForm() {
               <button
                 type="button"
                 onClick={() => form.setValue("accountType", "Individual")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors ${
                   accountType === "Individual"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -174,7 +174,7 @@ export function RegisterForm() {
               <button
                 type="button"
                 onClick={() => form.setValue("accountType", "Merchant")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors ${
                   accountType === "Merchant"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"

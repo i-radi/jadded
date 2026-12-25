@@ -53,7 +53,7 @@ export function getSubscriptionAnalyticsColumns(options: {
             </div>
             <Link
               href={`/listings/${item.id}`}
-              className="line-clamp-2 font-medium text-foreground underline-offset-4 hover:underline"
+              className="line-clamp-2 font-medium max-md:min-h-11 text-foreground underline-offset-4 hover:underline"
             >
               {item.title}
             </Link>

@@ -50,8 +50,8 @@ export function FavoriteButton({
       className={cn(
         "inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
         variant === "overlay"
-          ? "size-9 rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs hover:bg-background"
-          : "h-10 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground",
+          ? "size-9 max-md:size-11 rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs hover:bg-background"
+          : "h-10 max-md:min-h-11 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground",
         className
       )}
     >
