@@ -1,5 +1,6 @@
 import { apiFetch, callApi, ApiRequestError } from '@/lib/api/http'
 import { clearSession, getSession, saveSession } from '@/lib/api/session'
+import { setCurrentLanguage } from '@/lib/i18n/language'
 
 describe('http client', () => {
   const originalFetch = global.fetch
@@ -22,7 +23,7 @@ describe('http client', () => {
     } as unknown as Response)
 
     let nextCursor: string | null = null
-    const res = await apiFetch<Array<{ id: string }>>('/api/items', {
+    const res = await apiFetch<Array<{ id: string }>>('/api/listings/public', {
       auth: false,
       onHeaders: (h) => {
         nextCursor = h.get('X-Next-Cursor')
@@ -33,15 +34,32 @@ describe('http client', () => {
     expect(nextCursor).toBe('cursor-abc')
   })
 
+  it('sends the current app language as Accept-Language', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data: null }),
+    } as unknown as Response)
+    global.fetch = fetchMock
+
+    await apiFetch('/api/auth/register', { method: 'POST', auth: false, body: {} })
+    setCurrentLanguage('en')
+    await apiFetch('/api/auth/register', { method: 'POST', auth: false, body: {} })
+    setCurrentLanguage('ar')
+
+    expect(fetchMock.mock.calls.map(([, init]) => init.headers['Accept-Language'])).toEqual(['ar', 'en'])
+  })
+
   it('throws ApiRequestError from callApi on failure envelope', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 404,
       headers: new Headers(),
-      text: async () => JSON.stringify({ success: false, error: { code: 'ITEM_NOT_FOUND', message: 'Missing' } }),
+      text: async () => JSON.stringify({ success: false, error: { code: 'LISTING_NOT_FOUND', message: 'Missing' } }),
     } as unknown as Response)
 
-    await expect(callApi('/api/items/123', { auth: false })).rejects.toBeInstanceOf(ApiRequestError)
+    await expect(callApi('/api/listings/123', { auth: false })).rejects.toBeInstanceOf(ApiRequestError)
   })
 
   it('shares a single refresh call across concurrent 401 responses', async () => {
@@ -85,7 +103,7 @@ describe('http client', () => {
       } as unknown as Response
     })
 
-    const [a, b] = await Promise.all([apiFetch('/api/items'), apiFetch('/api/items')])
+    const [a, b] = await Promise.all([apiFetch('/api/listings/public'), apiFetch('/api/listings/public')])
     expect(a.success).toBe(true)
     expect(b.success).toBe(true)
     expect(refreshCount).toBe(1)
@@ -120,7 +138,7 @@ describe('http client', () => {
       } as unknown as Response
     })
 
-    const res = await apiFetch('/api/items')
+    const res = await apiFetch('/api/listings/public')
     expect(res.success).toBe(false)
     expect(await getSession()).toBeNull()
   })

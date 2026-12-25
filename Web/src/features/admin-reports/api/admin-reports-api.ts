@@ -106,6 +106,27 @@ export const adminReportsApi = {
     );
   },
 
+  takedownListing: async (listingId: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoReports = demoReports.map((r) =>
+        r.listingId === listingId
+          ? {
+              ...r,
+              status: r.status === "Open" ? "Upheld" : r.status,
+              listingStatus: "Rejected",
+              openReportsCount: 0,
+              resolutionNote: reason,
+            }
+          : r
+      );
+      return;
+    }
+
+    await apiClient.post<void>(`/admin/listings/${listingId}/takedown`, {
+      reason,
+    });
+  },
+
   banSeller: async (sellerId: string, reason: string): Promise<void> => {
     if (env.NEXT_PUBLIC_DEMO_MODE) return;
     await apiClient.post<void>(`/admin/users/${sellerId}/ban`, { reason });

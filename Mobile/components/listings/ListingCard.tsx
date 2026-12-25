@@ -1,8 +1,10 @@
 import React from 'react'
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image } from 'expo-image'
 import { Heart, MapPin, Star } from 'phosphor-react-native'
 import { Badge } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { resolveListingMediaUrl, type PublicListingSummary } from '@/lib/services/listings.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
@@ -25,6 +27,7 @@ export function SellerBadge({ accountType, isVerifiedMerchant }: { accountType: 
 
 export function ListingCard({ item, onPress, onToggleFavorite, favoriteBusy }: ListingCardProps) {
   const { t, lang, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
   const distance = describeDistance(item.distanceKm)
   const districtName = lang === 'ar' ? item.districtNameAr : item.districtNameEn
 
@@ -39,14 +42,19 @@ export function ListingCard({ item, onPress, onToggleFavorite, favoriteBusy }: L
     >
       <View style={s.coverWrap}>
         {item.coverPhotoUrl ? (
-          <Image source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }} style={s.cover} resizeMode="cover" />
+          <Image source={{ uri: resolveListingMediaUrl(item.coverPhotoUrl) }} style={s.cover}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={item.id}
+            transition={150}
+          />
         ) : (
           <View style={[s.cover, s.coverEmpty]}>
             <Text style={s.coverEmptyTxt}>{t('discovery.noPhoto')}</Text>
           </View>
         )}
 
-        {item.isFeatured ? (
+        {paidPlansEnabled && item.isFeatured ? (
           <View style={s.featured}>
             <Star size={12} color="#92400E" weight="fill" />
             <Text style={s.featuredTxt}>{t('discovery.featured')}</Text>

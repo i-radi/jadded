@@ -28,7 +28,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         var regResult = await register.Handle(new RegisterRequest("Jadded User", "user@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
 
         Assert.True(regResult.Succeeded);
@@ -145,7 +145,7 @@ public sealed class AuthHandlerTests
         // Register Individual user
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         var regResult = await register.Handle(new RegisterRequest("Ali Seller", "ali@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         Assert.True(regResult.Succeeded);
         var verifyOtp = new VerifyEmailOtpHandler(db, tokenService, clock);
@@ -155,21 +155,21 @@ public sealed class AuthHandlerTests
 
         // Admin reclassifies Individual -> Merchant and verifies badge
         var adminCtx = new TestCurrentUser(Guid.NewGuid(), "admin@jadded.eg");
-        var reclassify = new ReclassifyMerchantHandler(db, adminCtx, clock);
+        var reclassify = new ReclassifyMerchantHandler(db, adminCtx, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
         var reclassResult = await reclassify.Handle(new ReclassifyMerchantRequest(userId, "Maadi Appliances", "Frequent commercial postings"), CancellationToken.None);
         Assert.True(reclassResult.Succeeded);
         Assert.Equal(UserAccountTypes.Merchant, reclassResult.Data!.AccountType);
         Assert.Equal("Maadi Appliances", reclassResult.Data.ShowroomName);
         Assert.False(reclassResult.Data.IsVerifiedMerchant);
 
-        var verify = new VerifyMerchantHandler(db, adminCtx, clock);
+        var verify = new VerifyMerchantHandler(db, adminCtx, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.Resolver(db), clock);
         var verifyResult = await verify.Handle(new VerifyMerchantRequest(userId, true, "Verified showroom"), CancellationToken.None);
         Assert.True(verifyResult.Succeeded);
         Assert.True(verifyResult.Data!.IsVerifiedMerchant);
 
         // Self-service account deletion anonymizes PII, revokes tokens, and logs audit
         var userCtx = new TestCurrentUser(userId, "ali@jadded.eg");
-        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), clock);
+        var deleteHandler = new DeleteMyAccountHandler(db, userCtx, new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
         var deleteResult = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(deleteResult.Succeeded);
         Assert.Equal(HttpStatusCode.NoContent, deleteResult.StatusCode);
@@ -193,7 +193,7 @@ public sealed class AuthHandlerTests
         var hasher = new PasswordHasherService();
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
 
         // First registration creates unverified user + hashed OtpCode
         var first = await register.Handle(new RegisterRequest("First Name", "otp@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
@@ -245,7 +245,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Unverified", "unverified@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var sendsBeforeLogin = emailSender.SendCodeCount;
 
@@ -287,7 +287,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Attempt User", "attempts@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var validCode = emailSender.CodesByEmail["attempts@jadded.eg"];
         var wrongCode = validCode == "000000" ? "999999" : "000000";
@@ -333,7 +333,7 @@ public sealed class AuthHandlerTests
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
-        var register = new RegisterHandler(db, hasher, otpService, clock);
+        var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
         await register.Handle(new RegisterRequest("Resend User", "resend@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
         var firstCode = emailSender.CodesByEmail["resend@jadded.eg"];
 

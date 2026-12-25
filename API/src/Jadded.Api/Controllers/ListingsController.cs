@@ -176,6 +176,26 @@ public sealed class ListingsController : AppControllerBase
     public async Task<IActionResult> Resubmit(Guid id, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ResubmitListingRequest(id), ct));
 
+    /// <summary>Gives an expired or soon-to-expire listing a fresh period. No re-moderation.</summary>
+    [HttpPost("{id:guid}/renew")]
+    [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Renew(Guid id, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new RenewListingRequest(id), ct));
+
+    /// <summary>Puts a listing marked as sold in the last 7 days back on the market.</summary>
+    [HttpPost("{id:guid}/reactivate")]
+    [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Reactivate(Guid id, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new ReactivateListingRequest(id), ct));
+
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]

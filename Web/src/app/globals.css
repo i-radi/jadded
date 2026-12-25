@@ -27,6 +27,9 @@
   --input: #e2e8f0;
   --ring: #0d9488;
   --radius: 0.625rem;
+  /* Height of a bottom banner (cookie/consent, STORY-053). The banner sets it;
+     pinned bars sit above it. */
+  --bottom-banner-height: 0px;
 }
 
 .dark {
@@ -103,5 +106,26 @@
 
   :root[dir="rtl"] body {
     font-family: var(--font-arabic), var(--font-sans);
+  }
+}
+
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  /* So a bottom banner never hides the end of the page. */
+  padding-bottom: var(--bottom-banner-height);
+}
+
+/* Room for the pinned contact bar on the public listing page (below `lg`). */
+@media (width < 64rem) {
+  body:has([data-sticky-contact]) {
+    padding-bottom: calc(
+      4.5rem + max(env(safe-area-inset-bottom), var(--bottom-banner-height))
+    );
+  }
+
+  body:has([data-sticky-contact="error"]) {
+    padding-bottom: calc(
+      7rem + max(env(safe-area-inset-bottom), var(--bottom-banner-height))
+    );
   }
 }

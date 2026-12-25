@@ -12,7 +12,7 @@ public sealed class OperationLockCleanupJob(
     IServiceScopeFactory scopes,
     ILogger<OperationLockCleanupJob> logger)
 {
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:operation-lock-cleanup",
@@ -32,7 +32,7 @@ public sealed class IdempotencyCleanupJob(
     IServiceScopeFactory scopes,
     ILogger<IdempotencyCleanupJob> logger)
 {
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:idempotency-cleanup",
@@ -52,7 +52,7 @@ public sealed class HousekeepingPurgeJob(
     IServiceScopeFactory scopes,
     ILogger<HousekeepingPurgeJob> logger)
 {
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
         DistributedJobRunner.RunRecurringAsync(
             scopes,
             "job:housekeeping-purge",
@@ -67,6 +67,10 @@ public sealed class HousekeepingPurgeJob(
                 var persistence = services.GetRequiredService<IPersistenceOperations>();
 
                 await ErrorLogPurger.PurgeOlderThanAsync(db, persistence, clock, options.ErrorLogRetentionDays, ct);
+
+                // The hourly trigger writes several job rows per call, so they share the error-log retention.
+                var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-Math.Max(1, options.ErrorLogRetentionDays));
+                await persistence.ExecuteDeleteOrRemoveAsync(db.JobHealthLogs.Where(j => j.RecordedAt < cutoff), ct);
             },
             cancellationToken);
 }

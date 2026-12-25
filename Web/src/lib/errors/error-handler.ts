@@ -26,6 +26,16 @@ const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_NOT_BOOSTABLE: "err.listingNotBoostable",
   LISTING_ALREADY_BOOSTED: "err.listingAlreadyBoosted",
   BOOST_NOT_AVAILABLE: "err.boostNotAvailable",
+  PAID_PLANS_DISABLED: "err.paidPlansDisabled",
+};
+
+/** Admin listing-limit, reclassification and takedown codes (STORY-052). */
+const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
+  TARGET_USER_BANNED: "err.targetUserBanned",
+  ACCOUNT_ALREADY_INDIVIDUAL: "err.accountAlreadyIndividual",
+  CONCURRENCY_CONFLICT: "err.concurrencyConflict",
+  LISTING_NOT_TAKEDOWNABLE: "err.listingNotTakedownable",
 };
 
 function resolveLang(explicitLang?: WebLang): WebLang {
@@ -76,6 +86,15 @@ export function getUserFriendlyErrorMessage(
     }
     if (error.apiCode === "OTP_INVALID_OR_EXPIRED") {
       return t("err.otpInvalidOrExpired");
+    }
+    if (error.apiCode === "PASSWORD_CURRENT_INVALID") {
+      return t("err.passwordCurrentInvalid");
+    }
+    if (error.apiCode === "PASSWORD_NOT_SET") {
+      return t("err.passwordNotSet");
+    }
+    if (error.apiCode === "PASSWORD_SAME_AS_CURRENT") {
+      return t("err.passwordSameAsCurrent");
     }
     if (error.apiCode === "CONTACT_AUTH_REQUIRED") {
       return t("err.contactAuthRequired");
@@ -128,6 +147,12 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "DISTRICT_NOT_FOUND") {
       return t("err.districtNotFound");
     }
+    if (error.apiCode === "DISTRICT_SLUG_DUPLICATE") {
+      return t("err.districtSlugDuplicate");
+    }
+    if (error.apiCode === "DISTRICT_COORDINATES_INVALID") {
+      return t("err.districtCoordinatesInvalid");
+    }
     if (error.apiCode === "GEO_AREA_INACTIVE") {
       return t("err.geoAreaInactive");
     }
@@ -166,6 +191,12 @@ export function getUserFriendlyErrorMessage(
     }
     if (error.apiCode === "LISTING_MIN_PHOTOS_REQUIRED") {
       return t("err.listingMinPhotosRequired");
+    }
+    if (error.apiCode === "LISTING_NOT_RENEWABLE") {
+      return t("err.listingNotRenewable");
+    }
+    if (error.apiCode === "LISTING_NOT_REACTIVATABLE") {
+      return t("err.listingNotReactivatable");
     }
     if (error.apiCode === "LISTING_NOT_RESUBMITTABLE") {
       return t("err.listingNotResubmittable");
@@ -216,7 +247,8 @@ export function getUserFriendlyErrorMessage(
       return t("err.noOpenReports");
     }
     const sprint7Key = error.apiCode
-      ? SPRINT7_ERROR_KEYS[error.apiCode]
+      ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
+        STORY052_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);

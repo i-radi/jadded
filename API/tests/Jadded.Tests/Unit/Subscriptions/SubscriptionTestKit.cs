@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Subscriptions;
 using Jadded.Application.Files;
@@ -183,8 +184,18 @@ internal sealed class FakeWhatsappGateway : IWhatsappGateway
 
 internal static class SubscriptionTestKit
 {
+    /// <summary>
+    /// Settings for tests of the paid-plan behaviour. The free base is set to 1 so it never lifts the plan
+    /// limits those tests assert (starter allows 1).
+    /// </summary>
+    public static FakeAppSettingsStore PaidSettings() =>
+        new FakeAppSettingsStore()
+            .With(LaunchSettings.PaidPlansEnabledKey, true)
+            .With(LaunchSettings.FreeLimitIndividualKey, 1)
+            .With(LaunchSettings.FreeLimitMerchantKey, 1);
+
     public static EffectivePlanResolver Resolver(ApplicationDBContext db, IAppSettingsStore? settings = null, TimeProvider? clock = null) =>
-        new(db, settings ?? new FakeAppSettingsStore(), clock ?? TimeProvider.System);
+        new(db, settings ?? PaidSettings(), clock ?? TimeProvider.System);
 
     public static ISellerQuotaProvider QuotaProvider(ApplicationDBContext db, IAppSettingsStore? settings = null, TimeProvider? clock = null) =>
         new DefaultSellerQuotaProvider(Resolver(db, settings, clock));

@@ -23,7 +23,7 @@ public sealed class EmailOtpService(
     private static readonly TimeSpan CooldownWindow = TimeSpan.FromSeconds(CooldownSeconds);
     private static readonly TimeSpan RollingWindow = TimeSpan.FromHours(1);
 
-    public async Task<TimeSpan?> GetRateLimitRetryAfterAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<TimeSpan?> GetRateLimitRetryAfterAsync(Guid userId, string purpose, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var windowStart = now.Subtract(RollingWindow);
@@ -32,7 +32,7 @@ public sealed class EmailOtpService(
             .AsNoTracking()
             .Where(x => x.UserId == userId
                         && x.Channel == OtpChannels.Email
-                        && x.Purpose == OtpPurposes.RegisterEmail
+                        && x.Purpose == purpose
                         && x.CreatedAt >= windowStart)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => x.CreatedAt)
@@ -61,14 +61,14 @@ public sealed class EmailOtpService(
         return null;
     }
 
-    public async Task<string> PrepareOtpAsync(User user, CancellationToken cancellationToken)
+    public async Task<string> PrepareOtpAsync(User user, string purpose, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var priorActive = await db.OtpCodes
             .Where(x => x.UserId == user.Id
                         && x.Channel == OtpChannels.Email
-                        && x.Purpose == OtpPurposes.RegisterEmail
+                        && x.Purpose == purpose
                         && x.ConsumedAt == null)
             .ToListAsync(cancellationToken);
 
@@ -85,9 +85,9 @@ public sealed class EmailOtpService(
             Id = Guid.NewGuid(),
             UserId = user.Id,
             Channel = OtpChannels.Email,
-            Purpose = OtpPurposes.RegisterEmail,
+            Purpose = purpose,
             Destination = user.Email,
-            CodeHash = ComputeHash(user.Id, code),
+            CodeHash = ComputeHash(user.Id, purpose, code),
             ExpiresAt = now.Add(OtpTtl),
             AttemptCount = 0,
             MaxAttempts = MaxAttempts,
@@ -98,23 +98,29 @@ public sealed class EmailOtpService(
         return code;
     }
 
-    public Task SendOtpEmailAsync(string email, string code, CancellationToken cancellationToken)
+    public Task SendOtpEmailAsync(User user, string purpose, string code, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
+        // The user asked for this code from a screen, so that screen's language wins over the stored one.
         var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-        var language = string.IsNullOrWhiteSpace(acceptLanguage) ? "ar" : acceptLanguage;
-        return emailSender.SendCodeAsync(email, EmailCodePurpose.EmailVerification, code, language, cancellationToken);
+        var language = string.IsNullOrWhiteSpace(acceptLanguage) ? user.PreferredLanguage : acceptLanguage;
+        var emailPurpose = purpose == OtpPurposes.ResetPassword
+            ? EmailCodePurpose.PasswordReset
+            : EmailCodePurpose.EmailVerification;
+        return emailSender.SendCodeAsync(user.Email, emailPurpose, code, language, cancellationToken);
     }
 
-    public static string ComputeHash(Guid userId, string code)
+    public static string ComputeHash(Guid userId, string purpose, string code)
     {
-        var payload = $"{userId:N}:{OtpChannels.Email}:{OtpPurposes.RegisterEmail}:{code}";
+        var payload = $"{userId:N}:{OtpChannels.Email}:{purpose}:{code}";
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
         return Convert.ToHexStringLower(bytes);
     }
 
-    public static bool VerifyHash(Guid userId, string code, string storedHash)
+    public static bool VerifyHash(Guid userId, string purpose, string code, string storedHash)
     {
-        var expected = ComputeHash(userId, code);
+        var expected = ComputeHash(userId, purpose, code);
         var expectedBytes = Encoding.UTF8.GetBytes(expected);
         var storedBytes = Encoding.UTF8.GetBytes(storedHash);
         return expectedBytes.Length == storedBytes.Length

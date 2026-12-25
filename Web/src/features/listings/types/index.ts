@@ -14,6 +14,13 @@ export type ListingStatus =
   | "Expired"
   | "SuspendedByReports";
 
+/** Why a listing was rejected; seller-facing responses only. */
+export type ListingRejectionSource =
+  | "moderation"
+  | "takedown"
+  | "reports"
+  | "ban";
+
 export interface UploadedListingMedia {
   storageKey: string;
   url: string;
@@ -72,8 +79,12 @@ export interface SellerListingSummary {
   districtNameEn: string;
   coverPhotoUrl: string | null;
   moderationNote?: string | null;
+  rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
   soldAt?: string | null;
+  canRenew?: boolean;
+  canReactivate?: boolean;
+  canResubmit?: boolean;
   createdAt: string;
   /** Sprint 7 boost state (present when the API returns it). */
   isFeatured?: boolean;
@@ -103,8 +114,13 @@ export interface ListingDetail {
   attributesJson: string;
   status: ListingStatus;
   moderationNote?: string | null;
+  rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
   soldAt?: string | null;
+  /** Seller actions, returned by the owner get-for-edit endpoint. */
+  canRenew?: boolean;
+  canReactivate?: boolean;
+  canResubmit?: boolean;
   photos: ListingPhotoDto[];
   createdAt: string;
 }
@@ -221,6 +237,8 @@ export interface PublicListingSeller {
   showroomName: string | null;
   isVerifiedMerchant: boolean;
   memberSince: string;
+  /** Absolute URL, or an API-relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null;
 }
 
 export interface PublicListingDetail {

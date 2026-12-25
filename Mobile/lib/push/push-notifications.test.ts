@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import {
+  ensureNotificationChannels,
   PUSH_TOKEN_STORAGE_KEY,
   registerPushToken,
   routeForNotificationData,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/push/push-notifications'
 import { ar } from '@/lib/i18n/ar'
 import { en } from '@/lib/i18n/en'
+import { setCurrentLanguage } from '@/lib/i18n/language'
 import { subscriptionErrorKey } from '@/lib/utils/subscription-errors'
 
 const mockRegister = jest.fn()
@@ -127,6 +129,36 @@ describe('push-notifications', () => {
     await AsyncStorage.setItem(PUSH_TOKEN_STORAGE_KEY, 'ExponentPushToken[abc]')
     mockRemove.mockRejectedValue(new Error('401'))
     await expect(unregisterPushToken()).resolves.toBeUndefined()
+  })
+
+  it('routes every listing event to My Listings', () => {
+    for (const event of ['approved', 'needs_revision', 'rejected', 'suspended', 'expiring', 'expired', 'takedown', 'restored']) {
+      expect(routeForNotificationData({ type: 'listing', event, listingId: 'l-1' })).toBe('/listings/mine')
+    }
+  })
+
+  it('names the channels a push without channelId can land on, in the current language', async () => {
+    setCurrentLanguage('en')
+    await ensureNotificationChannels()
+    setCurrentLanguage('ar')
+    await ensureNotificationChannels()
+
+    expect(notifications.setNotificationChannelAsync.mock.calls).toEqual([
+      ['default', { name: en['push.channelName'], importance: 3 }],
+      ['expo_notifications_fallback_notification_channel', { name: en['push.channelName'], importance: 4 }],
+      ['default', { name: ar['push.channelName'], importance: 3 }],
+      ['expo_notifications_fallback_notification_channel', { name: ar['push.channelName'], importance: 4 }],
+    ])
+  })
+
+  it('creates no channel outside Android and never throws', async () => {
+    notifications.setNotificationChannelAsync.mockRejectedValueOnce(new Error('unavailable'))
+    await expect(ensureNotificationChannels()).resolves.toBeUndefined()
+
+    notifications.setNotificationChannelAsync.mockClear()
+    setPlatform('ios')
+    await ensureNotificationChannels()
+    expect(notifications.setNotificationChannelAsync).not.toHaveBeenCalled()
   })
 
   it('routes subscription notifications to the subscription screen', () => {

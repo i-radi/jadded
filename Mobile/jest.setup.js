@@ -101,7 +101,7 @@ jest.mock('expo-device', () => ({
 }))
 
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
   getPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' }),
   requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: false, canAskAgain: false, status: 'denied' }),
   getExpoPushTokenAsync: jest.fn().mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[mock]' }),
@@ -110,4 +110,15 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponse: jest.fn(() => null),
   clearLastNotificationResponse: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+}))
+
+jest.mock('expo-image', () => {
+  const React = require('react')
+  const { View } = require('react-native')
+  return { Image: (props) => React.createElement(View, props) }
+})
+
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' },
+  ImageManipulator: { manipulate: jest.fn() },
 }))

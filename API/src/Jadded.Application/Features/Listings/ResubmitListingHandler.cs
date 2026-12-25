@@ -10,11 +10,16 @@ using Jadded.Domain.Logging;
 
 namespace Jadded.Application.Features.Listings;
 
-public sealed record ResubmitListingRequest(Guid Id) : IRequest<Response<ListingDetailDto>>, ITransactionalRequest;
+public sealed record ResubmitListingRequest(Guid Id)
+    : IRequest<Response<ListingDetailDto>>, ITransactionalRequest, IDistributedLockRequest
+{
+    public string GetLockKey(ICurrentUser currentUser) => ListingSlots.LockKey(currentUser.Id);
+}
 
 public sealed class ResubmitListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    ISellerQuotaProvider quotaProvider,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ResubmitListingRequest, Response<ListingDetailDto>>
 {
@@ -38,11 +43,23 @@ public sealed class ResubmitListingHandler(
                 ApiErrorCodes.ListingForbidden);
         }
 
-        if (!string.Equals(listing.Status, ListingStatuses.NeedsRevision, StringComparison.Ordinal))
+        var rejected = listing.Status == ListingStatuses.Rejected;
+        if (!ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource))
         {
-            return Conflict<ListingDetailDto>(
-                "Only listings in NeedsRevision status can be resubmitted.",
-                ApiErrorCodes.ListingNotResubmittable);
+            return rejected
+                ? Conflict<ListingDetailDto>("This rejection is final.", ApiErrorCodes.ListingNotEditable)
+                : Conflict<ListingDetailDto>(
+                    "Only listings in NeedsRevision status or rejected in moderation can be resubmitted.",
+                    ApiErrorCodes.ListingNotResubmittable);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // NeedsRevision already holds its slot; a rejected listing has to take one again.
+        if (rejected && await ListingSlots.RequireFreeSlotAsync<ListingDetailDto>(
+                this, db, quotaProvider, currentUser.Id, now, cancellationToken) is { } noSlot)
+        {
+            return noSlot;
         }
 
         if (listing.Photos.Count < CreateListingHandler.MinPhotos || listing.Photos.Count > CreateListingHandler.MaxPhotos)
@@ -68,9 +85,13 @@ public sealed class ResubmitListingHandler(
             return ruleError;
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var previousStatus = listing.Status;
         listing.Status = ListingStatuses.PendingReview;
+        listing.ReviewEnteredAt = now;
         listing.ModerationNote = null;
+        listing.RejectionSource = null;
+        listing.ApprovedAt = null;
+        listing.ExpiresAt = null;
         listing.UpdatedAt = now;
 
         db.AuditLogs.Add(new AuditLogRecord
@@ -79,7 +100,7 @@ public sealed class ResubmitListingHandler(
             ActorId = currentUser.Id,
             Action = "LISTING_RESUBMITTED",
             Target = $"listing:{listing.Id}",
-            OldValue = ListingStatuses.NeedsRevision,
+            OldValue = previousStatus,
             NewValue = ListingStatuses.PendingReview,
             CreatedAt = now,
             UpdatedAt = now,
@@ -87,7 +108,7 @@ public sealed class ResubmitListingHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, now, cancellationToken);
         return Success(detail!);
     }
 }

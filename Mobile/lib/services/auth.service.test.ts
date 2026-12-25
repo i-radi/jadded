@@ -1,7 +1,13 @@
+import { getSession } from '@/lib/api/session'
 import {
+  changePassword,
+  forgotPassword,
   register,
+  removeAvatar,
   resendEmailOtp,
+  resetPassword,
   updateProfile,
+  uploadAvatar,
   verifyEmailOtp,
 } from '@/lib/services/auth.service'
 
@@ -123,5 +129,134 @@ describe('auth.service email OTP endpoints', () => {
       expect.stringContaining('/api/auth/profile'),
       expect.objectContaining({ method: 'PUT' })
     )
+  })
+
+  describe('avatar endpoints', () => {
+    const user = {
+      id: 'u-1',
+      fullName: 'Buyer',
+      email: 'buyer@jadded.eg',
+      isEmailVerified: true,
+      requiresProfileCompletion: false,
+    }
+
+    it('uploadAvatar posts FormData with a single `file` field to /api/auth/me/avatar', async () => {
+      const updated = { ...user, avatarUrl: '/api/auth/avatars/u1/abc.png' }
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: updated }),
+      } as unknown as Response)
+      const append = jest.spyOn(FormData.prototype, 'append')
+
+      const result = await uploadAvatar({ uri: 'file:///tmp/me.png', name: 'me.png', type: 'image/png' })
+
+      expect(result).toEqual(updated)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/auth\/me\/avatar$/)
+      expect(init.method).toBe('POST')
+      expect(init.body).toBeInstanceOf(FormData)
+      expect(init.headers['Content-Type']).toBeUndefined()
+      expect(append).toHaveBeenCalledTimes(1)
+      expect(append).toHaveBeenCalledWith('file', { uri: 'file:///tmp/me.png', name: 'me.png', type: 'image/png' })
+      append.mockRestore()
+    })
+
+    it('uploadAvatar defaults the file name and type', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: user }),
+      } as unknown as Response)
+      const append = jest.spyOn(FormData.prototype, 'append')
+
+      await uploadAvatar({ uri: 'file:///tmp/me' })
+
+      expect(append).toHaveBeenCalledWith('file', { uri: 'file:///tmp/me', name: 'avatar.jpg', type: 'image/jpeg' })
+      append.mockRestore()
+    })
+
+    it.each(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE'])('uploadAvatar surfaces HTTP 422 %s as ApiRequestError', async (code) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: false, error: { code, message: code } }),
+      } as unknown as Response)
+
+      await expect(uploadAvatar({ uri: 'file:///tmp/me.gif' })).rejects.toMatchObject({
+        name: 'ApiRequestError',
+        code,
+      })
+    })
+
+    it('removeAvatar sends DELETE /api/auth/me/avatar and returns the updated user', async () => {
+      const cleared = { ...user, avatarUrl: null }
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: cleared }),
+      } as unknown as Response)
+
+      const result = await removeAvatar()
+
+      expect(result).toEqual(cleared)
+      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      expect(url).toMatch(/\/api\/auth\/me\/avatar$/)
+      expect(init.method).toBe('DELETE')
+    })
+  })
+})
+
+describe('auth.service password endpoints', () => {
+  const originalFetch = global.fetch
+
+  afterAll(() => {
+    global.fetch = originalFetch
+  })
+
+  const respond = (data: unknown) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: async () => JSON.stringify({ success: true, data }),
+    } as unknown as Response)
+  }
+
+  const lastCall = () => (global.fetch as jest.Mock).mock.calls[0]
+
+  it('forgotPassword posts the email', async () => {
+    respond({ sent: true, cooldownSeconds: 60 })
+
+    await forgotPassword({ email: 'buyer@jadded.eg' })
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/forgot$/)
+    expect(lastCall()[1].method).toBe('POST')
+    expect(JSON.parse(lastCall()[1].body)).toEqual({ email: 'buyer@jadded.eg' })
+  })
+
+  it('resetPassword posts email, code and the new password', async () => {
+    respond({ reset: true })
+    const payload = { email: 'buyer@jadded.eg', code: '123456', newPassword: 'Passw0rd' }
+
+    await resetPassword(payload)
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/reset$/)
+    expect(JSON.parse(lastCall()[1].body)).toEqual(payload)
+  })
+
+  it('changePassword posts both passwords and stores the returned tokens', async () => {
+    const next = { accessToken: 'jwt-new', refreshToken: 'ref-new', expiresAt: Date.now() + 3_600_000 }
+    respond(next)
+
+    await changePassword({ currentPassword: 'OldPassw0rd', newPassword: 'Passw0rd' })
+
+    expect(lastCall()[0]).toMatch(/\/api\/auth\/password\/change$/)
+    expect(lastCall()[1].method).toBe('POST')
+    expect(getSession()).toEqual(next)
   })
 })

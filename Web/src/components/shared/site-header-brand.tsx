@@ -11,9 +11,9 @@ export function SiteHeaderBrand() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-2.5 text-base font-bold tracking-tight text-foreground"
+      className="flex min-w-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-foreground"
     >
-      <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+      <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-card shadow-xs shrink-0">
         {brandConfig.logo.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -27,7 +27,7 @@ export function SiteHeaderBrand() {
       </span>
       <span className="flex items-baseline gap-1.5">
         <span className="text-foreground">{t("brand.name")}</span>
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
           {lang === "ar" ? brandConfig.name : brandConfig.arabicName}
         </span>
       </span>

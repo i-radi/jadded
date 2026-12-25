@@ -23,7 +23,7 @@ const DEMO_LISTINGS: PublicListingDetail[] = [
     condition: "LikeNew",
     defectDescription: null,
     hasDelivery: false,
-    isFeatured: true,
+    isFeatured: false,
     attributesJson: JSON.stringify({
       brand: "Samsung",
       capacityLiters: 450,

@@ -7,7 +7,16 @@
 - **Total Epics:** 3 (`EPIC-08` – `EPIC-10`)
 - **Total Stories:** 11 (`STORY-035` – `STORY-045`)
 - **Total Story Points:** 65
-- **Planned Sprints:** 3 (`Sprint 8`, `Sprint 9`, `Sprint 10`)
+- **Planned Sprints:** 3 (`Sprint 10`, `Sprint 11`, `Sprint 12`) — renumbered on 24 Dec 2026, see notice below
+
+> **Renumbering notice (24 Dec 2026).** The post-Sprint-7 audit found launch blockers, so **Sprints 8 and 9 are now launch-readiness sprints** (`STORY-046`–`062`). The Phase 2 stories in this document keep their IDs and acceptance criteria but move as follows:
+> - **Sprint 10 (Trust & Retention):** `STORY-040`, `STORY-041` (+ new `STORY-063`–`068`).
+> - **Sprint 11 (AI, Wave 1):** `STORY-035`–`039`.
+> - **Sprint 12 (Chat, Swap, KYC, first monetization):** `STORY-042`–`045` (+ new `STORY-069`–`070`).
+>
+> The authoritative sprint plan is [04-jadded-sprints-8-12-roadmap-and-stories.md](./04-jadded-sprints-8-12-roadmap-and-stories.md).
+>
+> **Business-model change that overrides §1.1 below.** Launch is **fully free with listing limits**; paid plans stay in code behind a feature flag. Merchants remain but carry a "تاجر" badge, a lower limit than individuals, and no ranking priority. Revenue will open first with the single-listing boost for individuals — not with merchant subscriptions. Wherever this document says early revenue targets merchants or showrooms, that statement is superseded.
 - **Platforms:** `.NET 10 API` (`API/`), `PostgreSQL / Neon` (`db/`), `Next.js 16 Web` (`Web/`), `Expo React Native Mobile` (`Mobile/`)
 
 ---
@@ -60,16 +69,16 @@
 
 | Sprint | Wave | Included Epics / Stories | Story Points | Primary Deliverable | Estimated Monthly Cost Impact |
 | --- | :---: | --- | :---: | --- | --- |
-| **Sprint 8** | Wave 1 | `EPIC-08` (`STORY-035`–`037`) + `EPIC-09` (`STORY-038`–`040`) | **34** | Bundled AI Auto-Fill/Fair Price/Dealer/Anti-Fraud, Conservative AI Auto-Approve + Admin AI Warnings, Egyptian Arabic Smart Search, 20s Proof-of-Work Video, Liquidation Bundles + Viral Share Card, Saved Search Alerts | `~$10–$25/mo` (OpenRouter) + R2 Free Tier (auto-purged videos) |
-| **Sprint 9** | Wave 2 | `EPIC-10` (`STORY-041`–`042`) + `EPIC-09` (`STORY-043`) | **21** | Post-Contact Seller Trust Score & Quick Ratings, Privacy-First In-App Chat, Swap / Trade-in Mode | `~$0/mo` incremental (Postgres + existing API) |
-| **Sprint 10** | Wave 3 | `EPIC-10` (`STORY-044`–`045`) | **10** | Optional Individual KYC Verification (`National ID + Selfie`, private R2 + 7-day auto-purge) & Admin KYC Queue | `~$0/mo` (manual Admin review, no paid KYC vendor) |
+| **Sprint 10** | Trust & Retention | `STORY-040`, `STORY-041` (+ new `STORY-063`–`068`) | **9** from this document | Saved Search Alerts, Post-Contact Seller Trust Score & Quick Ratings | `~$0/mo` |
+| **Sprint 11** | Wave 1 | `EPIC-08` (`STORY-035`–`037`) + `EPIC-09` (`STORY-038`–`039`) | **30** | Bundled AI Auto-Fill/Fair Price/Dealer/Anti-Fraud, Conservative AI Auto-Approve + Admin AI Warnings, Egyptian Arabic Smart Search, 20s Proof-of-Work Video, Liquidation Bundles + Viral Share Card | `~$10–$25/mo` (OpenRouter) + R2 Free Tier (auto-purged videos) |
+| **Sprint 12** | Wave 2 + 3 | `EPIC-10` (`STORY-042`, `STORY-044`–`045`) + `EPIC-09` (`STORY-043`) (+ new `STORY-069`–`070`) | **26** from this document | Privacy-First In-App Chat, Swap / Trade-in Mode, Optional Individual KYC & Admin KYC Queue | `~$0/mo` incremental |
 
 ```mermaid
 flowchart LR
-    S8["Sprint 8 (Wave 1 — 34 pts)\nAI Bundled Call + Auto-Approve\nSmart Search + 20s Video\nBundles + Saved Search Alerts"]
-    S9["Sprint 9 (Wave 2 — 21 pts)\nSeller Trust Score\nIn-App Chat\nSwap / Trade-in Mode"]
-    S10["Sprint 10 (Wave 3 — 10 pts)\nOptional Individual KYC\nAdmin KYC Review Queue"]
-    S8 --> S9 --> S10
+    S10["Sprint 10 (Trust & Retention)\nSaved Search Alerts\nSeller Trust Score"]
+    S11["Sprint 11 (Wave 1 — 30 pts)\nAI Bundled Call + Auto-Approve\nSmart Search + 20s Video\nBundles"]
+    S12["Sprint 12 (Wave 2 + 3 — 26 pts)\nIn-App Chat, Swap\nOptional KYC + Admin Queue"]
+    S10 --> S11 --> S12
 ```
 
 ---
@@ -96,7 +105,7 @@ flowchart LR
 **Business Goal:** Reduce listing creation time to under 30 seconds, automate low-risk moderation safely within a `$10–$25/month` OpenRouter budget, detect disguised dealers and fraudulent photos, and allow Egyptian Arabic natural-language search.
 
 ### `STORY-035`: Bundled AI Listing Assistant (Auto-Fill + Fair Price + Dealer Risk + Anti-Fraud in 1 Call)
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** High | **Story Points:** 8 | **Labels:** `ai`, `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 11 (Wave 1) | **Priority:** High | **Story Points:** 8 | **Labels:** `ai`, `db`, `api`, `web`, `mobile`
 - **As a** seller listing a household item on Jadded
 - **I want to** upload 3–8 real photos and let AI suggest the title, category, brand, description, and visible condition notes while evaluating fair price, dealer risk, and image authenticity in a single call
 - **So that** I publish accurately in seconds without typing long descriptions, and Jadded controls AI cost strictly
@@ -112,7 +121,7 @@ flowchart LR
   - [ ] Web & Mobile: "Fill with AI / اقترح البيانات بالـ AI" button, loading shimmer, editable suggestion preview, and remaining daily count indicator
 
 ### `STORY-036`: Conservative AI Moderation Routing & Admin AI Risk Badges
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** High | **Story Points:** 5 | **Labels:** `ai`, `api`, `web`
+- **Sprint:** Sprint 11 (Wave 1) | **Priority:** High | **Story Points:** 5 | **Labels:** `ai`, `api`, `web`
 - **As a** Platform Admin
 - **I want** listings from established users to auto-approve only when AI confirms fair pricing, low dealer risk, clean images, and `>= 80%` confidence, while flagging risky listings with clear badges in the Admin Moderation Queue
 - **So that** trustworthy items go live immediately while I focus manual review time on real risk
@@ -126,7 +135,7 @@ flowchart LR
   - [ ] Web: Admin Moderation Queue `DataTable` badges & AI inspection panel inside the review drawer
 
 ### `STORY-037`: Egyptian Arabic Natural-Language Smart Search
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** Medium | **Story Points:** 5 | **Labels:** `ai`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 11 (Wave 1) | **Priority:** Medium | **Story Points:** 5 | **Labels:** `ai`, `api`, `web`, `mobile`
 - **As a** buyer searching on Jadded
 - **I want to** type a natural Egyptian Arabic query like *"غسالة أوتوماتيك نظيفة تحت 8 آلاف في سموحة"*
 - **So that** the app automatically translates my intent into structured category, condition, price, and district filters
@@ -145,7 +154,8 @@ flowchart LR
 **Business Goal:** Eliminate buyer skepticism with short working videos, turn Facebook neighborhood groups into a viral acquisition channel, improve buyer retention with alerts, and unlock cash-saving Swap deals.
 
 ### `STORY-038`: Proof-of-Work Video Upload (Max 20 Seconds) & Auto-Purge Job
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** High | **Story Points:** 8 | **Labels:** `db`, `api`, `web`, `mobile`
+> **Superseded (24 Dec 2026):** moved to **Sprint 9** and simplified (one video, 30 seconds, 25 MB, powered-appliance categories only). The authoritative text is in [04-jadded-sprints-8-12-roadmap-and-stories.md](./04-jadded-sprints-8-12-roadmap-and-stories.md), section 5. The text below is kept for history.
+- **Sprint:** Sprint 11 (Wave 1) | **Priority:** High | **Story Points:** 8 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** buyer inspecting a used appliance
 - **I want to** watch an optional short video (up to 20 seconds) proving the appliance actually powers on and works
 - **So that** I can trust the listing before spending time and money visiting the seller
@@ -159,7 +169,7 @@ flowchart LR
   - [ ] Web & Mobile: Video picker/recorder (duration check client-side before upload), compressed player, and `Working Video` badge
 
 ### `STORY-039`: Apartment Liquidation / Move-Out Bundles & Viral Share Card
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 11 (Wave 1) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** homeowner moving out or upgrading multiple items
 - **I want to** group 2–10 of my active listings into a single "Move-Out Bundle / تصفية شقة" with a shareable card for Facebook/WhatsApp groups
 - **So that** I can sell everything faster while bringing neighborhood buyers directly into Jadded
@@ -172,7 +182,7 @@ flowchart LR
   - [ ] Web & Mobile: Bundle builder UI + public `/bundles/[id]` route with dynamic OpenGraph metadata
 
 ### `STORY-040`: Saved Search Alerts (Push & Email — No SMS)
-- **Sprint:** Sprint 8 (Wave 1) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 10 (Trust & Retention) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** buyer hunting for a specific item nearby
 - **I want to** save my current search filters and receive an instant Push/Email alert when a matching listing is approved in my area
 - **So that** I can contact the seller first without checking the app manually every day
@@ -186,7 +196,7 @@ flowchart LR
   - [ ] Web & Mobile: "Save This Search / احفظ البحث" button + Saved Searches management screen
 
 ### `STORY-043`: Swap / Trade-In Mode (`يقبل البدل`)
-- **Sprint:** Sprint 9 (Wave 2) | **Priority:** Low | **Story Points:** 6 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 12 (Wave 2) | **Priority:** Low | **Story Points:** 6 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** homeowner upgrading an appliance or furniture piece
 - **I want to** mark my listing as `Accepts Swap` and describe what I would trade for (with optional cash difference)
 - **So that** I can close deals even when buyers prefer trading instead of paying full cash
@@ -204,7 +214,7 @@ flowchart LR
 **Business Goal:** Build defensible peer-to-peer trust and user privacy inside Jadded while keeping listing onboarding frictionless and operating costs near zero.
 
 ### `STORY-041`: Post-Contact Seller Trust Score & Quick Ratings
-- **Sprint:** Sprint 9 (Wave 2) | **Priority:** High | **Story Points:** 5 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 10 (Trust & Retention) | **Priority:** High | **Story Points:** 5 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** buyer deciding whether to visit a seller
 - **I want to** view a seller's reliability score based on real past interactions and rate sellers I contacted
 - **So that** honest homeowners stand out and misleading sellers lose trust quickly
@@ -218,7 +228,7 @@ flowchart LR
   - [ ] Web & Mobile: Trust Score badge + post-contact Quick Rating bottom sheet/modal
 
 ### `STORY-042`: Privacy-First In-App Chat & "Chat Only" Phone Option
-- **Sprint:** Sprint 9 (Wave 2) | **Priority:** High | **Story Points:** 10 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 12 (Wave 2) | **Priority:** High | **Story Points:** 10 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** buyer or seller (especially privacy-conscious users)
 - **I want to** negotiate directly inside Jadded without revealing my personal phone number unless I choose to
 - **So that** my privacy is protected and Jadded Admin can review chat logs if a user reports fraud
@@ -233,7 +243,7 @@ flowchart LR
   - [ ] Web & Mobile: Conversations inbox, message thread UI, unread badge, and profile privacy toggle
 
 ### `STORY-044`: Optional Individual KYC Verification (`National ID + Selfie` — Zero Friction to Post)
-- **Sprint:** Sprint 10 (Wave 3) | **Priority:** Medium | **Story Points:** 6 | **Labels:** `db`, `api`, `web`, `mobile`
+- **Sprint:** Sprint 12 (Wave 3) | **Priority:** Medium | **Story Points:** 6 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As an** individual seller who wants buyers to trust me faster
 - **I want to** optionally submit my Egyptian National ID (front/back) and a selfie to earn a `Verified Individual / فرد موثّق` badge
 - **So that** I close sales faster while non-verified sellers can still post normally with zero forced friction
@@ -247,7 +257,7 @@ flowchart LR
   - [ ] Web & Mobile: Optional "Verify Your Identity / وثّق هويتك" profile flow + `فرد موثّق` badge on listings/profiles
 
 ### `STORY-045`: Admin KYC Verification Queue (`DataTable`)
-- **Sprint:** Sprint 10 (Wave 3) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `api`, `web`
+- **Sprint:** Sprint 12 (Wave 3) | **Priority:** Medium | **Story Points:** 4 | **Labels:** `api`, `web`
 - **As a** Platform Admin
 - **I want to** review pending Individual KYC requests manually in a secure `DataTable` with Approve/Reject actions and audit logging
 - **So that** Jadded grants the `فرد موثّق` badge at zero third-party vendor cost until transaction volume justifies an automated KYC provider

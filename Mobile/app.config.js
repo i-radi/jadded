@@ -1,3 +1,10 @@
+const { assertProductionEnv } = require('./config/production-env')
+
+// Set by EAS on the build worker, so local runs, tests and preview builds are not checked.
+if (process.env.EAS_BUILD_PROFILE === 'production') {
+  assertProductionEnv(process.env)
+}
+
 module.exports = {
   expo: {
     name: 'Jadded',

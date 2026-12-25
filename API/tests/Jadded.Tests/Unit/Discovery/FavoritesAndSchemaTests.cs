@@ -24,7 +24,7 @@ public sealed class FavoritesAndSchemaTests
             .Handle(new RemoveFavoriteListingRequest(listingId), CancellationToken.None);
 
     private static Task<Response<PagedResult<PublicListingSummaryDto>>> ListAsync(DiscoveryWorld world, Guid userId, int page = 1, int pageSize = 20) =>
-        new ListFavoriteListingsHandler(world.Db, new DiscoveryTestUser(userId), world.Clock)
+        new ListFavoriteListingsHandler(world.Db, new DiscoveryTestUser(userId), Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), world.Clock)
             .Handle(new ListFavoriteListingsRequest(page, pageSize), CancellationToken.None);
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class FavoritesAndSchemaTests
         await AddAsync(world, world.Buyer.Id, other.Id);
         await AddAsync(world, world.ProSeller.Id, listing.Id);
 
-        var response = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Buyer.Id), new NoOpTokenState(), world.Clock)
+        var response = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Buyer.Id), new NoOpTokenState(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), world.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance)
             .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
         Assert.True(response.Succeeded);
 

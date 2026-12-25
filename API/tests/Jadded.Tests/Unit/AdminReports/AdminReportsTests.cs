@@ -117,7 +117,7 @@ public sealed class AdminReportsTests
             new ListingReport { Id = Guid.NewGuid(), ListingId = pastSuspended.Id, ReporterId = Guid.NewGuid(), Reason = ListingReportReasons.AlreadySold, Status = ListingReportStatuses.Open });
         await db.SaveChangesAsync();
 
-        var handler = new DismissListingReportsHandler(db, new TestCurrentUser(adminId), clock);
+        var handler = new DismissListingReportsHandler(db, new TestCurrentUser(adminId), new SpyNotifier(), clock);
 
         // No open reports -> 409 NO_OPEN_REPORTS
         var noOpen = await handler.Handle(new DismissListingReportsRequest(noReports.Id, "No issue"), CancellationToken.None);
@@ -171,7 +171,12 @@ public sealed class AdminReportsTests
 
     private sealed class SpyNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
         public List<Guid> Rejected { get; } = [];
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken) => Task.CompletedTask;

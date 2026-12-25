@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImageOff, MapPin, Navigation, Sparkles, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import {
@@ -25,6 +26,7 @@ export function PublicListingCard({
   isAuthenticated,
 }: PublicListingCardProps) {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const sellerBadge = getSellerBadge(
     listing.sellerAccountType,
     listing.sellerIsVerifiedMerchant
@@ -57,7 +59,7 @@ export function PublicListingCard({
             </div>
           )}
 
-          {listing.isFeatured ? (
+          {paidPlansEnabled && listing.isFeatured ? (
             <Badge
               variant="warning"
               className="absolute start-2 top-2 gap-1 bg-warning text-warning-foreground shadow-xs dark:text-warning-foreground"
@@ -76,7 +78,7 @@ export function PublicListingCard({
         </div>
 
         <div className="flex flex-1 flex-col gap-2 p-3 text-start">
-          <h3 className="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-foreground">
+          <h3 className="line-clamp-2 min-h-10 break-words text-sm leading-5 font-semibold text-foreground">
             {listing.title}
           </h3>
 
@@ -148,7 +150,7 @@ export function PublicListingCardSkeleton() {
 
 export function PublicListingGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {Array.from({ length: count }).map((_, index) => (
         <PublicListingCardSkeleton key={index} />
       ))}

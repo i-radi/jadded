@@ -6,6 +6,7 @@ import {
   feedSearchParams,
   radiusToParam,
   resolveFeedRadius,
+  resolveIndividualsOnly,
   type FeedFilterState,
   type FeedGeoScope,
 } from "@/features/listings/schemas/feed-search-params";
@@ -52,7 +53,8 @@ describe("feedSearchParams (URL parsers)", () => {
   });
 
   it("has guest-friendly defaults", () => {
-    expect(feedSearchParams.individuals.defaultValue).toBe(false);
+    // No URL default for individuals: see `resolveIndividualsOnly`.
+    expect(feedSearchParams.individuals.parse("false")).toBe(false);
     expect(feedSearchParams.q.defaultValue).toBe("");
     expect(feedSearchParams.page.defaultValue).toBe(1);
   });
@@ -172,5 +174,19 @@ describe("countActiveFeedFilters", () => {
         page: 4,
       })
     ).toBe(2);
+  });
+});
+
+describe("resolveIndividualsOnly (R6)", () => {
+  it("applies the server default only when the visitor never chose", () => {
+    expect(resolveIndividualsOnly(null, null, true)).toBe(true);
+    expect(resolveIndividualsOnly(null, null, false)).toBe(false);
+    expect(resolveIndividualsOnly(null, false, true)).toBe(false);
+    expect(resolveIndividualsOnly(null, true, false)).toBe(true);
+  });
+
+  it("lets an explicit URL value win, including off", () => {
+    expect(resolveIndividualsOnly(false, true, true)).toBe(false);
+    expect(resolveIndividualsOnly(true, false, false)).toBe(true);
   });
 });

@@ -5,6 +5,9 @@ import { DataTable, useUrlDataTableState } from "@/components/shared/data-table"
 import {
   useAdminUsersPaged,
   useBanUser,
+  useClearListingLimit,
+  useReclassifyIndividual,
+  useSetListingLimit,
   useReclassifyMerchant,
   useUnbanUser,
   useUpdateUserRole,
@@ -16,6 +19,11 @@ import {
   UnbanUserModal,
   UpdateRoleModal,
 } from "@/features/admin-users/components/admin-user-governance-modals";
+import {
+  MakeIndividualModal,
+  RemoveListingLimitModal,
+  SetListingLimitModal,
+} from "@/features/admin-users/components/admin-user-limit-modals";
 import type { AdminUser } from "@/features/admin-users/types";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -42,7 +50,18 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
     targetRole: "Admin" | "User";
   } | null>(null);
 
+  const setLimitMutation = useSetListingLimit();
+  const clearLimitMutation = useClearListingLimit();
+  const individualMutation = useReclassifyIndividual();
+  const [accountAction, setAccountAction] = useState<{
+    kind: "setLimit" | "removeLimit" | "individual";
+    user: AdminUser;
+  } | null>(null);
+
   const isBusy =
+    setLimitMutation.isPending ||
+    clearLimitMutation.isPending ||
+    individualMutation.isPending ||
     verifyMutation.isPending ||
     reclassifyMutation.isPending ||
     banMutation.isPending ||
@@ -68,6 +87,12 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
             reason: "Reclassified by Admin due to commercial activity",
           });
         },
+        onSetListingLimit: (user) =>
+          setAccountAction({ kind: "setLimit", user }),
+        onRemoveListingLimit: (user) =>
+          setAccountAction({ kind: "removeLimit", user }),
+        onMakeIndividual: (user) =>
+          setAccountAction({ kind: "individual", user }),
         onBanUser: (user) => setBanTarget(user),
         onUnbanUser: (user) => setUnbanTarget(user),
         onUpdateRole: (user, targetRole) =>
@@ -94,6 +119,45 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         globalSearchPlaceholder="ابحث بالاسم أو البريد أو رقم الموبايل..."
         getRowId={(row) => row.id}
       />
+
+      {accountAction?.kind === "setLimit" ? (
+        <SetListingLimitModal
+          user={accountAction.user}
+          isPending={setLimitMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(body) =>
+            setLimitMutation.mutateAsync({ id: accountAction.user.id, body })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "removeLimit" ? (
+        <RemoveListingLimitModal
+          user={accountAction.user}
+          isPending={clearLimitMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            clearLimitMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "individual" ? (
+        <MakeIndividualModal
+          user={accountAction.user}
+          isPending={individualMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            individualMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
 
       {banTarget ? (
         <BanUserModal

@@ -7,6 +7,7 @@ using Jadded.Api.Http;
 using Jadded.Application;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Jobs;
 using Jadded.Application.Files;
 using Jadded.Application.Integrations;
 using Jadded.Application.Notifications;
@@ -46,6 +47,7 @@ builder.Services.AddAppRateLimiting(builder.Configuration);
 
 builder.Services.Configure<FileStorageOptions>(builder.Configuration.GetSection(FileStorageOptions.SectionName));
 builder.Services.Configure<JobsOptions>(builder.Configuration.GetSection(JobsOptions.SectionName));
+builder.Services.Configure<JobTriggerOptions>(builder.Configuration.GetSection(JobTriggerOptions.SectionName));
 builder.Services.Configure<MigrationOptions>(builder.Configuration.GetSection(MigrationOptions.SectionName));
 builder.Services.Configure<BootstrapAdminOptions>(builder.Configuration.GetSection(BootstrapAdminOptions.SectionName));
 builder.Services.Configure<TestToolsOptions>(builder.Configuration.GetSection(TestToolsOptions.SectionName));

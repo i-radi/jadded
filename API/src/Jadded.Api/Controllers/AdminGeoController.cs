@@ -39,6 +39,34 @@ public sealed class AdminGeoController : AppControllerBase
     public async Task<IActionResult> ToggleGovernorate(Guid id, ToggleGovernorateBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ToggleGovernorateRequest(id, body.IsActive), ct));
 
+    [HttpPost("districts")]
+    [ProducesResponseType<ApiResponse<AdminDistrictSummaryDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CreateDistrict(CreateDistrictRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
+
+    [HttpPut("districts/{id:guid}")]
+    [ProducesResponseType<ApiResponse<AdminDistrictSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> UpdateDistrict(Guid id, UpdateDistrictBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(
+            new UpdateDistrictRequest(
+                id,
+                body.NameAr,
+                body.NameEn,
+                body.Slug,
+                body.Latitude,
+                body.Longitude,
+                body.DisplayOrder,
+                body.IsActive),
+            ct));
+
     [HttpPatch("districts/{id:guid}")]
     [ProducesResponseType<ApiResponse<AdminDistrictSummaryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]

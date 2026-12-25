@@ -27,7 +27,8 @@ public sealed record ModerationQueueItemDto(
     string DistrictNameAr,
     string DistrictNameEn,
     string? CoverPhotoUrl,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime? ReviewEnteredAt);
 
 public sealed record ModerationActionBody(string? Note = null);
 
@@ -36,6 +37,7 @@ internal static class ModerationQueueDataTableMap
     public static readonly DataTableFieldMap<Listing> Instance =
         new DataTableFieldMap<Listing>()
             .AddDateTime("createdAt", x => x.CreatedAt)
+            .AddDateTime("reviewEnteredAt", x => x.ReviewEnteredAt ?? x.CreatedAt)
             .AddDecimal("priceEgp", x => x.PriceEgp)
             .AddString("title", x => x.Title, searchable: true)
             .AddString("status", x => x.Status)

@@ -4,6 +4,7 @@ import type { TranslationKey } from '@/lib/i18n/en'
 /** Every Sprint 7 error code a buyer/seller can hit from Mobile, mapped to a localised message. */
 const ERROR_KEYS: Record<string, TranslationKey> = {
   // Plans & checkout
+  PAID_PLANS_DISABLED: 'subscription.err.paidPlansDisabled',
   PLAN_NOT_FOUND: 'subscription.err.planNotFound',
   PLAN_NOT_PURCHASABLE: 'subscription.err.planNotPurchasable',
   PAYMENT_PROVIDER_UNAVAILABLE: 'subscription.err.providerUnavailable',

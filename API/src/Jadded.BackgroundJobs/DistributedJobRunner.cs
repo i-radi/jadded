@@ -35,7 +35,7 @@ internal static partial class DistributedJobRunner
         }
     }
 
-    public static async Task RunRecurringAsync(
+    public static async Task<bool> RunRecurringAsync(
         IServiceScopeFactory scopes,
         string jobKey,
         string healthSource,
@@ -61,6 +61,8 @@ internal static partial class DistributedJobRunner
         {
             await RecordHealthAsync(scopes, healthSource, true, null);
         }
+
+        return ran;
     }
 
     public static void ThrowIfAnyFailed(string jobKey, IReadOnlyList<Exception> failures, int total)

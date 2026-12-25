@@ -17,12 +17,14 @@ import {
   User,
 } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import { ListingContactCard } from "@/features/listings/components/listing-contact-card";
 import { ListingGallery } from "@/features/listings/components/listing-gallery";
@@ -64,7 +66,7 @@ interface ListingDetailViewProps {
 
 export function ListingDetailSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-5" aria-hidden="true">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5" aria-hidden="true">
       <div className="space-y-4 lg:col-span-3">
         <div className="aspect-[4/3] w-full animate-pulse rounded-xl border border-border bg-muted/60" />
         <div className="h-40 animate-pulse rounded-xl border border-border bg-muted/40" />
@@ -98,6 +100,7 @@ export function ListingDetailView({
   isAuthenticated,
 }: ListingDetailViewProps) {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const [reportOpen, setReportOpen] = useState(false);
   const { data: listing, isPending, isError, error, refetch } = usePublicListing(
     listingId,
@@ -125,6 +128,10 @@ export function ListingDetailView({
     listing.seller.isVerifiedMerchant
   );
   const isMerchant = listing.seller.accountType === "Merchant";
+  const sellerName =
+    isMerchant && listing.seller.showroomName
+      ? listing.seller.showroomName
+      : listing.seller.displayName;
   const category = findCategoryById(categories, listing.categoryId);
   const attributes = parseListingAttributes(
     listing.attributesJson,
@@ -151,8 +158,8 @@ export function ListingDetailView({
         {t("listingDetail.backToFeed")}
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-5 lg:col-span-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
           <ListingGallery photos={listing.photos} title={listing.title} />
 
           <section
@@ -189,7 +196,7 @@ export function ListingDetailView({
                   <p className="font-semibold">
                     {t("listingDetail.defectTitle")}
                   </p>
-                  <p className="whitespace-pre-line">
+                  <p className="whitespace-pre-line break-words">
                     {listing.defectDescription}
                   </p>
                 </AlertDescription>
@@ -208,7 +215,7 @@ export function ListingDetailView({
                       className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-1.5 text-sm"
                     >
                       <dt className="text-muted-foreground">{row.label}</dt>
-                      <dd className="font-medium text-foreground">
+                      <dd className="min-w-0 break-words font-medium text-foreground">
                         {row.value}
                       </dd>
                     </div>
@@ -225,16 +232,16 @@ export function ListingDetailView({
             <h2 id="description-title" className="text-base font-semibold">
               {t("listings.descriptionLabel")}
             </h2>
-            <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+            <p className="text-sm leading-relaxed break-words whitespace-pre-line text-foreground/90">
               {listing.description}
             </p>
           </section>
         </div>
 
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <section className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              {listing.isFeatured ? (
+              {paidPlansEnabled && listing.isFeatured ? (
                 <Badge
                   variant="warning"
                   className="gap-1 bg-warning text-warning-foreground dark:text-warning-foreground"
@@ -246,7 +253,7 @@ export function ListingDetailView({
               <Badge variant="secondary">{categoryName}</Badge>
             </div>
 
-            <h1 className="text-xl leading-snug font-bold tracking-tight sm:text-2xl">
+            <h1 className="break-words text-xl leading-snug font-bold tracking-tight sm:text-2xl">
               {listing.title}
             </h1>
 
@@ -308,18 +315,24 @@ export function ListingDetailView({
               {t("listingDetail.sellerTitle")}
             </h2>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                {isMerchant ? (
-                  <Store className="size-5" aria-hidden="true" />
-                ) : (
-                  <User className="size-5" aria-hidden="true" />
-                )}
-              </span>
+              {listing.seller.avatarUrl ? (
+                <UserAvatar
+                  name={sellerName}
+                  avatarUrl={listing.seller.avatarUrl}
+                  size="md"
+                />
+              ) : (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  {isMerchant ? (
+                    <Store className="size-5" aria-hidden="true" />
+                  ) : (
+                    <User className="size-5" aria-hidden="true" />
+                  )}
+                </span>
+              )}
               <div className="min-w-0 space-y-1">
                 <p className="truncate font-semibold text-foreground">
-                  {isMerchant && listing.seller.showroomName
-                    ? listing.seller.showroomName
-                    : listing.seller.displayName}
+                  {sellerName}
                 </p>
                 <Badge variant={sellerBadge.variant} className="gap-1">
                   {listing.seller.isVerifiedMerchant && isMerchant ? (
@@ -353,6 +366,7 @@ export function ListingDetailView({
             <>
               <ListingContactCard
                 listingId={listing.id}
+                categoryId={listing.categoryId}
                 isAuthenticated={isAuthenticated}
               />
               <Button

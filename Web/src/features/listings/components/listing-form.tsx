@@ -24,6 +24,7 @@ import {
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { ListingReasonAlert } from "@/features/listings/components/listing-reason-alert";
 import { PhotoDropzone } from "@/features/listings/components/photo-dropzone";
 import {
   useCreateListing,
@@ -155,6 +156,7 @@ export function ListingForm({
     () => initialListing?.photos ?? []
   );
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isPreparingPhotos, setIsPreparingPhotos] = useState(false);
   const [requiresPhoneCompletion, setRequiresPhoneCompletion] = useState(false);
   const [attributesMap, setAttributesMap] = useState<
     Record<string, string | number | boolean>
@@ -246,8 +248,13 @@ export function ListingForm({
 
   const isQuotaExhausted = mode === "create" && isQuotaFull(quota);
   const isBusy = createMutation.isPending || isSubmittingEdit;
-  const isEditNeedsRevision =
-    mode === "edit" && initialListing?.status === "NeedsRevision";
+  const canResubmitEdit =
+    mode === "edit" && initialListing?.canResubmit === true;
+  // The API refuses edits for final rejections and for listings under review.
+  const isEditLocked =
+    mode === "edit" &&
+    (initialListing?.status === "SuspendedByReports" ||
+      (initialListing?.status === "Rejected" && !canResubmitEdit));
   const isEditApproved =
     mode === "edit" && initialListing?.status === "Approved";
 
@@ -308,7 +315,15 @@ export function ListingForm({
       if (!mapped) {
         form.setError("root", {
           type: "server",
-          message: getUserFriendlyErrorMessage(error, lang),
+          message:
+            isAppError(error) &&
+            error.apiCode === "LISTING_QUOTA_EXCEEDED" &&
+            typeof quota?.maxActiveListings === "number"
+              ? t("listings.quotaReachedLimit").replace(
+                  "{max}",
+                  String(quota.maxActiveListings)
+                )
+              : getUserFriendlyErrorMessage(error, lang),
         });
       }
     }
@@ -349,7 +364,14 @@ export function ListingForm({
                 )}
             </span>
             {isQuotaExhausted ? (
-              <span className="font-medium">{t("listings.quotaReached")}</span>
+              <span className="font-medium">
+                {quota.maxActiveListings === null
+                  ? t("listings.quotaReached")
+                  : t("listings.quotaReachedLimit").replace(
+                      "{max}",
+                      String(quota.maxActiveListings)
+                    )}
+              </span>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -379,14 +401,8 @@ export function ListingForm({
               </Alert>
             ) : null}
 
-            {isEditNeedsRevision && initialListing?.moderationNote ? (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertDescription>
-                  <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
-                  {initialListing.moderationNote}
-                </AlertDescription>
-              </Alert>
+            {mode === "edit" && initialListing ? (
+              <ListingReasonAlert listing={initialListing} />
             ) : null}
 
             {rootError ? (
@@ -417,7 +433,7 @@ export function ListingForm({
             ) : null}
 
             {/* Category & Geo */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="listing-parent-cat">
                   {t("listings.parentCategoryLabel")}
@@ -773,6 +789,7 @@ export function ListingForm({
                 minPhotos={3}
                 maxPhotos={8}
                 disabled={isBusy}
+                onBusyChange={setIsPreparingPhotos}
                 error={photoError ?? undefined}
               />
             </div>
@@ -781,8 +798,10 @@ export function ListingForm({
           <CardFooter className="flex flex-wrap justify-end gap-3 border-t border-border pt-6">
             <Button
               type="submit"
-              variant={isEditNeedsRevision ? "outline" : "default"}
-              disabled={isBusy || isQuotaExhausted}
+              variant={canResubmitEdit ? "outline" : "default"}
+              disabled={
+                isBusy || isPreparingPhotos || isQuotaExhausted || isEditLocked
+              }
               className="w-full sm:w-auto"
             >
               {isBusy ? (
@@ -797,10 +816,10 @@ export function ListingForm({
                   : t("listings.submitBtn")}
             </Button>
 
-            {isEditNeedsRevision ? (
+            {canResubmitEdit ? (
               <Button
                 type="button"
-                disabled={isBusy}
+                disabled={isBusy || isPreparingPhotos}
                 onClick={() => void onSaveAndResubmit()}
                 className="w-full sm:w-auto"
               >

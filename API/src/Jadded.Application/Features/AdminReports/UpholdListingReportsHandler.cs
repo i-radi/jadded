@@ -66,6 +66,7 @@ public sealed partial class UpholdListingReportsHandler(
         }
 
         listing.Status = ListingStatuses.Rejected;
+        listing.RejectionSource = ListingRejectionSources.Reports;
         listing.IsFeatured = false;
         listing.ModerationNote = trimmedNote;
         listing.UpdatedAt = now;

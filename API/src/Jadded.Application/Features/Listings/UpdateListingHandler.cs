@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
@@ -86,7 +87,16 @@ public sealed class UpdateListingHandler(
                 ApiErrorCodes.ListingForbidden);
         }
 
-        if (!EditableStatuses.Contains(listing.Status))
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Rejected is editable only after normal moderation (R8). An Approved listing past its expiry counts
+        // as expired even before the job runs: renew first, then edit (R7).
+        var editable = listing.Status == ListingStatuses.Rejected
+            ? ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource)
+            : EditableStatuses.Contains(listing.Status)
+              && !ListingLifecycle.IsPastExpiry(listing.Status, listing.ExpiresAt, now);
+
+        if (!editable)
         {
             return Conflict<ListingDetailDto>(
                 $"Listings in '{listing.Status}' status cannot be edited.",
@@ -116,7 +126,6 @@ public sealed class UpdateListingHandler(
             return ruleError!;
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
         var trimmedTitle = request.Title.Trim();
         var trimmedDescription = request.Description.Trim();
         var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
@@ -174,6 +183,7 @@ public sealed class UpdateListingHandler(
                 if (!decision.AutoApproved)
                 {
                     listing.Status = ListingStatuses.PendingReview;
+                    listing.ReviewEnteredAt = now;
                     listing.ApprovedAt = null;
                     listing.ExpiresAt = null;
                     listing.ModerationNote = null;
@@ -227,6 +237,8 @@ public sealed class UpdateListingHandler(
             deps.Category,
             deps.Governorate,
             deps.District,
-            newPhotoDtos));
+            newPhotoDtos,
+            listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, cancellationToken),
+            now));
     }
 }

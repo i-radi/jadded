@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
+import { compressImage, toImageErrorKey } from "@/lib/images/compress-image";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   resolveListingMediaUrl,
@@ -20,12 +21,14 @@ import {
 } from "@/features/listings/api/listings-api";
 import type { ListingPhotoItem } from "@/features/listings/types";
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+type PhotoStatus = "waiting" | "processing" | "done" | "failed";
+
+const STATUS_KEYS = {
+  waiting: "listings.photoStatusWaiting",
+  processing: "listings.photoStatusProcessing",
+  done: "listings.photoStatusDone",
+  failed: "listings.photoStatusFailed",
+} as const;
 
 interface PhotoDropzoneProps {
   value: ListingPhotoItem[];
@@ -34,6 +37,8 @@ interface PhotoDropzoneProps {
   maxPhotos?: number;
   disabled?: boolean;
   error?: string;
+  /** `true` while picked photos are being prepared and uploaded. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 function normalizePhotos(items: ListingPhotoItem[]): ListingPhotoItem[] {
@@ -53,11 +58,15 @@ export function PhotoDropzone({
   maxPhotos = 8,
   disabled = false,
   error,
+  onBusyChange,
 }: PhotoDropzoneProps) {
   const { lang, t } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [queue, setQueue] = useState<{ name: string; status: PhotoStatus }[]>(
+    []
+  );
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleFiles = async (fileList: FileList | null) => {
@@ -72,20 +81,34 @@ export function PhotoDropzone({
       return;
     }
 
-    for (const file of files) {
-      if (!ACCEPTED_MIME_TYPES.has(file.type)) {
-        setLocalError(t("listings.errInvalidType"));
-        return;
-      }
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        setLocalError(t("listings.errFileTooLarge"));
-        return;
-      }
-    }
-
     setIsUploading(true);
+    onBusyChange?.(true);
+    setQueue(files.map((file) => ({ name: file.name, status: "waiting" })));
+    const setStatus = (index: number, status: PhotoStatus) =>
+      setQueue((items) =>
+        items.map((item, idx) => (idx === index ? { ...item, status } : item))
+      );
+
     try {
-      const response = await uploadListingMedia(files);
+      // One at a time: decoding several large photos at once exhausts phone memory.
+      const ready: File[] = [];
+      const failures: string[] = [];
+      for (const [index, file] of files.entries()) {
+        setStatus(index, "processing");
+        // Let the browser paint the progress before the next heavy step.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        try {
+          ready.push(await compressImage(file));
+          setStatus(index, "done");
+        } catch (err) {
+          failures.push(`${file.name}: ${t(toImageErrorKey(err))}`);
+          setStatus(index, "failed");
+        }
+      }
+      if (failures.length > 0) setLocalError(failures.join("\n"));
+      if (ready.length === 0) return;
+
+      const response = await uploadListingMedia(ready);
       const added: ListingPhotoItem[] = response.files.map((uploaded, idx) => ({
         ...uploaded,
         sortOrder: value.length + idx,
@@ -96,6 +119,8 @@ export function PhotoDropzone({
       setLocalError(getUserFriendlyErrorMessage(err, lang));
     } finally {
       setIsUploading(false);
+      setQueue([]);
+      onBusyChange?.(false);
       if (inputRef.current) {
         inputRef.current.value = "";
       }
@@ -161,7 +186,7 @@ export function PhotoDropzone({
           ref={inputRef}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           className="hidden"
           disabled={disabled || isUploading}
           onChange={(e) => void handleFiles(e.target.files)}
@@ -170,9 +195,37 @@ export function PhotoDropzone({
         {isUploading ? (
           <>
             <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-foreground">
-              {t("listings.uploading")}
+            <p className="text-sm font-medium text-foreground" aria-live="polite">
+              {queue.some((item) => item.status === "processing" || item.status === "waiting")
+                ? t("listings.preparingPhoto")
+                    .replace(
+                      "{current}",
+                      String(
+                        Math.min(
+                          queue.length,
+                          queue.filter((item) => item.status === "done" || item.status === "failed").length + 1
+                        )
+                      )
+                    )
+                    .replace("{total}", String(queue.length))
+                : t("listings.uploading")}
             </p>
+            <ul className="w-full max-w-xs space-y-1 text-xs text-muted-foreground">
+              {queue.map((item, index) => (
+                <li key={index} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate" dir="ltr">
+                    {item.name}
+                  </span>
+                  <span
+                    className={
+                      item.status === "failed" ? "shrink-0 text-destructive" : "shrink-0"
+                    }
+                  >
+                    {t(STATUS_KEYS[item.status])}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </>
         ) : (
           <>
@@ -194,7 +247,9 @@ export function PhotoDropzone({
 
       {displayedError ? (
         <Alert variant="destructive">
-          <AlertDescription>{displayedError}</AlertDescription>
+          <AlertDescription className="break-words whitespace-pre-line">
+            {displayedError}
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -221,14 +276,14 @@ export function PhotoDropzone({
                 </Badge>
               ) : null}
 
-              <div className="flex items-center justify-between gap-1 border-t border-border p-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border p-1.5">
                 <div className="flex items-center gap-1">
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
                     className="size-7"
-                    disabled={disabled || index === 0}
+                    disabled={disabled || isUploading || index === 0}
                     onClick={() => handleMove(index, index - 1)}
                     aria-label={t("listings.movePrev")}
                   >
@@ -239,7 +294,7 @@ export function PhotoDropzone({
                     size="icon"
                     variant="ghost"
                     className="size-7"
-                    disabled={disabled || index === value.length - 1}
+                    disabled={disabled || isUploading || index === value.length - 1}
                     onClick={() => handleMove(index, index + 1)}
                     aria-label={t("listings.moveNext")}
                   >
@@ -254,7 +309,7 @@ export function PhotoDropzone({
                       size="sm"
                       variant="ghost"
                       className="h-7 px-1.5 text-[11px]"
-                      disabled={disabled}
+                      disabled={disabled || isUploading}
                       onClick={() => handleSetCover(index)}
                     >
                       {t("listings.setCoverBtn")}
@@ -265,7 +320,7 @@ export function PhotoDropzone({
                     size="icon"
                     variant="ghost"
                     className="size-7 text-destructive hover:text-destructive"
-                    disabled={disabled}
+                    disabled={disabled || isUploading}
                     onClick={() => handleRemove(index)}
                     aria-label={t("listings.removePhoto")}
                   >

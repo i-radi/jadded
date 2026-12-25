@@ -6,8 +6,12 @@ export type ThemeMode = "light" | "dark";
 
 interface UiState {
   dir: Direction;
+  /** `true` once the visitor picked a language; `false` while `dir` is a default. */
+  languageChosen: boolean;
   theme: ThemeMode;
   sidebarOpen: boolean;
+  /** Applies the account's stored language without counting as a visitor choice. */
+  adoptDir: (dir: Direction) => void;
   setDir: (dir: Direction) => void;
   toggleDir: () => void;
   setTheme: (theme: ThemeMode) => void;
@@ -24,11 +28,16 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       dir: "rtl",
+      languageChosen: false,
       theme: "light",
       sidebarOpen: true,
-      setDir: (dir) => set({ dir }),
+      adoptDir: (dir) => set({ dir }),
+      setDir: (dir) => set({ dir, languageChosen: true }),
       toggleDir: () =>
-        set((state) => ({ dir: state.dir === "ltr" ? "rtl" : "ltr" })),
+        set((state) => ({
+          dir: state.dir === "ltr" ? "rtl" : "ltr",
+          languageChosen: true,
+        })),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () =>
         set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
@@ -38,7 +47,23 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: "jadded-ui-preferences",
-      partialize: (state) => ({ dir: state.dir, theme: state.theme }),
+      partialize: (state) => ({
+        dir: state.dir,
+        languageChosen: state.languageChosen,
+        theme: state.theme,
+      }),
+      version: 1,
+      // Version 0 had no `languageChosen`. Only "ltr" differs from the default,
+      // so it is the only stored value known to be a visitor choice.
+      migrate: (persisted, version) => {
+        const state = persisted as Pick<
+          UiState,
+          "dir" | "theme" | "languageChosen"
+        >;
+        return version < 1
+          ? { ...state, languageChosen: state.dir === "ltr" }
+          : state;
+      },
     }
   )
 );

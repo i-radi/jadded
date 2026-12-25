@@ -38,6 +38,28 @@ public sealed class AdminUsersController : AppControllerBase
     public async Task<IActionResult> ReclassifyMerchant(Guid id, ReclassifyMerchantBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ReclassifyMerchantRequest(id, body.ShowroomName, body.Reason), ct));
 
+    [HttpPost("{id:guid}/reclassify-individual")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ReclassifyIndividual(Guid id, ReclassifyIndividualBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new ReclassifyIndividualRequest(id, body.Reason), ct));
+
+    [HttpPut("{id:guid}/listing-limit")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetListingLimit(Guid id, SetListingLimitBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new SetListingLimitOverrideRequest(id, body.Limit, body.Until, body.Reason), ct));
+
+    [HttpDelete("{id:guid}/listing-limit")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ClearListingLimit(Guid id, ClearListingLimitBody? body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new ClearListingLimitOverrideRequest(id, body?.Reason), ct));
+
     [HttpPost("{id:guid}/ban")]
     [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]

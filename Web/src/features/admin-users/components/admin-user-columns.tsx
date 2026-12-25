@@ -21,6 +21,9 @@ interface AdminUserColumnActions {
   onBanUser: (user: AdminUser) => void;
   onUnbanUser: (user: AdminUser) => void;
   onUpdateRole: (user: AdminUser, targetRole: "Admin" | "User") => void;
+  onSetListingLimit: (user: AdminUser) => void;
+  onRemoveListingLimit: (user: AdminUser) => void;
+  onMakeIndividual: (user: AdminUser) => void;
   isBusy?: boolean;
 }
 
@@ -175,6 +178,72 @@ export function getAdminUserColumns(
       },
     },
     {
+      accessorKey: "signupUtmSource",
+      header: actions.t("adminUsers.colSource"),
+      enableSorting: false,
+      meta: {
+        label: actions.t("adminUsers.colSource"),
+        filterVariant: "text",
+        filterField: "utmSource",
+      },
+      cell: ({ row }) => {
+        const { signupUtmSource, signupUtmMedium } = row.original;
+        return (
+          <span dir="ltr" className="text-xs text-muted-foreground">
+            {[signupUtmSource, signupUtmMedium].filter(Boolean).join(" / ") || "—"}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "signupUtmCampaign",
+      header: actions.t("adminUsers.colCampaign"),
+      enableSorting: false,
+      meta: {
+        label: actions.t("adminUsers.colCampaign"),
+        filterVariant: "text",
+        filterField: "utmCampaign",
+      },
+      cell: ({ row }) => (
+        <span
+          dir="ltr"
+          title={row.original.signupUtmContent ?? undefined}
+          className="block max-w-[180px] truncate text-xs text-muted-foreground"
+        >
+          {row.original.signupUtmCampaign || "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "usedListingSlots",
+      header: actions.t("adminUsers.colListingLimit"),
+      enableSorting: false,
+      meta: { label: actions.t("adminUsers.colListingLimit") },
+      cell: ({ row }) => {
+        const user = row.original;
+        return (
+          <div className="space-y-1 text-start">
+            <p className="text-xs text-muted-foreground">
+              <span dir="ltr">
+                {user.usedListingSlots ?? "—"} /{" "}
+                {user.effectiveListingLimit === null
+                  ? actions.t("adminUsers.unlimited")
+                  : (user.effectiveListingLimit ?? "—")}
+              </span>
+            </p>
+            {user.listingLimitOverride != null ? (
+              <Badge variant="warning">
+                {actions.t("adminUsers.overrideBadge")}
+                {user.listingLimitOverrideUntil
+                  ? ` ${new Date(user.listingLimitOverrideUntil).toLocaleDateString()}`
+                  : ""}
+              </Badge>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       header: "إجراءات",
       enableSorting: false,
@@ -232,6 +301,37 @@ export function getAdminUserColumns(
                 {actions.t("adminUsers.banAction")}
               </Button>
             )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={actions.isBusy || isAdmin || user.isBanned}
+              onClick={() => actions.onSetListingLimit(user)}
+            >
+              {actions.t("adminUsers.setLimitAction")}
+            </Button>
+
+            {user.listingLimitOverride != null ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onRemoveListingLimit(user)}
+              >
+                {actions.t("adminUsers.removeLimitAction")}
+              </Button>
+            ) : null}
+
+            {isMerchant ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onMakeIndividual(user)}
+              >
+                {actions.t("adminUsers.makeIndividualAction")}
+              </Button>
+            ) : null}
 
             <Button
               size="sm"

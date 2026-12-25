@@ -22,6 +22,7 @@ public sealed partial class CreateSubscriptionCheckoutHandler(
     IPaymentProviderResolver providers,
     IOptions<PublicWebOptions> publicWeb,
     TimeProvider timeProvider,
+    IAppSettingsStore settings,
     ILogger<CreateSubscriptionCheckoutHandler> logger)
     : ResponseHandler, IRequestHandler<CreateSubscriptionCheckoutRequest, Response<SubscriptionCheckoutResponse>>
 {
@@ -31,6 +32,11 @@ public sealed partial class CreateSubscriptionCheckoutHandler(
         CreateSubscriptionCheckoutRequest request,
         CancellationToken cancellationToken)
     {
+        if (await PaidPlansGuard.RequireEnabledAsync<SubscriptionCheckoutResponse>(this, settings, cancellationToken) is { } disabled)
+        {
+            return disabled;
+        }
+
         var provider = PaymentOptionsReader.NormalizeProvider(request.Provider);
         if (provider is null)
         {

@@ -20,6 +20,8 @@ export type ApiEnvelope<T> =
 
 export type UserAccountType = "Individual" | "Merchant";
 
+export type PreferredLanguage = "ar" | "en";
+
 export interface AuthUser {
   id: string;
   fullName: string;
@@ -33,6 +35,12 @@ export interface AuthUser {
   accountType?: UserAccountType;
   showroomName?: string | null;
   isVerifiedMerchant?: boolean;
+  /** `false` for social-only accounts that never set a password. */
+  hasPassword?: boolean;
+  /** Absolute URL, or an API-relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null;
+  /** Language the account receives messages in. */
+  preferredLanguage?: PreferredLanguage;
 }
 
 export interface AuthTokenResponse {

@@ -12,14 +12,15 @@ public sealed record GetManagedListingRequest(Guid Id) : IRequest<Response<Listi
 
 public sealed class GetManagedListingHandler(
     IApplicationDBContext db,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<GetManagedListingRequest, Response<ListingDetailDto>>
 {
     public async Task<Response<ListingDetailDto>> Handle(
         GetManagedListingRequest request,
         CancellationToken cancellationToken)
     {
-        var detail = await ListingMapper.LoadDetailAsync(db, request.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, request.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         if (detail is null)
         {
             return NotFound<ListingDetailDto>("Listing not found.", ApiErrorCodes.ListingNotFound);

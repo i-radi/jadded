@@ -50,6 +50,9 @@ public sealed record SellerListingSummaryDto(
     string Condition,
     string Status,
     string? ModerationNote,
+
+    // Seller-facing only: who rejected it (moderation, takedown, reports, ban). Never on public DTOs.
+    string? RejectionSource,
     Guid CategoryId,
     string CategoryNameAr,
     string CategoryNameEn,
@@ -65,7 +68,10 @@ public sealed record SellerListingSummaryDto(
 
     // True only while a boost is running; FeaturedUntil is null otherwise.
     bool IsFeatured,
-    DateTime? FeaturedUntil);
+    DateTime? FeaturedUntil,
+    bool CanRenew,
+    bool CanReactivate,
+    bool CanResubmit);
 
 public sealed record ListingDetailDto(
     Guid Id,
@@ -95,11 +101,15 @@ public sealed record ListingDetailDto(
     string AttributesJson,
     string Status,
     string? ModerationNote,
+    string? RejectionSource,
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
     DateTime? SoldAt,
     DateTime CreatedAt,
-    List<ListingPhotoDto> Photos);
+    List<ListingPhotoDto> Photos,
+    bool CanRenew,
+    bool CanReactivate,
+    bool CanResubmit);
 
 public sealed record SellerQuotaStatusDto(
     string PlanCode,

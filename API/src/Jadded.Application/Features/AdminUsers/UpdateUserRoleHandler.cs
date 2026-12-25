@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
@@ -33,6 +34,7 @@ public sealed class UpdateUserRoleHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IAccessTokenStateCheck accessTokenStateCheck,
+    IEffectivePlanResolver effectivePlans,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<UpdateUserRoleRequest, Response<AdminUserSummaryDto>>
 {
@@ -86,6 +88,11 @@ public sealed class UpdateUserRoleHandler(
         user.Role = request.Role;
         user.UpdatedAt = now;
 
+        if (string.Equals(request.Role, UserRoles.Admin, StringComparison.Ordinal))
+        {
+            ListingLimitOverrides.Clear(db, user, currentUser.Id, request.Reason?.Trim(), now);
+        }
+
         if (isDemoting)
         {
             var activeTokens = await db.RefreshTokens
@@ -117,6 +124,6 @@ public sealed class UpdateUserRoleHandler(
         await db.SaveChangesAsync(cancellationToken);
         accessTokenStateCheck.InvalidateUser(user.Id);
 
-        return Success(AdminUserMapper.ToSummary(user));
+        return Success(await AdminUserMapper.ToSummaryAsync(db, effectivePlans, user, now, cancellationToken));
     }
 }

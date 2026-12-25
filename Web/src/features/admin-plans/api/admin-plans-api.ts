@@ -63,6 +63,11 @@ let demoFlags: FeatureFlags = {
   launchPromoEndsAt: null,
   singleBoostPriceEgp: 50,
   requireWhatsAppOtpOnFirstListing: false,
+  paidPlansEnabled: false,
+  individualsOnlyDefault: false,
+  freeLimitIndividual: 5,
+  freeLimitMerchant: 3,
+  freeDurationDays: 30,
 };
 
 export const adminPlansApi = {

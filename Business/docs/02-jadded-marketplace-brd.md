@@ -195,13 +195,16 @@ Per stakeholder decision, the entire boilerplate codebase (while keeping the Git
 ### 5.2 Notifications Matrix
 | Event | In-App | Expo Push | Email |
 | --- | :---: | :---: | :---: |
-| Listing `Approved` | Yes | Yes | No |
+| Listing `Approved` | `STORY-065` | Yes | Yes |
 | Listing `NeedsRevision` (with Admin note) | Yes | Yes | Yes |
 | Listing `Rejected` or `SuspendedByReports` | Yes | Yes | Yes |
-| Listing expiring in 3 days / `Expired` | Yes | Yes | No |
+| Listing expiring in 3 days / `Expired` | `STORY-065` | Yes | Yes |
 | Manual (`InstaPay`/`Vodafone Cash`) or Online payment approved/rejected | Yes | Yes | Yes |
 | Subscription expiring in 3 days / `Expired` | Yes | Yes | Yes |
 | Merchant verified (`تاجر موثّق`) or Account banned | Yes | Yes | Yes |
+| Listing taken down by Admin / restored after reports or unban (Sprint 8) | `STORY-065` | Yes | Yes |
+
+> Sprint 8 (R11, R23): listing events send push **and** email in the recipient's stored language. The in-app inbox arrives with `STORY-065`; until then "In-App" is not delivered for any row.
 
 ---
 

@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -30,13 +31,16 @@ import { Input } from "@/components/ui/input";
 import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
+import { ListingReasonAlert } from "@/features/listings/components/listing-reason-alert";
 import { resolveListingMediaUrl } from "@/features/listings/api/listings-api";
 import {
   useBoostListing,
   useDeleteListing,
   useMarkListingSold,
   useMyListings,
-  useResubmitListing,
+  useReactivateListing,
+  useRenewListing,
   useSellerQuota,
 } from "@/features/listings/hooks/use-listings";
 import type {
@@ -45,7 +49,9 @@ import type {
   SellerListingSummary,
 } from "@/features/listings/types";
 import {
+  isPastExpiry,
   isQuotaExhausted,
+  resolveDisplayStatus,
   resolveFeaturedUntil,
 } from "@/features/listings/utils/seller-utils";
 
@@ -131,6 +137,7 @@ function getConditionLabelKey(
 
 export function MyListingsView() {
   const { lang, t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
   const [statusFilter, setStatusFilter] = useState<ListingStatus | "ALL">(
     "ALL"
   );
@@ -158,7 +165,8 @@ export function MyListingsView() {
   });
 
   const markSoldMutation = useMarkListingSold();
-  const resubmitMutation = useResubmitListing();
+  const renewMutation = useRenewListing();
+  const reactivateMutation = useReactivateListing();
   const deleteMutation = useDeleteListing();
   const boostMutation = useBoostListing();
   const quotaFull = isQuotaExhausted(quota);
@@ -249,13 +257,20 @@ export function MyListingsView() {
             </span>
             {quotaFull ? (
               <span className="flex flex-wrap items-center gap-2 font-medium">
-                {t("listings.quotaReached")}
-                <Link
-                  href="/pricing"
-                  className={buttonVariants({ size: "sm", variant: "outline" })}
-                >
-                  {t("listings.boostUpgradeCta")}
-                </Link>
+                {quota.maxActiveListings === null
+                  ? t("listings.quotaReached")
+                  : t("listings.quotaReachedLimit").replace(
+                      "{max}",
+                      String(quota.maxActiveListings)
+                    )}
+                {paidPlansEnabled ? (
+                  <Link
+                    href="/pricing"
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
+                  >
+                    {t("listings.boostUpgradeCta")}
+                  </Link>
+                ) : null}
               </span>
             ) : null}
           </AlertDescription>
@@ -321,23 +336,30 @@ export function MyListingsView() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {
-              const statusProps = getStatusBadgeProps(item.status);
+              const displayStatus = resolveDisplayStatus(item);
+              const statusProps = getStatusBadgeProps(displayStatus);
+              // Expired listings must be renewed before they can be edited.
               const canEdit =
-                item.status === "PendingReview" ||
-                item.status === "NeedsRevision" ||
-                item.status === "Approved";
-              const canResubmit = item.status === "NeedsRevision";
-              const canMarkSold = item.status === "Approved";
+                !item.canResubmit &&
+                (displayStatus === "PendingReview" ||
+                  displayStatus === "NeedsRevision" ||
+                  displayStatus === "Approved");
+              const canMarkSold = displayStatus === "Approved";
               const canDelete = item.status !== "SuspendedByReports";
-              const featuredUntil = resolveFeaturedUntil(item, sessionBoosts);
-              const canBoost = item.status === "Approved" && !featuredUntil;
+              const featuredUntil = paidPlansEnabled
+                ? resolveFeaturedUntil(item, sessionBoosts)
+                : null;
+              const canBoost =
+                paidPlansEnabled &&
+                displayStatus === "Approved" &&
+                !featuredUntil;
 
               return (
                 <Card
                   key={item.id}
-                  className="flex flex-col overflow-hidden border-border"
+                  className="flex min-w-0 flex-col overflow-hidden border-border"
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                     {item.coverPhotoUrl ? (
@@ -373,7 +395,7 @@ export function MyListingsView() {
                         </Badge>
                       </div>
                     </div>
-                    <CardTitle className="line-clamp-1 text-base">
+                    <CardTitle className="line-clamp-1 break-all text-base">
                       {item.title}
                     </CardTitle>
                   </CardHeader>
@@ -388,18 +410,13 @@ export function MyListingsView() {
                       {lang === "ar" ? item.districtNameAr : item.districtNameEn}
                     </p>
 
-                    {item.status === "NeedsRevision" && item.moderationNote ? (
-                      <Alert variant="destructive" className="py-2">
-                        <AlertDescription className="text-xs">
-                          <strong>{t("listings.revisionNoteLabel")}</strong>{" "}
-                          {item.moderationNote}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
+                    <ListingReasonAlert listing={item} className="py-2 text-xs" />
 
                     {item.expiresAt ? (
                       <p className="text-xs text-muted-foreground">
-                        {t("listings.expiresOn")}{" "}
+                        {isPastExpiry(item.expiresAt)
+                          ? t("listings.expiredOn")
+                          : t("listings.expiresOn")}{" "}
                         <span dir="ltr">
                           {new Date(item.expiresAt).toLocaleDateString()}
                         </span>
@@ -437,14 +454,35 @@ export function MyListingsView() {
                       </Link>
                     ) : null}
 
-                    {canResubmit ? (
+                    {item.canResubmit ? (
+                      <Link
+                        href={`/my-listings/${item.id}/edit`}
+                        className={buttonVariants({ size: "sm" })}
+                      >
+                        <Pencil className="size-3.5" />
+                        <span>{t("listings.editResubmitBtn")}</span>
+                      </Link>
+                    ) : null}
+
+                    {item.canRenew ? (
                       <Button
                         size="sm"
-                        disabled={resubmitMutation.isPending}
-                        onClick={() => resubmitMutation.mutate(item.id)}
+                        disabled={renewMutation.isPending}
+                        onClick={() => renewMutation.mutate(item.id)}
                       >
                         <RefreshCw className="size-3.5" />
-                        {t("listings.resubmitBtn")}
+                        {t("listings.renewBtn")}
+                      </Button>
+                    ) : null}
+
+                    {item.canReactivate ? (
+                      <Button
+                        size="sm"
+                        disabled={reactivateMutation.isPending}
+                        onClick={() => reactivateMutation.mutate(item.id)}
+                      >
+                        <RotateCcw className="size-3.5" />
+                        {t("listings.reactivateBtn")}
                       </Button>
                     ) : null}
 
@@ -523,7 +561,7 @@ export function MyListingsView() {
         </>
       )}
 
-      {confirmAction ? (
+      {confirmAction && (paidPlansEnabled || confirmAction.type !== "boost") ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-xs"
           role="dialog"

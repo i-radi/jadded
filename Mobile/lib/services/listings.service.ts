@@ -38,6 +38,9 @@ export type ListingStatus =
   | 'Expired'
   | 'SuspendedByReports'
 
+/** Why a listing was rejected. Seller-only; never on public DTOs. */
+export type RejectionSource = 'moderation' | 'takedown' | 'reports' | 'ban'
+
 export interface SellerQuotaStatus {
   planCode: string
   activeListingsCount: number
@@ -72,7 +75,16 @@ export interface CreateListingPayload {
   photos: ListingPhotoItem[]
 }
 
-export interface SellerListingSummary {
+/** Seller-only lifecycle fields (STORY-048). The API decides which actions are allowed. */
+export interface ListingLifecycle {
+  canRenew?: boolean
+  canReactivate?: boolean
+  canResubmit?: boolean
+  expiresAt?: string | null
+  soldAt?: string | null
+}
+
+export interface SellerListingSummary extends ListingLifecycle {
   id: string
   title: string
   priceEgp: number
@@ -80,10 +92,11 @@ export interface SellerListingSummary {
   condition: ListingCondition
   coverPhotoUrl?: string | null
   moderationNote?: string | null
+  rejectionSource?: RejectionSource | null
   createdAt: string
 }
 
-export interface ListingDetail {
+export interface ListingDetail extends ListingLifecycle {
   id: string
   title: string
   description: string
@@ -92,6 +105,7 @@ export interface ListingDetail {
   condition: ListingCondition
   defectDescription?: string | null
   moderationNote?: string | null
+  rejectionSource?: RejectionSource | null
   categoryId: string
   governorateId?: string | null
   districtId: string
@@ -137,7 +151,8 @@ export async function uploadListingMedia(assets: UploadMediaAsset[]): Promise<Up
   return callApi<UploadListingMediaResponse>('/api/listings/media', {
     method: 'POST',
     body: formData,
-    timeoutMs: 30_000,
+    // Several photos in one request can be slow on a mobile network.
+    timeoutMs: 120_000,
   })
 }
 
@@ -207,6 +222,18 @@ export async function markListingSold(id: string): Promise<void> {
 
 export async function resubmitListing(id: string): Promise<ListingDetail> {
   return callApi<ListingDetail>(`/api/listings/${id}/resubmit`, {
+    method: 'POST',
+  })
+}
+
+export async function renewListing(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}/renew`, {
+    method: 'POST',
+  })
+}
+
+export async function reactivateListing(id: string): Promise<void> {
+  await callApi(`/api/listings/${id}/reactivate`, {
     method: 'POST',
   })
 }
@@ -310,6 +337,8 @@ export interface PublicListingSeller {
   showroomName: string | null
   isVerifiedMerchant: boolean
   memberSince: string
+  /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
+  avatarUrl?: string | null
 }
 
 export interface PublicListingDetail {

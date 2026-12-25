@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { PricingView } from "@/features/subscriptions";
 import { getSessionUser } from "@/lib/auth/session";
+import { getServerPublicConfig } from "@/lib/config/public-config-server";
 
 export const metadata: Metadata = {
   title: "Plans & Pricing",
@@ -10,6 +12,10 @@ export const metadata: Metadata = {
 };
 
 async function PricingContent() {
+  if (!(await getServerPublicConfig()).paidPlansEnabled) {
+    redirect("/");
+  }
+
   const user = await getSessionUser();
   return <PricingView isSignedIn={Boolean(user)} />;
 }

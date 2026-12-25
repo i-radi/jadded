@@ -5,6 +5,8 @@ import { Loader2, MessageCircle, Phone, ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils/cn";
 import {
   getContactRevealErrorMessage,
   redirectToLogin,
@@ -21,6 +23,8 @@ import type {
 
 interface ListingContactCardProps {
   listingId: string;
+  /** Reported with the Contact event. */
+  categoryId?: string;
   isAuthenticated: boolean;
 }
 
@@ -28,9 +32,11 @@ interface ListingContactCardProps {
  * Safety tip banner + auth-gated Call / WhatsApp buttons (STORY-024).
  * The phone number is never in the detail payload: it only arrives from
  * `contact-reveal`, which is rate limited and counts the click server-side.
+ * Below `lg` the same actions (and state) are also pinned to the bottom.
  */
 export function ListingContactCard({
   listingId,
+  categoryId,
   isAuthenticated,
 }: ListingContactCardProps) {
   const { lang, t } = useI18n();
@@ -55,6 +61,7 @@ export function ListingContactCard({
     try {
       const result = await revealMutation.mutateAsync(channel);
       setRevealed(result);
+      track({ name: "contact", listingId, channel, category: categoryId });
       if (channel === "whatsapp" && isWhatsAppUrl(result.whatsAppUrl)) {
         if (popup) {
           popup.opener = null;
@@ -76,8 +83,56 @@ export function ListingContactCard({
     }
   };
 
+  const renderCall = (label: string, className?: string) =>
+    revealed ? (
+      <a
+        href={toTelHref(revealed.phoneNumber)}
+        className={cn(buttonVariants({ size: "lg" }), "px-3", className)}
+      >
+        <Phone className="size-4" aria-hidden="true" />
+        <span dir="ltr">{revealed.phoneNumber}</span>
+      </a>
+    ) : (
+      <Button
+        size="lg"
+        className={className}
+        disabled={revealMutation.isPending}
+        onClick={() => handleReveal("phone")}
+      >
+        {pendingChannel === "phone" ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Phone className="size-4" aria-hidden="true" />
+        )}
+        {label}
+      </Button>
+    );
+
+  const renderWhatsApp = (label: string, className?: string) => (
+    <Button
+      size="lg"
+      variant="outline"
+      className={cn(
+        "border-success/50 text-success hover:bg-success/10 hover:text-success",
+        className
+      )}
+      disabled={revealMutation.isPending}
+      onClick={() => handleReveal("whatsapp")}
+    >
+      {pendingChannel === "whatsapp" ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <MessageCircle className="size-4" aria-hidden="true" />
+      )}
+      {label}
+    </Button>
+  );
+
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs">
+    <div
+      data-clarity-mask="true"
+      className="space-y-3 rounded-xl border border-border bg-card p-4 text-start shadow-xs"
+    >
       <Alert variant="warning" className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <AlertDescription className="font-medium opacity-100">
@@ -92,43 +147,8 @@ export function ListingContactCard({
       ) : null}
 
       <div className="grid gap-2 sm:grid-cols-2">
-        {revealed ? (
-          <a
-            href={toTelHref(revealed.phoneNumber)}
-            className={buttonVariants({ size: "lg" })}
-          >
-            <Phone className="size-4" aria-hidden="true" />
-            <span dir="ltr">{revealed.phoneNumber}</span>
-          </a>
-        ) : (
-          <Button
-            size="lg"
-            disabled={revealMutation.isPending}
-            onClick={() => handleReveal("phone")}
-          >
-            {pendingChannel === "phone" ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Phone className="size-4" aria-hidden="true" />
-            )}
-            {t("listingDetail.callBtn")}
-          </Button>
-        )}
-
-        <Button
-          size="lg"
-          variant="outline"
-          className="border-success/50 text-success hover:bg-success/10 hover:text-success"
-          disabled={revealMutation.isPending}
-          onClick={() => handleReveal("whatsapp")}
-        >
-          {pendingChannel === "whatsapp" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <MessageCircle className="size-4" aria-hidden="true" />
-          )}
-          {t("listingDetail.whatsappBtn")}
-        </Button>
+        {renderCall(t("listingDetail.callBtn"))}
+        {renderWhatsApp(t("listingDetail.whatsappBtn"))}
       </div>
 
       <p className="text-xs text-muted-foreground">
@@ -136,6 +156,22 @@ export function ListingContactCard({
           ? t("listingDetail.contactHintMember")
           : t("listingDetail.contactHintGuest")}
       </p>
+
+      {/* globals.css reads `data-sticky-contact` to pad the page under the bar. */}
+      <div
+        data-sticky-contact={errorMsg ? "error" : "idle"}
+        role="group"
+        aria-label={t("listingDetail.contactBarLabel")}
+        className="fixed inset-x-0 bottom-(--bottom-banner-height) z-30 border-t border-border bg-background/95 px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] pt-3 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-banner-height)))] backdrop-blur-md lg:hidden"
+      >
+        {errorMsg ? (
+          <p className="mb-2 line-clamp-2 text-xs text-destructive">{errorMsg}</p>
+        ) : null}
+        <div className="flex gap-2">
+          {renderCall(t("listingDetail.stickyCall"), "min-w-0 flex-1 px-2 text-sm")}
+          {renderWhatsApp(t("listingDetail.stickyWhatsapp"), "min-w-0 flex-1 px-2 text-sm")}
+        </div>
+      </div>
     </div>
   );
 }

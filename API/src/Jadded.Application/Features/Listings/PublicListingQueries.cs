@@ -15,7 +15,7 @@ public enum ListingCounter
 }
 
 /// <summary>The buyer's origin district centre, used for distance filtering, ordering and display.</summary>
-public sealed record FeedOrigin(double Latitude, double Longitude);
+public sealed record FeedOrigin(double Latitude, double Longitude, Guid? DistrictId = null);
 
 public sealed record FeedFilter(
     Guid GovernorateId,
@@ -32,6 +32,8 @@ public static class PublicListingQueries
 {
     private const double EarthRadiusKm = 6371.0;
     private const double DegreesToRadians = Math.PI / 180.0;
+    private const double NearBandKm = 10.0;
+    private const double FarBandKm = 25.0;
 
     /// <summary>
     /// Publicly visible = Approved, not soft-deleted (global query filter), not expired, seller neither
@@ -158,6 +160,54 @@ public static class PublicListingQueries
             .Select(x => x.Id);
     }
 
+    /// <summary>
+    /// Ordering while paid plans are disabled (STORY-055): distance band ASC, Individual before Merchant,
+    /// CreatedAt DESC, Id. Bands: 0 = the selected district, 1 = up to 10 km, 2 = up to 25 km, 3 = beyond;
+    /// without an origin everything is in one band. Plan weights and boosts are ignored. Runs in the database.
+    /// </summary>
+    public static IQueryable<Guid> FreeLaunchRankedIds(
+        IApplicationDBContext db,
+        IQueryable<Listing> listings,
+        FeedOrigin? origin)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(listings);
+
+        var originLatRad = (origin?.Latitude ?? 0.0) * DegreesToRadians;
+        var originLonRad = (origin?.Longitude ?? 0.0) * DegreesToRadians;
+        var cosOriginLat = Math.Cos(originLatRad);
+        var originDistrictId = origin?.DistrictId ?? Guid.Empty;
+        var hasOrigin = origin is not null;
+
+        var measured =
+            from l in listings
+            join d in db.Districts on l.DistrictId equals d.Id
+            select new
+            {
+                l.Id,
+                l.CreatedAt,
+                l.DistrictId,
+                IsMerchant = db.Users.Any(u => u.Id == l.SellerId && u.AccountType == UserAccountTypes.Merchant),
+                DistanceKm = !hasOrigin
+                    ? 0.0
+                    : 2.0 * EarthRadiusKm * Math.Asin(Math.Sqrt(Math.Min(
+                        1.0,
+                        Math.Pow(Math.Sin((((double)d.Latitude * DegreesToRadians) - originLatRad) / 2.0), 2.0)
+                        + (cosOriginLat
+                           * Math.Cos((double)d.Latitude * DegreesToRadians)
+                           * Math.Pow(Math.Sin((((double)d.Longitude * DegreesToRadians) - originLonRad) / 2.0), 2.0))))),
+            };
+
+        return measured
+            .OrderBy(x => !hasOrigin || x.DistrictId == originDistrictId
+                ? 0
+                : x.DistanceKm <= NearBandKm ? 1 : x.DistanceKm <= FarBandKm ? 2 : 3)
+            .ThenBy(x => x.IsMerchant)
+            .ThenByDescending(x => x.CreatedAt)
+            .ThenBy(x => x.Id)
+            .Select(x => x.Id);
+    }
+
     /// <summary>The weight an active boost ranks with: the highest weight among active plans (0 when none exist).</summary>
     public static async Task<int> GetBoostWeightAsync(IApplicationDBContext db, CancellationToken ct)
     {
@@ -176,6 +226,7 @@ public static class PublicListingQueries
         Guid viewerId,
         DateTime now,
         FeedOrigin? origin,
+        bool paidPlansEnabled,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(db);
@@ -209,7 +260,7 @@ public static class PublicListingQueries
                 row.IsNegotiable,
                 row.Condition,
                 row.HasDelivery,
-                row.BoostActive,
+                paidPlansEnabled && row.BoostActive,
                 row.CategoryId,
                 row.CategoryNameAr ?? string.Empty,
                 row.CategoryNameEn ?? string.Empty,

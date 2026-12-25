@@ -1,0 +1,132 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { TranslateFn, WebTranslationKey } from "@/lib/i18n";
+import type {
+  AdminListing,
+  ModerationListingStatus,
+} from "@/features/admin-moderation/types";
+
+export const LISTING_STATUS_LABELS: Record<
+  ModerationListingStatus,
+  WebTranslationKey
+> = {
+  Draft: "listings.statusDraft",
+  PendingReview: "listings.statusPendingReview",
+  NeedsRevision: "listings.statusNeedsRevision",
+  Approved: "listings.statusApproved",
+  Rejected: "listings.statusRejected",
+  Sold: "listings.statusSold",
+  Expired: "listings.statusExpired",
+  SuspendedByReports: "listings.statusSuspended",
+};
+
+export function getAdminListingColumns(actions: {
+  t: TranslateFn;
+  onTakedown: (listing: AdminListing) => void;
+}): ColumnDef<AdminListing>[] {
+  const { t } = actions;
+  return [
+    {
+      accessorKey: "title",
+      header: t("adminModeration.colListing"),
+      meta: { label: t("adminModeration.colListing"), filterVariant: "text" },
+      cell: ({ row }) => (
+        <div className="min-w-[200px] text-start">
+          {row.original.status === "Approved" ? (
+            <Link
+              href={`/listings/${row.original.id}`}
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {row.original.title}
+            </Link>
+          ) : (
+            <p className="font-medium text-foreground">{row.original.title}</p>
+          )}
+          <p dir="ltr" className="font-mono text-[10px] text-muted-foreground">
+            {row.original.id}
+          </p>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "sellerName",
+      header: t("adminModeration.colSeller"),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <div className="text-start">
+          <p className="text-sm text-foreground">{row.original.sellerName}</p>
+          <p className="text-xs text-muted-foreground">
+            {row.original.sellerEmail}
+          </p>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "priceEgp",
+      header: t("adminModeration.colPrice"),
+      meta: { label: t("adminModeration.colPrice"), filterVariant: "numberRange" },
+      cell: ({ row }) => (
+        <span dir="ltr" className="font-mono text-xs font-semibold">
+          {row.original.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: t("adminModeration.colStatus"),
+      // Not sortable on the API; filtered by the select in the toolbar.
+      enableSorting: false,
+      meta: { label: t("adminModeration.colStatus") },
+      cell: ({ row }) => (
+        <Badge
+          variant={
+            row.original.status === "SuspendedByReports"
+              ? "warning"
+              : "secondary"
+          }
+        >
+          {t(
+            LISTING_STATUS_LABELS[row.original.status] ?? "listings.statusApproved"
+          )}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: "openReportsCount",
+      header: t("adminReports.colOpenCount"),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Badge variant="outline" className="font-mono">
+          {row.original.openReportsCount}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: "createdAt",
+      header: t("adminListings.colCreatedAt"),
+      cell: ({ row }) => (
+        <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+          {new Date(row.original.createdAt).toLocaleDateString()}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: t("adminModeration.colActions"),
+      enableSorting: false,
+      // Every listed status can be taken down; a sale older than the 7-day
+      // window is refused by the API, which the row has no date to predict.
+      cell: ({ row }) => (
+        <Button
+          size="sm"
+          variant="destructive"
+          onClick={() => actions.onTakedown(row.original)}
+        >
+          {t("takedown.action")}
+        </Button>
+      ),
+    },
+  ];
+}

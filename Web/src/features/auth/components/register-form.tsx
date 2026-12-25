@@ -173,6 +173,9 @@ export function RegisterForm() {
 
           {accountType === "Merchant" ? (
             <div className="space-y-2">
+              <p className="text-start text-xs text-muted-foreground">
+                {t("accountSwitch.registerNote")}
+              </p>
               <Label htmlFor="register-showroom">{t("auth.showroomName")}</Label>
               <Input
                 id="register-showroom"

@@ -50,6 +50,7 @@ public sealed class AuthEndToEndHttpTests
             password = "StrongPass123!",
             phoneNumber = "01012345678",
             accountType = "Individual",
+            attribution = new { utmSource = "facebook", utmMedium = 5 },
         });
         Assert.Equal(HttpStatusCode.Created, regRes.StatusCode);
 
@@ -138,6 +139,7 @@ public sealed class AuthEndToEndHttpTests
             email = "deleteme@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01112345678",
+            attribution = "not an object",
         });
         Assert.Equal(HttpStatusCode.Created, reg2Res.StatusCode);
         var verify2Res = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new
@@ -222,7 +224,7 @@ public sealed class AuthEndToEndHttpTests
         Assert.Equal("USER_BANNED", refreshBody.GetProperty("error").GetProperty("code").GetString());
     }
 
-    private sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
+    internal sealed class InMemoryAuthApiFactory : WebApplicationFactory<Program>
     {
         private readonly string _dbName = $"jadded-http-auth-{Guid.NewGuid():N}";
         public CapturingEmailSender EmailSender { get; } = new();
@@ -262,11 +264,17 @@ public sealed class AuthEndToEndHttpTests
         }
     }
 
-    private sealed class CapturingEmailSender : IEmailSender
+    internal sealed class CapturingEmailSender : IEmailSender
     {
         public Dictionary<string, string> CodesByEmail { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public Task SendAsync(EmailMessage message, CancellationToken ct = default) => Task.CompletedTask;
+        public List<EmailMessage> Messages { get; } = [];
+
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
+        }
 
         public Task SendCodeAsync(string toEmail, EmailCodePurpose purpose, string code, string? language = null, CancellationToken ct = default)
         {

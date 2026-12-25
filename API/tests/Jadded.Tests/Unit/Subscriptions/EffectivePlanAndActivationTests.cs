@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.AdminModeration;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Commons;
@@ -54,7 +55,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
         var resolver = SubscriptionTestKit.Resolver(db, settings, world.Clock);
 
         var pro = await resolver.ResolveAsync(world.ProSeller.Id, CancellationToken.None);
@@ -79,7 +80,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore()
+        var settings = SubscriptionTestKit.PaidSettings()
             .With(SubscriptionSettingKeys.LaunchPromoEnabled, true)
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.HomeRefresh);
         var resolver = SubscriptionTestKit.Resolver(db, settings, world.Clock);
@@ -116,7 +117,8 @@ public sealed class EffectivePlanAndActivationTests
         db.SubscriptionPlans.Remove(world.StarterPlan);
         await db.SaveChangesAsync();
 
-        var settings = new FakeAppSettingsStore()
+        var settings = SubscriptionTestKit.PaidSettings()
+            .With(LaunchSettings.FreeDurationDaysKey, 14)
             .With(SubscriptionSettingKeys.DefaultMaxActiveListings, 3)
             .WithRaw(SubscriptionSettingKeys.DefaultListingDurationDays, "21");
         var plan = await SubscriptionTestKit.Resolver(db, settings, world.Clock).ResolveAsync(world.Individual.Id, CancellationToken.None);
@@ -132,7 +134,7 @@ public sealed class EffectivePlanAndActivationTests
     {
         var world = await DiscoveryWorld.CreateAsync();
         await using var db = world.Db;
-        var settings = new FakeAppSettingsStore();
+        var settings = SubscriptionTestKit.PaidSettings();
 
         var free = CreateListing(world, world.Individual.Id, settings);
         Assert.True((await free.Handle(ListingRequest(world, world.Individual.Id), CancellationToken.None)).Succeeded);
@@ -145,7 +147,7 @@ public sealed class EffectivePlanAndActivationTests
             .With(SubscriptionSettingKeys.LaunchPromoPlanCode, SubscriptionPlanCodes.HomeRefresh);
         Assert.True((await free.Handle(ListingRequest(world, world.Individual.Id), CancellationToken.None)).Succeeded);
 
-        var quota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.Individual.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock))
+        var quota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.Individual.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock), world.Clock)
             .Handle(new GetSellerQuotaRequest(), CancellationToken.None);
         Assert.Equal(SubscriptionPlanCodes.HomeRefresh, quota.Data!.PlanCode);
         Assert.Equal(5, quota.Data.MaxActiveListings);
@@ -158,7 +160,7 @@ public sealed class EffectivePlanAndActivationTests
             Assert.True((await unlimited.Handle(ListingRequest(world, world.ProSeller.Id), CancellationToken.None)).Succeeded);
         }
 
-        var proQuota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.ProSeller.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock))
+        var proQuota = await new GetSellerQuotaHandler(db, new DiscoveryTestUser(world.ProSeller.Id), SubscriptionTestKit.QuotaProvider(db, settings, world.Clock), world.Clock)
             .Handle(new GetSellerQuotaRequest(), CancellationToken.None);
         Assert.Equal(SubscriptionPlanCodes.ProUnlimited, proQuota.Data!.PlanCode);
         Assert.Null(proQuota.Data.MaxActiveListings);
@@ -279,6 +281,11 @@ public sealed class EffectivePlanAndActivationTests
 
     private sealed class NoOpListingNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingNeedsRevisionAsync(Guid sellerId, Guid listingId, string title, string note, CancellationToken cancellationToken) => Task.CompletedTask;

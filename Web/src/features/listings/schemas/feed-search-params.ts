@@ -29,7 +29,8 @@ export type FeedRadiusParam = (typeof FEED_RADIUS_PARAM_VALUES)[number];
  * Invalid values parse to `null` (or the default) instead of reaching the API.
  */
 export const feedSearchParams = {
-  individuals: parseAsBoolean.withDefault(false),
+  /** No default: `?individuals=false` is an explicit "off" and must stay in the URL. */
+  individuals: parseAsBoolean,
   category: parseAsString,
   condition: parseAsStringLiteral(LISTING_CONDITIONS),
   minPrice: parseAsInteger,
@@ -48,6 +49,18 @@ export interface FeedFilterState {
   radius: FeedRadiusParam | null;
   q: string;
   page: number;
+}
+
+/**
+ * R6: an explicit URL value wins, then the choice remembered on this device,
+ * then the server default.
+ */
+export function resolveIndividualsOnly(
+  urlValue: boolean | null,
+  storedChoice: boolean | null,
+  serverDefault: boolean
+): boolean {
+  return urlValue ?? storedChoice ?? serverDefault;
 }
 
 /** Buyer location preference (persisted geo selector state). */

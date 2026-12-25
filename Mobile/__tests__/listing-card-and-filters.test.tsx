@@ -9,6 +9,7 @@ import {
 } from '@/components/listings/FeedFilterSheet'
 import { ListingCard } from '@/components/listings/ListingCard'
 import { I18nProvider } from '@/contexts/I18nContext'
+import { PublicConfigProvider } from '@/contexts/PublicConfigContext'
 import { ar } from '@/lib/i18n/ar'
 import type { CategoryTreeItem, PublicListingSummary } from '@/lib/services/listings.service'
 
@@ -37,7 +38,11 @@ const item: PublicListingSummary = {
   createdAt: '2026-06-15T12:00:00Z',
 }
 
-const arWrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider initialLang="ar">{children}</I18nProvider>
+const arWrapper = ({ children }: { children: React.ReactNode }) => (
+  <PublicConfigProvider initialValue={{ paidPlansEnabled: true }}>
+    <I18nProvider initialLang="ar">{children}</I18nProvider>
+  </PublicConfigProvider>
+)
 const enWrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>
 
 describe('ListingCard', () => {

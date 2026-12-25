@@ -17,7 +17,12 @@ const RADIUS_OPTIONS: { value: GeoRadiusKm; labelKey: "geo.radiusSameDistrict" |
   { value: null, labelKey: "geo.radiusFullGov" },
 ];
 
-export function GeoLocationSelector() {
+interface GeoLocationSelectorProps {
+  /** Full-width, in-flow panel (used inside the mobile menu) instead of a popover. */
+  inline?: boolean;
+}
+
+export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps) {
   const { lang, t } = useI18n();
   const { data: catalog } = useGeoCatalog();
   const governorateId = useGeoStore((s) => s.governorateId);
@@ -159,7 +164,7 @@ export function GeoLocationSelector() {
         type="button"
         variant="outline"
         size="sm"
-        className="max-w-[220px] gap-1.5 sm:max-w-[280px]"
+        className={inline ? "w-full justify-between gap-1.5" : "max-w-[220px] gap-1.5 sm:max-w-[280px]"}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={t("geo.locationLabel")}
@@ -170,7 +175,13 @@ export function GeoLocationSelector() {
       </Button>
 
       {open ? (
-        <div className="absolute end-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card p-4 shadow-lg sm:w-96">
+        <div
+          className={
+            inline
+              ? "mt-2 w-full rounded-xl border border-border bg-card p-3"
+              : "absolute end-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card p-4 shadow-lg sm:w-96"
+          }
+        >
           <div className="space-y-4 text-start">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-muted-foreground">

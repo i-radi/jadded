@@ -56,6 +56,8 @@ public sealed partial class ApproveListingHandler(
         listing.ApprovedAt = now;
         listing.ExpiresAt = now.AddDays(quota.ListingDurationDays);
         listing.ModerationNote = trimmedNote;
+        listing.RejectionSource = null;
+        listing.ExpiryReminderSentAt = null;
         listing.UpdatedAt = now;
 
         db.AuditLogs.Add(new AuditLogRecord
@@ -82,7 +84,7 @@ public sealed partial class ApproveListingHandler(
             LogNotificationFailed(logger, ex, listing.Id);
         }
 
-        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, now, cancellationToken);
         return Success(detail!);
     }
 

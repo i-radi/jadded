@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
 
@@ -40,7 +41,7 @@ public sealed class ResendEmailOtpHandler(
             return Success(new ResendEmailOtpResponse(true, EmailOtpService.CooldownSeconds));
         }
 
-        var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(user.Id, cancellationToken);
+        var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(user.Id, OtpPurposes.RegisterEmail, cancellationToken);
         if (retryAfter.HasValue)
         {
             return TooManyRequests<ResendEmailOtpResponse>(
@@ -49,9 +50,9 @@ public sealed class ResendEmailOtpHandler(
                 retryAfter);
         }
 
-        var code = await emailOtpService.PrepareOtpAsync(user, cancellationToken);
+        var code = await emailOtpService.PrepareOtpAsync(user, OtpPurposes.RegisterEmail, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        await emailOtpService.SendOtpEmailAsync(user.Email, code, cancellationToken);
+        await emailOtpService.SendOtpEmailAsync(user, OtpPurposes.RegisterEmail, code, cancellationToken);
 
         return Success(new ResendEmailOtpResponse(true, EmailOtpService.CooldownSeconds));
     }

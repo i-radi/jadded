@@ -62,7 +62,7 @@ public sealed class MarkListingSoldHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, now, cancellationToken);
         return Success(detail!);
     }
 }

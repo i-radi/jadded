@@ -14,7 +14,7 @@ public static partial class HttpPayloadRedactor
 
     private static readonly HashSet<string> SensitiveKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "password", "passcode", "secret", "client_secret", "clientSecret",
+        "password", "currentPassword", "newPassword", "passcode", "secret", "client_secret", "clientSecret",
         "token", "access_token", "accessToken", "refresh_token", "refreshToken", "id_token", "idToken",
         "api_key", "apiKey", "apikey", "authorization", "signature",
         "webhook_secret", "webhookSecret", "secret_token", "secretToken",

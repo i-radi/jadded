@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
-using Jadded.Domain.Items;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
-using Jadded.Domain.Products;
 using Jadded.Domain.Settings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -23,7 +21,6 @@ public interface IApplicationDBContext
     DbSet<JobHealthRecord> JobHealthLogs { get; }
     DbSet<WorkflowResourceRecord> WorkflowResources { get; }
     DbSet<AppSettingRecord> AppSettings { get; }
-    DbSet<SampleItem> SampleItems { get; }
     DbSet<User> Users { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<OtpCode> OtpCodes { get; }
@@ -41,7 +38,6 @@ public interface IApplicationDBContext
     DbSet<ManualPaymentProof> ManualPaymentProofs { get; }
     DbSet<ListingBoost> ListingBoosts { get; }
     DbSet<DevicePushToken> DevicePushTokens { get; }
-    DbSet<Product> Products { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -17,6 +17,7 @@ async function CallbackContent({
 }: {
   searchParams: Promise<{ subscriptionId?: string | string[] }>;
 }) {
+  // Not gated on the paid-plans flag: someone returning from the provider must always see the result.
   const { subscriptionId } = await searchParams;
   const rawId = Array.isArray(subscriptionId)
     ? subscriptionId[0]

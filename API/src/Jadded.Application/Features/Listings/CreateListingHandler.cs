@@ -29,7 +29,7 @@ public sealed record CreateListingRequest(
     : IRequest<Response<ListingDetailDto>>, IIdempotentRequest, ITransactionalRequest
 {
     public bool IsIdempotencyKeyRequired => false;
-    public string GetLockKey(ICurrentUser currentUser) => $"listing-create:{currentUser.Id:N}";
+    public string GetLockKey(ICurrentUser currentUser) => ListingSlots.LockKey(currentUser.Id);
 }
 
 public sealed class CreateListingRequestValidator : AbstractValidator<CreateListingRequest>
@@ -107,13 +107,13 @@ public sealed partial class CreateListingHandler(
         var activeCount = await db.Listings
             .AsNoTracking()
             .CountAsync(
-                l => l.SellerId == seller.Id && ListingStatuses.QuotaConsuming.Contains(l.Status),
+                ListingLifecycle.OccupiesSlot(seller.Id, timeProvider.GetUtcNow().UtcDateTime),
                 cancellationToken);
 
         if (quota.IsReached(activeCount))
         {
             return Forbidden<ListingDetailDto>(
-                $"Active listing quota reached ({quota.MaxActiveListings}).",
+                $"You have reached the limit of {quota.MaxActiveListings} active listings.",
                 ApiErrorCodes.ListingQuotaExceeded);
         }
 
@@ -190,6 +190,7 @@ public sealed partial class CreateListingHandler(
             Status = decision.Status,
             ApprovedAt = approvedAt,
             ExpiresAt = expiresAt,
+            ReviewEnteredAt = decision.Status == ListingStatuses.PendingReview ? now : null,
             IdempotencyKey = idempotencyKey,
             CreatedAt = now,
             UpdatedAt = now,
@@ -233,7 +234,9 @@ public sealed partial class CreateListingHandler(
             deps.Category,
             deps.Governorate,
             deps.District,
-            photoDtos));
+            photoDtos,
+            isFeatured: false,
+            now));
     }
 
     [LoggerMessage(

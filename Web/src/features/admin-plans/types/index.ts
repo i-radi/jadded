@@ -22,4 +22,9 @@ export interface FeatureFlags {
   launchPromoEndsAt: string | null;
   singleBoostPriceEgp: number;
   requireWhatsAppOtpOnFirstListing: boolean;
+  paidPlansEnabled: boolean;
+  individualsOnlyDefault: boolean;
+  freeLimitIndividual: number;
+  freeLimitMerchant: number;
+  freeDurationDays: number;
 }

@@ -28,8 +28,3 @@ export type PagedResult<T> = {
   /** @deprecated Legacy name kept for older callers; the API sends `totalCount`. */
   total?: number
 }
-
-export type KeysetPage<T> = {
-  items: T[]
-  nextCursor: string | null
-}

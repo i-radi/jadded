@@ -21,7 +21,8 @@ export default function LoginScreen() {
   const { signIn } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
   // Set when a guest was sent here from a gated action (contact, favorite) so we can go back.
-  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
+  const params = useLocalSearchParams<{ returnTo?: string; passwordReset?: string }>()
+  const returnTo = sanitizeReturnTo(params.returnTo)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,10 +45,12 @@ export default function LoginScreen() {
       }
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
-        router.push({
-          pathname: '/(auth)/verify-email',
-          params: { email: email.trim() },
-        })
+        if (returnTo) {
+          // Replace, so no login screen is left behind when registration ends on `returnTo`.
+          router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim(), returnTo } })
+        } else {
+          router.push({ pathname: '/(auth)/verify-email', params: { email: email.trim() } })
+        }
         return
       }
       if (err instanceof ApiRequestError && err.code === 'USER_BANNED') {
@@ -77,6 +80,11 @@ export default function LoginScreen() {
 
           <Card style={{ gap: spacing.sm }}>
             <Text style={[s.title, rtlText(isRTL)]}>{t('auth.loginTitle')}</Text>
+            {params.passwordReset === '1' && !errorMsg ? (
+              <Text style={[s.success, rtlText(isRTL)]} testID="password-reset-success">
+                {t('auth.reset.success')}
+              </Text>
+            ) : null}
             <SocialAuthButtons returnTo={returnTo} />
             {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
             <Input
@@ -93,8 +101,27 @@ export default function LoginScreen() {
               onChangeText={setPassword}
               secureTextEntry
             />
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: '/(auth)/forgot-password',
+                  params: isValidEmail(email) ? { email: email.trim() } : {},
+                })
+              }
+              testID="forgot-password-link"
+            >
+              <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.forgot.link')}</Text>
+            </TouchableOpacity>
             <Button label={t('auth.signIn')} onPress={handleLogin} disabled={!canSubmit} loading={busy} />
-            <TouchableOpacity style={s.linkWrap} onPress={() => router.push('/(auth)/register')}>
+            <TouchableOpacity
+              style={s.linkWrap}
+              onPress={() =>
+                returnTo
+                  ? router.replace({ pathname: '/(auth)/register', params: { returnTo } })
+                  : router.push('/(auth)/register')
+              }
+              testID="register-link"
+            >
               <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.noAccount')}</Text>
             </TouchableOpacity>
           </Card>
@@ -121,6 +148,7 @@ const s = StyleSheet.create({
   brandTagline: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
   title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.xs },
   error: { color: colors.danger, fontSize: 13 },
+  success: { color: colors.primary, fontFamily: fonts.medium, fontSize: 13 },
   linkWrap: { paddingTop: spacing.xs, alignItems: 'center' },
   linkTxt: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 13 },
 })

@@ -30,6 +30,8 @@ export interface ModerationQueueItem {
   coverPhotoUrl: string | null;
   moderationNote?: string | null;
   createdAt: string;
+  /** When the listing last entered the review queue. */
+  reviewEnteredAt?: string | null;
 }
 
 export interface ModerationListingPhoto {
@@ -62,4 +64,28 @@ export interface ModerationListingDetail {
 
 export interface ModerationActionBody {
   note?: string | null;
+}
+
+export const ADMIN_LISTING_STATUSES = [
+  "Approved",
+  "SuspendedByReports",
+  "Expired",
+  "Sold",
+] as const;
+
+export type AdminListingStatus = (typeof ADMIN_LISTING_STATUSES)[number];
+
+export interface AdminListing {
+  id: string;
+  title: string;
+  priceEgp: number;
+  status: ModerationListingStatus;
+  sellerId: string;
+  sellerName: string;
+  sellerEmail: string;
+  coverPhotoUrl: string | null;
+  openReportsCount: number;
+  approvedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
 }

@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
+using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Listings;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
@@ -15,8 +16,9 @@ public sealed class DiscoveryFeedTests
     private static async Task<Response<PagedResult<PublicListingSummaryDto>>> FeedAsync(
         DiscoveryWorld world,
         ListPublicListingsRequest request,
-        ICurrentUser? user = null) =>
-        await new ListPublicListingsHandler(world.Db, user ?? DiscoveryTestUser.Guest, world.Clock)
+        ICurrentUser? user = null,
+        IAppSettingsStore? settings = null) =>
+        await new ListPublicListingsHandler(world.Db, user ?? DiscoveryTestUser.Guest, settings ?? Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), world.Clock)
             .Handle(request, CancellationToken.None);
 
     private static List<string> Titles(Response<PagedResult<PublicListingSummaryDto>> response) =>

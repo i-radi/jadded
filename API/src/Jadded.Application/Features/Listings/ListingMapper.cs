@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Geo;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
@@ -20,6 +21,7 @@ internal static class ListingMapper
     public static async Task<ListingDetailDto?> LoadDetailAsync(
         IApplicationDBContext db,
         Guid listingId,
+        DateTime now,
         CancellationToken ct)
     {
         var listing = await db.Listings
@@ -61,6 +63,8 @@ internal static class ListingMapper
                 p.SizeBytes))
             .ToListAsync(ct);
 
+        var isFeatured = listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, ct);
+
         return new ListingDetailDto(
             listing.Id,
             listing.SellerId,
@@ -85,15 +89,19 @@ internal static class ListingMapper
             listing.Condition,
             listing.DefectDescription,
             listing.HasDelivery,
-            listing.IsFeatured,
+            isFeatured,
             listing.AttributesJson,
             listing.Status,
             listing.ModerationNote,
+            listing.RejectionSource,
             listing.ApprovedAt,
             listing.ExpiresAt,
             listing.SoldAt,
             listing.CreatedAt,
-            photos);
+            photos,
+            ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
+            ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
+            ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
     }
 
     public static ListingDetailDto ToDetailDto(
@@ -102,7 +110,9 @@ internal static class ListingMapper
         Category category,
         Governorate governorate,
         District district,
-        List<ListingPhotoDto> photos) =>
+        List<ListingPhotoDto> photos,
+        bool isFeatured,
+        DateTime now) =>
         new(
             listing.Id,
             seller.Id,
@@ -127,15 +137,19 @@ internal static class ListingMapper
             listing.Condition,
             listing.DefectDescription,
             listing.HasDelivery,
-            listing.IsFeatured,
+            isFeatured,
             listing.AttributesJson,
             listing.Status,
             listing.ModerationNote,
+            listing.RejectionSource,
             listing.ApprovedAt,
             listing.ExpiresAt,
             listing.SoldAt,
             listing.CreatedAt,
-            photos);
+            photos,
+            ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
+            ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
+            ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
 
     public static async Task<(ValidatedListingDependencies? Deps, Response<T>? Error)> ValidateListingRulesAsync<T>(
         IApplicationDBContext db,

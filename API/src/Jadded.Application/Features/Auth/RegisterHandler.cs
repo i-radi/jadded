@@ -16,7 +16,8 @@ public sealed record RegisterRequest(
     string Password,
     string PhoneNumber,
     string AccountType = UserAccountTypes.Individual,
-    string? ShowroomName = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
+    string? ShowroomName = null,
+    SignupAttribution? Attribution = null) : IRequest<Response<RegisterResponse>>, ITransactionalRequest;
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -27,10 +28,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Email is required.")
             .EmailAddress().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Email must be valid.")
             .MaximumLength(256).WithErrorCode(ApiErrorCodes.ValidationError);
-        RuleFor(x => x.Password)
-            .NotEmpty().WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Password is required.")
-            .MinimumLength(8).WithErrorCode(ApiErrorCodes.ValidationError).WithMessage("Password must be at least 8 characters.")
-            .MaximumLength(128).WithErrorCode(ApiErrorCodes.ValidationError);
+        RuleFor(x => x.Password).StrongPassword();
         RuleFor(x => x.PhoneNumber)
             .Must(EgyptianPhoneHelper.IsValid)
             .WithErrorCode(ApiErrorCodes.InvalidPhoneNumber)
@@ -55,6 +53,7 @@ public sealed class RegisterHandler(
     IApplicationDBContext db,
     IPasswordHasherService passwordHasher,
     EmailOtpService emailOtpService,
+    IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<RegisterRequest, Response<RegisterResponse>>
 {
@@ -81,10 +80,12 @@ public sealed class RegisterHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var isMerchant = string.Equals(request.AccountType, UserAccountTypes.Merchant, StringComparison.Ordinal);
 
+        var language = UserLanguageLookup.FromAcceptLanguage(headerAccessor.GetHeader("Accept-Language"));
+
         User targetUser;
         if (existing is not null)
         {
-            var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, cancellationToken);
+            var retryAfter = await emailOtpService.GetRateLimitRetryAfterAsync(existing.Id, OtpPurposes.RegisterEmail, cancellationToken);
             if (retryAfter.HasValue)
             {
                 return TooManyRequests<RegisterResponse>(
@@ -98,6 +99,7 @@ public sealed class RegisterHandler(
             existing.PhoneNumber = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
             existing.AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual;
             existing.ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null;
+            existing.PreferredLanguage = language;
             existing.UpdatedAt = now;
             targetUser = existing;
         }
@@ -117,14 +119,17 @@ public sealed class RegisterHandler(
                 AccountType = isMerchant ? UserAccountTypes.Merchant : UserAccountTypes.Individual,
                 ShowroomName = isMerchant ? request.ShowroomName?.Trim() : null,
                 IsVerifiedMerchant = false,
+                PreferredLanguage = language,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
 
+            // Only here: re-registering an unverified account keeps its first values.
+            request.Attribution?.ApplyTo(targetUser);
             db.Users.Add(targetUser);
         }
 
-        var code = await emailOtpService.PrepareOtpAsync(targetUser, cancellationToken);
+        var code = await emailOtpService.PrepareOtpAsync(targetUser, OtpPurposes.RegisterEmail, cancellationToken);
 
         try
         {
@@ -137,7 +142,7 @@ public sealed class RegisterHandler(
                 ApiErrorCodes.EmailAlreadyExists);
         }
 
-        await emailOtpService.SendOtpEmailAsync(targetUser.Email, code, cancellationToken);
+        await emailOtpService.SendOtpEmailAsync(targetUser, OtpPurposes.RegisterEmail, code, cancellationToken);
 
         return Created(new RegisterResponse(
             true,

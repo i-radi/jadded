@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Linking,
   Platform,
   ScrollView,
@@ -14,6 +13,7 @@ import {
   View,
   type ViewToken,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import {
   ArrowLeft,
@@ -32,8 +32,10 @@ import { SellerBadge } from '@/components/listings/ListingCard'
 import { ReportListingModal } from '@/components/listings/ReportListingModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { isAuthRequiredError, useLoginRedirect } from '@/hooks/useLoginRedirect'
 import { ApiRequestError } from '@/lib/api/http'
@@ -61,6 +63,7 @@ const GALLERY_VIEWABILITY = { itemVisiblePercentThreshold: 60 }
 export default function ListingDetailScreen() {
   const router = useRouter()
   const { t, lang, isRTL } = useI18n()
+  const { paidPlansEnabled } = usePublicConfig()
   const { session, loading: authLoading } = useAuth()
   const { width } = useWindowDimensions()
   const goToLogin = useLoginRedirect()
@@ -303,7 +306,10 @@ export default function ListingDetailScreen() {
                 <Image
                   source={{ uri: resolveListingMediaUrl(item.url) }}
                   style={[s.photo, { width }]}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={item.id}
+                  transition={150}
                 />
               )}
               testID="detail-gallery"
@@ -320,7 +326,7 @@ export default function ListingDetailScreen() {
               </Text>
             </View>
           ) : null}
-          {detail.isFeatured ? (
+          {paidPlansEnabled && detail.isFeatured ? (
             <View style={s.featured}>
               <Star size={12} color="#92400E" weight="fill" />
               <Text style={s.featuredTxt}>{t('discovery.featured')}</Text>
@@ -382,10 +388,22 @@ export default function ListingDetailScreen() {
 
           <Card style={s.sectionCard}>
             <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('detail.sellerTitle')}</Text>
-            <Text style={[s.sellerName, rtlText(isRTL)]}>{detail.seller.showroomName || detail.seller.displayName}</Text>
-            {detail.seller.showroomName ? (
-              <Text style={[s.metaTxt, rtlText(isRTL)]}>{detail.seller.displayName}</Text>
-            ) : null}
+            <View style={s.sellerRow}>
+              <UserAvatar
+                name={detail.seller.showroomName || detail.seller.displayName}
+                avatarUrl={detail.seller.avatarUrl}
+                size={44}
+                testID="detail-seller-avatar"
+              />
+              <View style={s.sellerInfo}>
+                <Text style={[s.sellerName, rtlText(isRTL)]}>
+                  {detail.seller.showroomName || detail.seller.displayName}
+                </Text>
+                {detail.seller.showroomName ? (
+                  <Text style={[s.metaTxt, rtlText(isRTL)]}>{detail.seller.displayName}</Text>
+                ) : null}
+              </View>
+            </View>
             <SellerBadge
               accountType={detail.seller.accountType}
               isVerifiedMerchant={detail.seller.isVerifiedMerchant}
@@ -537,6 +555,8 @@ const s = StyleSheet.create({
   defectLabel: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#92400E' },
   defectTxt: { fontFamily: fonts.regular, fontSize: 13.5, color: '#92400E' },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.text },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sellerInfo: { flex: 1, gap: 2 },
   sellerName: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
   reportBtn: {
     flexDirection: 'row',

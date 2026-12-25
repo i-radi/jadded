@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import type {
+  ChangePasswordFormValues,
   CompleteProfileFormValues,
   LoginFormValues,
   RegisterFormValues,
+  ResetPasswordFormValues,
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth-schemas";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
+import type { AuthUser } from "@/types/common";
 
 export function useCurrentUser() {
   return useQuery({
@@ -51,6 +55,13 @@ export function useGoogleLogin(redirectTo = "/") {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
+      if (data.isNewUser) {
+        track({
+          name: "complete_registration",
+          method: "google",
+          userId: data.user?.id,
+        });
+      }
       if (data.requiresProfileCompletion) {
         const params = new URLSearchParams();
         if (redirectTo && redirectTo !== "/") {
@@ -84,6 +95,39 @@ export function useUpdateProfile(redirectTo = "/") {
       router.refresh();
     },
   });
+}
+
+function useAvatarMutation<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<AuthUser>,
+  successKey: "toast.avatarUpdated" | "toast.avatarRemoved"
+) {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  return useMutation({
+    mutationFn,
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      toast.success(t(successKey));
+      // /api/auth/me re-reads the profile and refreshes the session cookie.
+      void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+    },
+  });
+}
+
+export function useUploadAvatar() {
+  return useAvatarMutation(
+    (file: File) => authApi.uploadAvatar(file),
+    "toast.avatarUpdated"
+  );
+}
+
+export function useRemoveAvatar() {
+  return useAvatarMutation<void>(
+    () => authApi.removeAvatar(),
+    "toast.avatarRemoved"
+  );
 }
 
 export function useRegister() {
@@ -128,6 +172,11 @@ export function useVerifyEmailOtp(redirectTo = "/") {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (data) => {
       queryClient.setQueryData(authKeys.me(), data.user);
+      track({
+        name: "complete_registration",
+        method: "email",
+        userId: data.user?.id,
+      });
       toast.success(t("toast.emailVerified"));
       router.push(redirectTo);
       router.refresh();
@@ -143,6 +192,50 @@ export function useResendEmailOtp() {
     meta: { skipGlobalErrorToast: true },
     onSuccess: () => {
       toast.success(t("toast.verificationCodeSent"));
+    },
+  });
+}
+
+export function useForgotPassword() {
+  const { lang } = useI18n();
+
+  return useMutation({
+    mutationFn: (email: string) => authApi.forgotPassword({ email }, lang),
+    meta: { skipGlobalErrorToast: true },
+  });
+}
+
+export function useResetPassword() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ email, code, newPassword }: ResetPasswordFormValues) =>
+      authApi.resetPassword({ email, code, newPassword }, lang),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      queryClient.setQueryData(authKeys.me(), null);
+      toast.success(t("toast.passwordReset"));
+      router.push("/login");
+      router.refresh();
+    },
+  });
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ currentPassword, newPassword }: ChangePasswordFormValues) =>
+      authApi.changePassword({ currentPassword, newPassword }, lang),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (data) => {
+      if (data.user) {
+        queryClient.setQueryData(authKeys.me(), data.user);
+      }
+      toast.success(t("toast.passwordChanged"));
     },
   });
 }

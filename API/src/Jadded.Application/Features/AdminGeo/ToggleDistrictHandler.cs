@@ -42,20 +42,11 @@ public sealed class ToggleDistrictHandler(
                 ApiErrorCodes.DistrictNotFound);
         }
 
-        if (request.IsActive)
+        if (request.IsActive
+            && await DistrictRules.RequireActivationAllowedAsync<AdminDistrictSummaryDto>(
+                db, this, district.GovernorateId, cancellationToken) is { } refused)
         {
-            var parentIsActive = await db.Governorates
-                .AsNoTracking()
-                .Where(g => g.Id == district.GovernorateId)
-                .Select(g => g.IsActive)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (!parentIsActive)
-            {
-                return UnprocessableEntity<AdminDistrictSummaryDto>(
-                    "Parent governorate must be active before enabling a district.",
-                    ApiErrorCodes.GeoAreaInactive);
-            }
+            return refused;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -81,16 +72,6 @@ public sealed class ToggleDistrictHandler(
         var waitlistCount = await db.GeoWaitlist
             .CountAsync(w => w.DistrictId == district.Id, cancellationToken);
 
-        return Success(new AdminDistrictSummaryDto(
-            district.Id,
-            district.GovernorateId,
-            district.NameAr,
-            district.NameEn,
-            district.Slug,
-            district.Latitude,
-            district.Longitude,
-            district.IsActive,
-            district.DisplayOrder,
-            waitlistCount));
+        return Success(DistrictRules.ToDto(district, waitlistCount));
     }
 }

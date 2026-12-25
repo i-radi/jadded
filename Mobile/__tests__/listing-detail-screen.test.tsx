@@ -3,7 +3,7 @@ import { Linking, Share } from 'react-native'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import ListingDetailScreen from '@/app/listings/[id]'
 import { I18nProvider } from '@/contexts/I18nContext'
-import { ApiRequestError } from '@/lib/api/http'
+import { API_BASE, ApiRequestError } from '@/lib/api/http'
 import { en } from '@/lib/i18n/en'
 import { buildListingShareUrl } from '@/lib/utils/listing-display'
 
@@ -129,6 +129,25 @@ describe('ListingDetailScreen', () => {
     expect(getByText(en['detail.safetyTip'])).toBeTruthy()
     expect(getByTestId('detail-gallery').props.data.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2'])
     expect(queryByTestId('detail-revealed-phone')).toBeNull()
+  })
+
+  it('shows seller initials when the seller has no photo', async () => {
+    const { getByTestId } = await render(<ListingDetailScreen />, { wrapper })
+
+    await waitFor(() => expect(getByTestId('detail-seller-avatar-initials').props.children).toBe('M'))
+  })
+
+  it('shows the resolved seller photo when avatarUrl is set', async () => {
+    mockGetPublicListing.mockResolvedValue({
+      ...detail,
+      seller: { ...detail.seller, avatarUrl: '/api/auth/avatars/u2/a.webp' },
+    })
+    const { getByTestId } = await render(<ListingDetailScreen />, { wrapper })
+    await waitFor(() =>
+      expect(getByTestId('detail-seller-avatar').props.source).toEqual({
+        uri: `${API_BASE}/api/auth/avatars/u2/a.webp`,
+      }),
+    )
   })
 
   it('sends a guest to login with a return path instead of calling contact-reveal', async () => {

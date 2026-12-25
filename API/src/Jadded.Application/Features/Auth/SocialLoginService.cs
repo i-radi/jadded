@@ -14,25 +14,29 @@ public sealed class SocialLoginService(
     IExternalIdentityVerifier externalIdentityVerifier,
     ITokenService tokenService,
     IOptions<OAuthOptions> oauthOptions,
+    IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider)
 {
     private readonly ResponseHandler _responses = new();
 
     public Task<Response<SocialAuthResponse>> LoginWithGoogleAsync(
         string idToken,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Google, idToken, null, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, cancellationToken);
 
     public Task<Response<SocialAuthResponse>> LoginWithAppleAsync(
         string idToken,
         string? fullName,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, cancellationToken);
 
     private async Task<Response<SocialAuthResponse>> LoginAsync(
         string provider,
         string idToken,
         string? requestFullName,
+        SignupAttribution? attribution,
         CancellationToken cancellationToken)
     {
         var providerOptions = provider == ExternalAuthProviders.Google
@@ -202,10 +206,12 @@ public sealed class SocialLoginService(
                     AccountType = UserAccountTypes.Individual,
                     ShowroomName = null,
                     IsVerifiedMerchant = false,
+                    PreferredLanguage = UserLanguageLookup.FromAcceptLanguage(headerAccessor.GetHeader("Accept-Language")),
                     CreatedAt = now,
                     UpdatedAt = now,
                 };
 
+                attribution?.ApplyTo(user);
                 db.Users.Add(user);
                 db.UserExternalLogins.Add(new UserExternalLogin
                 {

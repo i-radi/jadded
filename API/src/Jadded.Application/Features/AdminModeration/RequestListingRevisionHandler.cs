@@ -88,7 +88,7 @@ public sealed partial class RequestListingRevisionHandler(
             LogNotificationFailed(logger, ex, listing.Id);
         }
 
-        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, cancellationToken);
+        var detail = await ListingMapper.LoadDetailAsync(db, listing.Id, now, cancellationToken);
         return Success(detail!);
     }
 

@@ -36,6 +36,12 @@ import {
 } from "@/features/admin-plans/schemas/plan-schemas";
 import type { AdminPlan, FeatureFlags } from "@/features/admin-plans/types";
 
+const FREE_MODE_NUMBER_FIELDS = [
+  { name: "freeLimitIndividual", labelKey: "adminPlans.freeLimitIndividual", max: 100 },
+  { name: "freeLimitMerchant", labelKey: "adminPlans.freeLimitMerchant", max: 100 },
+  { name: "freeDurationDays", labelKey: "adminPlans.freeDurationDays", max: 365 },
+] as const;
+
 function FlagsFormBody({
   flags,
   plans,
@@ -177,6 +183,56 @@ function FlagsFormBody({
             {t("adminPlans.requireOtpHint")}
           </p>
         </div>
+
+        <fieldset className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+          <legend className="px-1 text-sm font-semibold">
+            {t("adminPlans.freeModeTitle")}
+          </legend>
+          <div className="space-y-1">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-4 rounded border-input accent-primary"
+                {...form.register("paidPlansEnabled")}
+              />
+              <span>{t("adminPlans.paidPlansEnabled")}</span>
+            </label>
+            <p className="text-xs text-muted-foreground">
+              {t("adminPlans.paidPlansEnabledHint")}
+            </p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-4 rounded border-input accent-primary"
+              {...form.register("individualsOnlyDefault")}
+            />
+            <span>{t("adminPlans.individualsOnlyDefault")}</span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {FREE_MODE_NUMBER_FIELDS.map(({ name, labelKey, max }) => (
+              <div key={name} className="space-y-2">
+                <Label htmlFor={`flags-${name}`}>{t(labelKey)}</Label>
+                <Input
+                  id={`flags-${name}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={max}
+                  step={1}
+                  dir="ltr"
+                  aria-invalid={!!errors[name]}
+                  {...form.register(name, { valueAsNumber: true })}
+                />
+                {errors[name] ? (
+                  <p className="text-start text-xs text-destructive">
+                    {errors[name].message}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </fieldset>
       </CardContent>
 
       <CardFooter className="flex justify-end">

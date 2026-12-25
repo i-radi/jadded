@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
+import { track } from "@/lib/analytics";
 import { listingsApi } from "@/features/listings/api/listings-api";
 import { listingsKeys } from "@/features/listings/api/query-keys";
 import type {
@@ -55,7 +56,12 @@ export function useCreateListing() {
       idempotencyKey?: string;
     }) => listingsApi.createListing(payload, idempotencyKey),
     meta: { skipGlobalErrorToast: true },
-    onSuccess: () => {
+    onSuccess: (listing) => {
+      track({
+        name: "submit_listing",
+        listingId: listing.id,
+        category: listing.categoryId,
+      });
       queryClient.invalidateQueries({ queryKey: listingsKeys.all });
       toast.success(t("toast.listingCreated"));
       router.push("/my-listings");
@@ -137,6 +143,42 @@ export function useResubmitListing() {
       toast.error(getUserFriendlyErrorMessage(error, lang));
     },
   });
+}
+
+/** One-tap seller action; list and quota refresh even when the API refuses. */
+function useSellerListingAction(
+  action: (id: string) => Promise<unknown>,
+  successKey: "toast.listingRenewed" | "toast.listingReactivated"
+) {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: action,
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => {
+      toast.success(t(successKey));
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyErrorMessage(error, lang));
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: listingsKeys.all }),
+  });
+}
+
+export function useRenewListing() {
+  return useSellerListingAction(
+    (id) => listingsApi.renewListing(id),
+    "toast.listingRenewed"
+  );
+}
+
+export function useReactivateListing() {
+  return useSellerListingAction(
+    (id) => listingsApi.reactivateListing(id),
+    "toast.listingReactivated"
+  );
 }
 
 export function useDeleteListing() {

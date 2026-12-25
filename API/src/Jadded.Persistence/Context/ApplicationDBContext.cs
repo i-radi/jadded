@@ -7,11 +7,9 @@ using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Geo;
-using Jadded.Domain.Items;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
-using Jadded.Domain.Products;
 using Jadded.Domain.Settings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -30,7 +28,6 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<JobHealthRecord> JobHealthLogs => Set<JobHealthRecord>();
     public DbSet<WorkflowResourceRecord> WorkflowResources => Set<WorkflowResourceRecord>();
     public DbSet<AppSettingRecord> AppSettings => Set<AppSettingRecord>();
-    public DbSet<SampleItem> SampleItems => Set<SampleItem>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
@@ -48,7 +45,6 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();
     public DbSet<ListingBoost> ListingBoosts => Set<ListingBoost>();
     public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
-    public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

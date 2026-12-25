@@ -81,8 +81,11 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+          NEXT_PUBLIC_DEMO_MODE: "false"
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '' }}
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || '' }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID || '' }}
+          NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CLARITY_PROJECT_ID || '' }}
         run: pnpm build
 
   mobile:
@@ -158,7 +161,7 @@ jobs:
           API_SECRETS: ${{ vars.CLOUDRUN_API_SECRETS || 'DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,Auth__SigningKey=AUTH_SIGNING_KEY:latest,Secrets__EncryptionKey=SECRETS_ENCRYPTION_KEY:latest' }}
           EXTRA_API_ENV_VARS: ${{ vars.CLOUDRUN_API_ENV_VARS || '' }}
           BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL || vars.BOOTSTRAP_ADMIN_EMAIL }}
-          BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+          SITE_URL: ${{ vars.SITE_URL || '' }}
           BOOTSTRAP_ADMIN_FULLNAME: ${{ secrets.BOOTSTRAP_ADMIN_FULLNAME || vars.BOOTSTRAP_ADMIN_FULLNAME || 'Jadded Admin' }}
         run: |
           trap 'rm -f Dockerfile' EXIT
@@ -167,12 +170,23 @@ jobs:
           if [ -n "${EXTRA_API_ENV_VARS}" ]; then
             API_ENV_VARS="${API_ENV_VARS}|${EXTRA_API_ENV_VARS}"
           fi
-          if [ -n "${BOOTSTRAP_ADMIN_EMAIL}" ] && [ -n "${BOOTSTRAP_ADMIN_PASSWORD}" ]; then
-            API_ENV_VARS="${API_ENV_VARS}|BootstrapAdmin__Email=${BOOTSTRAP_ADMIN_EMAIL}|BootstrapAdmin__Password=${BOOTSTRAP_ADMIN_PASSWORD}"
-            if [ -n "${BOOTSTRAP_ADMIN_FULLNAME}" ]; then
-              API_ENV_VARS="${API_ENV_VARS}|BootstrapAdmin__FullName=${BOOTSTRAP_ADMIN_FULLNAME}"
+          # Public origin used by the API in share links and emails (defaults to https://jadded.eg).
+          if [[ "${SITE_URL}" == https://* && "${SITE_URL}" != *"|"* && "${EXTRA_API_ENV_VARS}" != *"PublicWeb__BaseUrl="* ]]; then
+            API_ENV_VARS="${API_ENV_VARS}|PublicWeb__BaseUrl=${SITE_URL%/}"
+          fi
+          # The job trigger secret is required even when CLOUDRUN_API_SECRETS overrides the default list.
+          if [[ ",${API_SECRETS}" != *",Jobs__TriggerSecret="* ]]; then
+            API_SECRETS="${API_SECRETS},Jobs__TriggerSecret=JOBS_TRIGGER_SECRET:latest"
+          fi
+          if [ -n "${BOOTSTRAP_ADMIN_EMAIL}" ]; then
+            API_ENV_VARS="${API_ENV_VARS}|BootstrapAdmin__Email=${BOOTSTRAP_ADMIN_EMAIL}|BootstrapAdmin__FullName=${BOOTSTRAP_ADMIN_FULLNAME}"
+            if [[ ",${API_SECRETS}" != *",BootstrapAdmin__Password="* ]]; then
+              API_SECRETS="${API_SECRETS},BootstrapAdmin__Password=BOOTSTRAP_ADMIN_PASSWORD:latest"
             fi
           fi
+          # Secret Manager reference (name:version, not the value) for the scheduler step.
+          JOBS_SECRET_REF="${API_SECRETS##*Jobs__TriggerSecret=}"
+          echo "jobs_secret_ref=${JOBS_SECRET_REF%%,*}" >> "${GITHUB_OUTPUT}"
           CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud run deploy "${SERVICE_NAME}" \
             --project="${GCP_PROJECT_ID}" \
             --source . \
@@ -196,6 +210,61 @@ jobs:
             --quiet)
           echo "api_url=${API_SERVICE_URL}" >> "${GITHUB_OUTPUT}"
           echo "Deployed Backend API URL: ${API_SERVICE_URL}"
+
+      # In-process scheduling is off (min-instances 0), so Cloud Scheduler drives the jobs.
+      # A missing permission only warns: the API deployment above has already succeeded.
+      - name: Schedule hourly background jobs
+        if: steps.gcp_config.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          CLOUDSDK_CORE_DISABLE_PROMPTS: "1"
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          SCHEDULER_REGION: ${{ vars.GCP_SCHEDULER_REGION || vars.GCP_REGION || 'us-east1' }}
+          SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'jadded-api' }}
+          API_URL: ${{ steps.deploy_api.outputs.api_url }}
+          JOBS_SECRET_REF: ${{ steps.deploy_api.outputs.jobs_secret_ref }}
+        run: |
+          set +e
+          JOB_NAME="${SERVICE_NAME}-scheduled-jobs"
+          JOB_URI="${API_URL%/}/api/internal/jobs/run"
+          SECRET_NAME="${JOBS_SECRET_REF%:*}"
+          SECRET_VERSION="${JOBS_SECRET_REF##*:}"
+          MANUAL="gcloud scheduler jobs create http ${JOB_NAME} --project=${GCP_PROJECT_ID} --location=${SCHEDULER_REGION} --schedule='0 * * * *' --time-zone=Africa/Cairo --uri=${JOB_URI} --http-method=POST --attempt-deadline=300s --headers=X-Jobs-Secret=<VALUE_OF_${SECRET_NAME}>"
+          warn() {
+            echo "::warning title=Cloud Scheduler job not configured::$1 If the job does not exist, run: ${MANUAL}"
+            exit 0
+          }
+
+          # The trailing "x" keeps any trailing newline so it can be detected.
+          SECRET_VALUE="$(gcloud secrets versions access "${SECRET_VERSION}" --secret="${SECRET_NAME}" --project="${GCP_PROJECT_ID}" && printf x)" \
+            || warn "Could not read secret ${SECRET_NAME} (grant the deploy service account roles/secretmanager.secretAccessor on it)."
+          SECRET_VALUE="${SECRET_VALUE%x}"
+          while IFS= read -r line; do
+            if [ -n "${line}" ]; then echo "::add-mask::${line}"; fi
+          done <<< "${SECRET_VALUE}"
+          if [[ ! "${SECRET_VALUE}" =~ ^[A-Za-z0-9._~+/=-]{32,}$ ]]; then
+            warn "Secret ${SECRET_NAME} must be at least 32 characters with no spaces, commas or trailing newline (create it with: openssl rand -hex 32 | tr -d '\n')."
+          fi
+
+          ACTION=create
+          HEADER_FLAG=--headers
+          if gcloud scheduler jobs describe "${JOB_NAME}" --project="${GCP_PROJECT_ID}" --location="${SCHEDULER_REGION}" >/dev/null 2>&1; then
+            ACTION=update
+            HEADER_FLAG=--update-headers
+          fi
+          # stdout is discarded because gcloud prints the job, including its headers.
+          gcloud scheduler jobs "${ACTION}" http "${JOB_NAME}" \
+            --project="${GCP_PROJECT_ID}" \
+            --location="${SCHEDULER_REGION}" \
+            --schedule="0 * * * *" \
+            --time-zone="Africa/Cairo" \
+            --uri="${JOB_URI}" \
+            --http-method=POST \
+            --attempt-deadline=300s \
+            "${HEADER_FLAG}=X-Jobs-Secret=${SECRET_VALUE}" \
+            --quiet >/dev/null \
+            || warn "gcloud scheduler jobs ${ACTION} failed (needs the Cloud Scheduler API and roles/cloudscheduler.admin)."
+          echo "Cloud Scheduler job ${JOB_NAME} ${ACTION}d in ${SCHEDULER_REGION}."
 
   deploy-web:
     name: Deploy Frontend (Web)
@@ -246,8 +315,11 @@ jobs:
         env:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
           NEXT_PUBLIC_APP_ENV: production
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+          NEXT_PUBLIC_DEMO_MODE: "false"
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '' }}
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || '' }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID || '' }}
+          NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CLARITY_PROJECT_ID || '' }}
         run: pnpm build
 
       - name: Prepare Cloud Run standalone bundle
@@ -276,7 +348,8 @@ jobs:
           GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
           SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'jadded-web' }}
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Jadded' }}
-          NEXT_PUBLIC_DEMO_MODE: ${{ vars.NEXT_PUBLIC_DEMO_MODE || 'false' }}
+          NEXT_PUBLIC_DEMO_MODE: "false"
+          SITE_URL: ${{ vars.SITE_URL || '' }}
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
         run: |
@@ -288,6 +361,14 @@ jobs:
           ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME},NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
           if [ -n "${RESOLVED_API_BASE_URL}" ]; then
             ENV_VARS="${ENV_VARS},API_BASE_URL=${RESOLVED_API_BASE_URL}"
+          fi
+          # Read by the Web server at runtime (share links, OpenGraph). An invalid URL would fail
+          # env validation and break every page, so it is left out instead.
+          SITE_URL_PATTERN='^https://[^/,[:space:]]+/?$'
+          if [[ "${SITE_URL}" =~ ${SITE_URL_PATTERN} ]]; then
+            ENV_VARS="${ENV_VARS},SITE_URL=${SITE_URL%/}"
+          else
+            echo "::warning::Repository variable SITE_URL is missing or is not an https origin (e.g. https://jadded.eg). The Web app will derive its origin from the request host."
           fi
 
           CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy "${SERVICE_NAME}" \

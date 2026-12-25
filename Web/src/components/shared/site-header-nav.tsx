@@ -4,10 +4,12 @@ import Link from "next/link";
 import { LayoutGrid, Tags } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
 
 /** Primary header navigation (public links). Account links live in AuthNavActions. */
 export function SiteHeaderNav() {
   const { t } = useI18n();
+  const { paidPlansEnabled } = usePublicConfig();
 
   return (
     <nav aria-label={t("nav.browse")} className="hidden lg:flex">
@@ -18,13 +20,15 @@ export function SiteHeaderNav() {
         <LayoutGrid className="size-4" aria-hidden="true" />
         <span>{t("nav.browse")}</span>
       </Link>
-      <Link
-        href="/pricing"
-        className={buttonVariants({ variant: "ghost", size: "sm" })}
-      >
-        <Tags className="size-4" aria-hidden="true" />
-        <span>{t("nav.pricing")}</span>
-      </Link>
+      {paidPlansEnabled ? (
+        <Link
+          href="/pricing"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          <Tags className="size-4" aria-hidden="true" />
+          <span>{t("nav.pricing")}</span>
+        </Link>
+      ) : null}
     </nav>
   );
 }

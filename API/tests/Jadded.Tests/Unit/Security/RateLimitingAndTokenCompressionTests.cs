@@ -17,7 +17,7 @@ public sealed class RateLimitingAndTokenCompressionTests
     [InlineData("/api/auth/login", true)]
     [InlineData("/api/auth/register", true)]
     [InlineData("/api/auth/refresh", true)]
-    [InlineData("/api/products", false)]
+    [InlineData("/api/listings", false)]
     [InlineData("/health/live", false)]
     public void TokenResponseCompression_DetectsAuthRoutes(string path, bool expected)
     {

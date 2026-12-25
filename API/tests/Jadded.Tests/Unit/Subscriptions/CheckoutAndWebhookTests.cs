@@ -27,6 +27,7 @@ public sealed class CheckoutAndWebhookTests
                 provider,
                 Options.Create(new PublicWebOptions { BaseUrl = "https://web.jadded.test/" }),
                 world.Clock,
+                SubscriptionTestKit.PaidSettings(),
                 NullLogger<CreateSubscriptionCheckoutHandler>.Instance)
             .Handle(new CreateSubscriptionCheckoutRequest(planCode, providerName), CancellationToken.None);
 

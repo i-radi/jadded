@@ -13,6 +13,7 @@ interface AdminReportColumnActions {
   t: TranslateFn;
   onUphold: (report: AdminReportSummary) => void;
   onDismiss: (report: AdminReportSummary) => void;
+  onTakedown: (report: AdminReportSummary) => void;
   isBusy?: boolean;
 }
 
@@ -189,8 +190,19 @@ export function getAdminReportColumns(
       enableSorting: false,
       cell: ({ row }) => {
         const report = row.original;
+        const takedown =
+          report.listingStatus === "SuspendedByReports" ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={actions.isBusy}
+              onClick={() => actions.onTakedown(report)}
+            >
+              {actions.t("takedown.action")}
+            </Button>
+          ) : null;
         if (report.status !== "Open") {
-          return <span className="text-xs text-muted-foreground">—</span>;
+          return takedown ?? <span className="text-xs text-muted-foreground">—</span>;
         }
 
         return (
@@ -214,6 +226,8 @@ export function getAdminReportColumns(
               <CheckCircle2 className="size-3.5" />
               {actions.t("adminReports.dismissBtn")}
             </Button>
+
+            {takedown}
           </div>
         );
       },

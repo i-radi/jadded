@@ -6,7 +6,7 @@ description: Author PostgreSQL / Neon Postgres baseline and incremental SQL migr
 # SQL Migrations & Neon Postgres (`db/`)
 
 1. **Baseline (`db/baseline/baseline.sql` & `seed.sql`)**:
-   - Used for fresh databases when `public.items` does not yet exist.
+   - Used for fresh databases only: skipped when `public.schema_migrations` already holds the `baseline:0000` marker or `public.users` exists.
    - Use `ON CONFLICT DO NOTHING` in `seed.sql` so seeding is idempotent.
 2. **Incremental Migrations (`db/migrations/0001_<description>.sql`)**:
    - Never edit an already-applied migration file (`DatabaseMigrator` tracks SHA-256 checksums in `public.schema_migrations`).

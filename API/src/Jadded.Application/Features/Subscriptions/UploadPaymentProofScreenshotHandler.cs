@@ -48,13 +48,19 @@ public static partial class PaymentProofStorage
 
 public sealed class UploadPaymentProofScreenshotHandler(
     IFileStorage fileStorage,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAppSettingsStore settings)
     : ResponseHandler, IRequestHandler<UploadPaymentProofScreenshotRequest, Response<PaymentProofScreenshotResponse>>
 {
     public async Task<Response<PaymentProofScreenshotResponse>> Handle(
         UploadPaymentProofScreenshotRequest request,
         CancellationToken cancellationToken)
     {
+        if (await PaidPlansGuard.RequireEnabledAsync<PaymentProofScreenshotResponse>(this, settings, cancellationToken) is { } disabled)
+        {
+            return disabled;
+        }
+
         if (request.Content is null || request.Length <= 0)
         {
             return UnprocessableEntity<PaymentProofScreenshotResponse>(

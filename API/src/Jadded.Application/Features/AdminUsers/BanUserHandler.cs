@@ -7,6 +7,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Application.Notifications;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Listings;
@@ -36,7 +37,7 @@ public sealed partial class BanUserHandler(
     ICurrentUser currentUser,
     IAccessTokenStateCheck accessTokenStateCheck,
     IEmailSender emailSender,
-    IRequestHeaderAccessor headerAccessor,
+    IEffectivePlanResolver effectivePlans,
     TimeProvider timeProvider,
     ILogger<BanUserHandler> logger)
     : ResponseHandler, IRequestHandler<BanUserRequest, Response<AdminUserSummaryDto>>
@@ -67,6 +68,8 @@ public sealed partial class BanUserHandler(
         user.BannedAt = now;
         user.UpdatedAt = now;
 
+        ListingLimitOverrides.Clear(db, user, currentUser.Id, trimmedReason, now);
+
         var activeTokens = await db.RefreshTokens
             .Where(t => t.UserId == user.Id && t.RevokedAt == null)
             .ToListAsync(cancellationToken);
@@ -83,7 +86,10 @@ public sealed partial class BanUserHandler(
 
         foreach (var listing in sellerListings)
         {
+            listing.StatusBeforeBan = listing.Status;
+            listing.NoteBeforeBan = listing.ModerationNote;
             listing.Status = ListingStatuses.Rejected;
+            listing.RejectionSource = ListingRejectionSources.Ban;
             listing.ModerationNote = "Account banned";
             listing.IsFeatured = false;
             listing.UpdatedAt = now;
@@ -111,18 +117,17 @@ public sealed partial class BanUserHandler(
         await db.SaveChangesAsync(cancellationToken);
         accessTokenStateCheck.InvalidateUser(user.Id);
 
-        await TrySendBanEmailAsync(user.Email, trimmedReason, cancellationToken);
+        await TrySendBanEmailAsync(user, trimmedReason, cancellationToken);
 
-        return Success(AdminUserMapper.ToSummary(user));
+        return Success(await AdminUserMapper.ToSummaryAsync(db, effectivePlans, user, now, cancellationToken));
     }
 
-    private async Task TrySendBanEmailAsync(string toEmail, string reason, CancellationToken cancellationToken)
+    private async Task TrySendBanEmailAsync(User user, string reason, CancellationToken cancellationToken)
     {
+        var toEmail = user.Email;
         try
         {
-            var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
-            var isArabic = string.IsNullOrWhiteSpace(acceptLanguage)
-                || acceptLanguage.Trim().StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+            var isArabic = user.PreferredLanguage == UserLanguages.Arabic;
 
             var (subject, text, html) = isArabic
                 ? (

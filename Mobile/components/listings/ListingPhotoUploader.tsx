@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { Button } from '@/components/ui/Button'
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
+import { compressImage } from '@/lib/media/compress-image'
 import {
   resolveListingMediaUrl,
   uploadListingMedia,
@@ -15,7 +16,6 @@ import {
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
 const DEFAULT_MAX_PHOTOS = 8
-const MAX_FILE_BYTES = 5 * 1024 * 1024
 
 function normalizePhotos(items: ListingPhotoItem[]): ListingPhotoItem[] {
   if (items.length === 0) return []
@@ -31,15 +31,28 @@ export interface ListingPhotoUploaderProps {
   photos: ListingPhotoItem[]
   onChange: (photos: ListingPhotoItem[]) => void
   maxPhotos?: number
+  /** True from the moment photos are picked until they are prepared and uploaded. */
+  onBusyChange?: (busy: boolean) => void
 }
 
 export function ListingPhotoUploader({
   photos,
   onChange,
   maxPhotos = DEFAULT_MAX_PHOTOS,
+  onBusyChange,
 }: ListingPhotoUploaderProps) {
   const { t, isRTL } = useI18n()
   const [uploading, setUploading] = useState(false)
+  // 1-based position of the photo being compressed; `null` once the upload itself has started.
+  const [preparing, setPreparing] = useState<{ current: number; total: number } | null>(null)
+  // Compression takes a while: append to the photos as they are now, not as they were at pick time.
+  const photosRef = useRef(photos)
+  photosRef.current = photos
+
+  const setBusy = (busy: boolean) => {
+    setUploading(busy)
+    onBusyChange?.(busy)
+  }
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const handleUploadAssets = async (assets: ImagePicker.ImagePickerAsset[]) => {
@@ -50,32 +63,42 @@ export function ListingPhotoUploader({
       return
     }
 
-    const oversized = assets.some((a) => typeof a.fileSize === 'number' && a.fileSize > MAX_FILE_BYTES)
-    if (oversized) {
-      setErrorMsg(t('listings.photos.fileTooLarge'))
+    const selected = assets.slice(0, remaining)
+    setBusy(true)
+    setErrorMsg(null)
+
+    // One at a time keeps memory low and the picked order intact.
+    const payload: UploadMediaAsset[] = []
+    for (const [idx, asset] of selected.entries()) {
+      setPreparing({ current: idx + 1, total: selected.length })
+      try {
+        payload.push(await compressImage(asset, `photo-${Date.now()}-${idx + 1}`))
+      } catch {
+        // Counted below; the other photos still upload.
+      }
+    }
+    setPreparing(null)
+
+    const failed = selected.length - payload.length
+    const processError = failed > 0 ? t('listings.photos.processFailed', { count: failed }) : null
+    setErrorMsg(processError)
+    if (payload.length === 0) {
+      setBusy(false)
       return
     }
 
-    const selected = assets.slice(0, remaining)
-    const payload: UploadMediaAsset[] = selected.map((asset, idx) => ({
-      uri: asset.uri,
-      name: asset.fileName ?? `photo-${Date.now()}-${idx + 1}.jpg`,
-      type: asset.mimeType ?? 'image/jpeg',
-    }))
-
-    setUploading(true)
-    setErrorMsg(null)
     try {
       const res = await uploadListingMedia(payload)
+      const current = photosRef.current
       const appended: ListingPhotoItem[] = res.files.map((item, idx) => ({
         storageKey: item.storageKey,
         url: item.url,
         contentType: item.contentType,
         sizeBytes: item.sizeBytes,
-        sortOrder: photos.length + idx,
-        isCover: photos.length === 0 && idx === 0,
+        sortOrder: current.length + idx,
+        isCover: current.length === 0 && idx === 0,
       }))
-      onChange(normalizePhotos([...photos, ...appended]))
+      onChange(normalizePhotos([...current, ...appended]))
     } catch (err) {
       if (err instanceof ApiRequestError) {
         switch (err.code) {
@@ -95,7 +118,7 @@ export function ListingPhotoUploader({
         setErrorMsg(t('listings.photos.uploadFailed'))
       }
     } finally {
-      setUploading(false)
+      setBusy(false)
     }
   }
 
@@ -114,7 +137,9 @@ export function ListingPhotoUploader({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: maxPhotos - photos.length,
-      quality: 0.85,
+      // Compression happens once, after picking; EXIF is never requested.
+      quality: 1,
+      exif: false,
     })
     if (!result.canceled && result.assets.length > 0) {
       await handleUploadAssets(result.assets)
@@ -134,7 +159,8 @@ export function ListingPhotoUploader({
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
-      quality: 0.85,
+      quality: 1,
+      exif: false,
     })
     if (!result.canceled && result.assets.length > 0) {
       await handleUploadAssets(result.assets)
@@ -194,7 +220,7 @@ export function ListingPhotoUploader({
       {uploading ? (
         <View style={s.loadingRow}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={[s.loadingTxt, rtlText(isRTL)]}>{t('listings.photos.uploading')}</Text>
+          <Text style={[s.loadingTxt, rtlText(isRTL)]}>{preparing ? t('listings.photos.preparing', preparing) : t('listings.photos.uploading')}</Text>
         </View>
       ) : null}
 

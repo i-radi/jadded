@@ -3,12 +3,17 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SubscriptionView } from "@/features/subscriptions";
 import { getSessionUser } from "@/lib/auth/session";
+import { getServerPublicConfig } from "@/lib/config/public-config-server";
 
 export const metadata: Metadata = {
   title: "My Subscription",
 };
 
 async function SubscriptionGuard() {
+  if (!(await getServerPublicConfig()).paidPlansEnabled) {
+    redirect("/");
+  }
+
   const user = await getSessionUser();
   if (!user) {
     redirect("/login?redirect=/subscription");

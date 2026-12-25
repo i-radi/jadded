@@ -31,6 +31,9 @@ public static class ApiErrorCodes
     public const string EmailVerificationRequired = "EMAIL_VERIFICATION_REQUIRED";
     public const string OtpInvalidOrExpired = "OTP_INVALID_OR_EXPIRED";
     public const string OtpRateLimited = "OTP_RATE_LIMITED";
+    public const string PasswordCurrentInvalid = "PASSWORD_CURRENT_INVALID";
+    public const string PasswordNotSet = "PASSWORD_NOT_SET";
+    public const string PasswordSameAsCurrent = "PASSWORD_SAME_AS_CURRENT";
     public const string OauthTokenInvalid = "OAUTH_TOKEN_INVALID";
     public const string OauthProviderUnconfigured = "OAUTH_PROVIDER_UNCONFIGURED";
     public const string OauthEmailUnverified = "OAUTH_EMAIL_UNVERIFIED";
@@ -44,6 +47,10 @@ public static class ApiErrorCodes
     public const string SelfRoleChangeNotAllowed = "SELF_ROLE_CHANGE_NOT_ALLOWED";
     public const string LastAdminProtected = "LAST_ADMIN_PROTECTED";
     public const string InvalidPhoneNumber = "INVALID_PHONE_NUMBER";
+    public const string TargetUserBanned = "TARGET_USER_BANNED";
+    public const string ListingLimitNotAllowed = "LISTING_LIMIT_NOT_ALLOWED";
+    public const string AccountAlreadyIndividual = "ACCOUNT_ALREADY_INDIVIDUAL";
+    public const string ListingNotTakedownable = "LISTING_NOT_TAKEDOWNABLE";
     public const string ShowroomNameRequired = "SHOWROOM_NAME_REQUIRED";
     public const string MerchantAccountRequired = "MERCHANT_ACCOUNT_REQUIRED";
 
@@ -52,14 +59,10 @@ public static class ApiErrorCodes
     public const string PaymentOutcomeUnknown = "PAYMENT_OUTCOME_UNKNOWN";
     public const string InvalidFile = "INVALID_FILE";
 
-    public const string ItemNotFound = "ITEM_NOT_FOUND";
-    public const string ItemDuplicateCode = "ITEM_DUPLICATE_CODE";
-
-    public const string ProductNotFound = "PRODUCT_NOT_FOUND";
-    public const string ProductDuplicateSku = "PRODUCT_DUPLICATE_SKU";
-
     public const string GovernorateNotFound = "GOVERNORATE_NOT_FOUND";
     public const string DistrictNotFound = "DISTRICT_NOT_FOUND";
+    public const string DistrictSlugDuplicate = "DISTRICT_SLUG_DUPLICATE";
+    public const string DistrictCoordinatesInvalid = "DISTRICT_COORDINATES_INVALID";
     public const string GeoAreaInactive = "GEO_AREA_INACTIVE";
     public const string GeoAreaAlreadyActive = "GEO_AREA_ALREADY_ACTIVE";
     public const string LastActiveGovernorateProtected = "LAST_ACTIVE_GOVERNORATE_PROTECTED";
@@ -85,6 +88,8 @@ public static class ApiErrorCodes
     public const string ListingForbidden = "LISTING_FORBIDDEN";
     public const string ListingNotEditable = "LISTING_NOT_EDITABLE";
     public const string ListingNotMarkableSold = "LISTING_NOT_MARKABLE_SOLD";
+    public const string ListingNotRenewable = "LISTING_NOT_RENEWABLE";
+    public const string ListingNotReactivatable = "LISTING_NOT_REACTIVATABLE";
     public const string ListingUnderReviewCannotDelete = "LISTING_UNDER_REVIEW_CANNOT_DELETE";
 
     public const string ModerationNoteRequired = "MODERATION_NOTE_REQUIRED";
@@ -102,6 +107,7 @@ public static class ApiErrorCodes
     public const string PhoneAlreadyVerified = "PHONE_ALREADY_VERIFIED";
     public const string WhatsappOtpUnavailable = "WHATSAPP_OTP_UNAVAILABLE";
 
+    public const string PaidPlansDisabled = "PAID_PLANS_DISABLED";
     public const string PlanNotFound = "PLAN_NOT_FOUND";
     public const string PlanNotPurchasable = "PLAN_NOT_PURCHASABLE";
     public const string StarterPlanProtected = "STARTER_PLAN_PROTECTED";

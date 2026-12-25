@@ -26,6 +26,20 @@ public sealed class Listing : BaseSoftDeleteAuditableEntity<Guid>
     public DateTime? ApprovedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public DateTime? SoldAt { get; set; }
+
+    /// <summary>One of <see cref="ListingRejectionSources"/> while Rejected.</summary>
+    public string? RejectionSource { get; set; }
+
+    /// <summary>Stamped when the "expiring soon" reminder is sent; cleared when the expiry is extended.</summary>
+    public DateTime? ExpiryReminderSentAt { get; set; }
+    /// <summary>The status a listing had when a ban rejected it; used to restore it on unban.</summary>
+    public string? StatusBeforeBan { get; set; }
+
+    /// <summary>The moderation note a listing had when a ban overwrote it; restores a revision note on unban.</summary>
+    public string? NoteBeforeBan { get; set; }
+
+    /// <summary>Stamped each time the listing enters PendingReview; orders the moderation queue.</summary>
+    public DateTime? ReviewEnteredAt { get; set; }
     public string? IdempotencyKey { get; set; }
     public ICollection<ListingPhoto> Photos { get; } = [];
 }

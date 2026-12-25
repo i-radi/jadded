@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils/cn";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicConfig } from "@/hooks/use-public-config";
+import { useFeedPreferenceStore } from "@/stores/feed-preference-store";
 import { useGeoStore } from "@/stores/geo-store";
 import {
   FeedFilterBar,
@@ -27,6 +29,7 @@ import {
   feedSearchParams,
   radiusToParam,
   resolveFeedRadius,
+  resolveIndividualsOnly,
   type FeedGeoScope,
 } from "@/features/listings/schemas/feed-search-params";
 import { getTotalPages } from "@/features/listings/utils/discovery-utils";
@@ -62,7 +65,23 @@ interface ListingsFeedProps {
 export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
   const { lang, t } = useI18n();
   const hydrated = useHydrated();
-  const [filters, setFilters] = useQueryStates(feedSearchParams);
+  const [urlFilters, setFilters] = useQueryStates(feedSearchParams);
+  const { config, isLoading: isConfigLoading } = usePublicConfig();
+  const storedIndividuals = useFeedPreferenceStore((s) => s.individualsOnly);
+  const rememberIndividuals = useFeedPreferenceStore(
+    (s) => s.setIndividualsOnly
+  );
+  const individualsOnly = resolveIndividualsOnly(
+    urlFilters.individuals,
+    hydrated ? storedIndividuals : null,
+    config.individualsOnlyDefault
+  );
+  const filters = { ...urlFilters, individuals: individualsOnly };
+  // Don't query before we know whether the server default applies.
+  const individualsKnown =
+    urlFilters.individuals !== null ||
+    storedIndividuals !== null ||
+    !isConfigLoading;
 
   const storeGovernorateId = useGeoStore((s) => s.governorateId);
   const storeDistrictId = useGeoStore((s) => s.districtId);
@@ -115,11 +134,14 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
   const feed = useListingsFeed(
     query,
     isAuthenticated ? "member" : "guest",
-    hydrated
+    hydrated && individualsKnown
   );
 
   const handleFilterChange = useCallback(
     (patch: FeedFilterPatch, options?: { debounce?: boolean }) => {
+      if (typeof patch.individuals === "boolean") {
+        rememberIndividuals(patch.individuals);
+      }
       void setFilters(
         { ...patch, page: null },
         options?.debounce
@@ -127,12 +149,14 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
           : undefined
       );
     },
-    [setFilters]
+    [rememberIndividuals, setFilters]
   );
 
-  const handleClear = useCallback(() => {
+  const handleClear = () => {
+    // Clearing an active "individuals only" filter is an explicit "off".
+    if (individualsOnly) rememberIndividuals(false);
     void setFilters(null);
-  }, [setFilters]);
+  };
 
   const handlePageChange = (page: number) => {
     void setFilters({ page: page <= 1 ? null : page });
@@ -206,7 +230,7 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
           </p>
           <div
             className={cn(
-              "grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+              "grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
               feed.isPlaceholderData ? "opacity-60" : ""
             )}
             aria-busy={feed.isFetching}

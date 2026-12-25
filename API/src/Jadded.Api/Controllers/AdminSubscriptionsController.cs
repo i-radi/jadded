@@ -43,13 +43,18 @@ public sealed class AdminSubscriptionsController : AppControllerBase
     [HttpPut("feature-flags")]
     [ProducesResponseType<ApiResponse<FeatureFlagsDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> UpdateFeatureFlags(FeatureFlagsDto body, CancellationToken ct) =>
+    public async Task<IActionResult> UpdateFeatureFlags(UpdateFeatureFlagsBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(
             new UpdateFeatureFlagsRequest(
                 body.LaunchPromoEnabled,
                 body.LaunchPromoPlanCode,
                 body.LaunchPromoEndsAt,
                 body.SingleBoostPriceEgp,
-                body.RequireWhatsAppOtpOnFirstListing),
+                body.RequireWhatsAppOtpOnFirstListing,
+                body.PaidPlansEnabled,
+                body.IndividualsOnlyDefault,
+                body.FreeLimitIndividual,
+                body.FreeLimitMerchant,
+                body.FreeDurationDays),
             ct));
 }

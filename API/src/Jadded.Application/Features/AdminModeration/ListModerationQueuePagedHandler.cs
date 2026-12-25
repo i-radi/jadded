@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -27,14 +28,18 @@ public sealed class ListModerationQueuePagedRequestValidator : AbstractValidator
     }
 }
 
-public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, TimeProvider timeProvider)
+public sealed class ListModerationQueuePagedHandler(
+    IApplicationDBContext db,
+    IAppSettingsStore settings,
+    TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ListModerationQueuePagedRequest, Response<PagedResult<ModerationQueueItemDto>>>
 {
     public async Task<Response<PagedResult<ModerationQueueItemDto>>> Handle(
         ListModerationQueuePagedRequest request,
         CancellationToken cancellationToken)
     {
-        var query = BuildFilteredQuery(db, request, timeProvider.GetUtcNow().UtcDateTime);
+        var paidPlansEnabled = await settings.IsPaidPlansEnabledAsync(cancellationToken);
+        var query = BuildFilteredQuery(db, request, timeProvider.GetUtcNow().UtcDateTime, paidPlansEnabled);
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await BuildPageQuery(db, query, request).ToListAsync(cancellationToken);
 
@@ -44,7 +49,8 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, Ti
     internal static IQueryable<Listing> BuildFilteredQuery(
         IApplicationDBContext db,
         ListModerationQueuePagedRequest request,
-        DateTime now)
+        DateTime now,
+        bool paidPlansEnabled)
     {
         var hasStatusFilter = request.Filters?.Any(
             f => string.Equals(f.Field, "status", StringComparison.OrdinalIgnoreCase)) == true;
@@ -57,7 +63,12 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, Ti
 
         var query = ModerationQueueDataTableMap.Instance.Apply(baseListings, request);
 
-        if (string.IsNullOrWhiteSpace(request.SortBy))
+        if (string.IsNullOrWhiteSpace(request.SortBy) && !paidPlansEnabled)
+        {
+            // Oldest waiting first: a resubmitted listing joins the back of the queue.
+            query = query.OrderBy(l => l.ReviewEnteredAt ?? l.CreatedAt);
+        }
+        else if (string.IsNullOrWhiteSpace(request.SortBy))
         {
             // Sellers on a higher plan are reviewed first; within the same priority the queue is FIFO.
             // Only a subscription inside its time window counts (the Launch Promo grants no priority).
@@ -69,7 +80,7 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, Ti
                                 && s.EndsAt > now)
                     .Join(db.SubscriptionPlans, s => s.PlanId, p => p.Id, (s, p) => (int?)p.PriorityWeight)
                     .Max() ?? 0)
-                .ThenBy(l => l.CreatedAt);
+                .ThenBy(l => l.ReviewEnteredAt ?? l.CreatedAt);
         }
 
         return query;
@@ -111,5 +122,6 @@ public sealed class ListModerationQueuePagedHandler(IApplicationDBContext db, Ti
                     .ThenBy(p => p.SortOrder)
                     .Select(p => p.Url)
                     .FirstOrDefault(),
-                l.CreatedAt));
+                l.CreatedAt,
+                l.ReviewEnteredAt));
 }

@@ -22,6 +22,15 @@ const SPRINT7_CODES = {
   LISTING_NOT_BOOSTABLE: "err.listingNotBoostable",
   LISTING_ALREADY_BOOSTED: "err.listingAlreadyBoosted",
   BOOST_NOT_AVAILABLE: "err.boostNotAvailable",
+  LISTING_NOT_RENEWABLE: "err.listingNotRenewable",
+  LISTING_NOT_REACTIVATABLE: "err.listingNotReactivatable",
+  LISTING_NOT_EDITABLE: "err.listingNotEditable",
+  LISTING_QUOTA_EXCEEDED: "err.listingQuotaExceeded",
+  LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
+  TARGET_USER_BANNED: "err.targetUserBanned",
+  ACCOUNT_ALREADY_INDIVIDUAL: "err.accountAlreadyIndividual",
+  CONCURRENCY_CONFLICT: "err.concurrencyConflict",
+  LISTING_NOT_TAKEDOWNABLE: "err.listingNotTakedownable",
 } as const;
 
 describe("getUserFriendlyErrorMessage — Sprint 7 codes", () => {

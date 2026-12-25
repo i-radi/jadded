@@ -29,7 +29,7 @@ public sealed class AdminModerationTests
         db.Listings.AddRange(newerPending, approved, olderPending);
         await db.SaveChangesAsync();
 
-        var handler = new ListModerationQueuePagedHandler(db, clock);
+        var handler = new ListModerationQueuePagedHandler(db, Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), clock);
 
         // Default: PendingReview only, FIFO (CreatedAt ASC)
         var defaultRes = await handler.Handle(new ListModerationQueuePagedRequest(1, 20, null, null, null, null), CancellationToken.None);
@@ -213,9 +213,14 @@ public sealed class AdminModerationTests
 
     private sealed class SpyNotifier : IListingNotificationDispatcher
     {
+        public Task NotifyListingTakenDownAsync(Guid sellerId, Guid listingId, string title, string reason, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingRestoredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task NotifyListingsRestoredAfterUnbanAsync(Guid sellerId, int restoredCount, int expiredCount, CancellationToken cancellationToken) => Task.CompletedTask;
         public List<Guid> Approved { get; } = [];
         public List<Guid> NeedsRevision { get; } = [];
         public List<Guid> Rejected { get; } = [];
+
+        public Task NotifyListingExpiringAsync(Guid sellerId, Guid listingId, string title, DateTime expiresAt, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task NotifyListingExpiredAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task NotifyListingApprovedAsync(Guid sellerId, Guid listingId, string title, CancellationToken cancellationToken)

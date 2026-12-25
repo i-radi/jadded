@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -12,6 +12,7 @@ import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { resendEmailOtp, verifyEmailOtp } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
 const DEFAULT_COOLDOWN_SECONDS = 60
 
@@ -24,7 +25,8 @@ export default function VerifyEmailScreen() {
   const router = useRouter()
   const { signIn } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
-  const params = useLocalSearchParams<{ email?: string; cooldown?: string }>()
+  const params = useLocalSearchParams<{ email?: string; cooldown?: string; returnTo?: string }>()
+  const returnTo = sanitizeReturnTo(params.returnTo)
 
   const email = typeof params.email === 'string' ? params.email.trim() : ''
 
@@ -70,7 +72,11 @@ export default function VerifyEmailScreen() {
       const session = await verifyEmailOtp({ email, code })
       await signIn(session)
       if (session.user?.requiresProfileCompletion) {
-        router.replace('/(auth)/complete-profile' as never)
+        router.replace(
+          (returnTo ? { pathname: '/(auth)/complete-profile', params: { returnTo } } : '/(auth)/complete-profile') as Href,
+        )
+      } else if (returnTo) {
+        router.dismissTo(returnTo as Href)
       } else {
         router.replace('/(tabs)')
       }
@@ -160,7 +166,9 @@ export default function VerifyEmailScreen() {
               testID="resend-otp-button"
             />
 
-            <TouchableOpacity style={s.linkWrap} onPress={() => router.replace('/(auth)/login')}>
+            <TouchableOpacity style={s.linkWrap} onPress={() =>
+              router.replace(returnTo ? { pathname: '/(auth)/login', params: { returnTo } } : '/(auth)/login')
+            }>
               <Text style={[s.linkTxt, rtlText(isRTL)]}>{t('auth.backToLogin')}</Text>
             </TouchableOpacity>
           </Card>

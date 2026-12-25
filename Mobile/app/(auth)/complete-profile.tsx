@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -9,13 +9,26 @@ import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
-import { updateProfile, type UserAccountType } from '@/lib/services/auth.service'
+import { getMe, updateProfile, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
 const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
+const MERCHANT_WARNINGS = [
+  'auth.merchantConfirm.badge',
+  'auth.merchantConfirm.limit',
+  'auth.merchantConfirm.ranking',
+  'auth.merchantConfirm.permanent',
+] as const
+
 export default function CompleteProfileScreen() {
   const router = useRouter()
+  const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
+  const leave = () => {
+    if (returnTo) router.dismissTo(returnTo as Href)
+    else router.replace('/(tabs)')
+  }
   const { user, updateUser } = useAuth()
   const { t, lang, setLang, isRTL } = useI18n()
 
@@ -26,6 +39,7 @@ export default function CompleteProfileScreen() {
   const [showroomName, setShowroomName] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [confirmingMerchant, setConfirmingMerchant] = useState(false)
 
   useEffect(() => {
     if (!didPrefillRef.current && user?.fullName) {
@@ -40,8 +54,14 @@ export default function CompleteProfileScreen() {
 
   const canSubmit = fullName.trim().length >= 2 && phoneValid && showroomValid && !busy
 
-  const handleSave = async () => {
-    if (!canSubmit) return
+  const selectAccountType = (type: UserAccountType) => {
+    setAccountType(type)
+    setConfirmingMerchant(false)
+  }
+
+  const cancelMerchant = () => selectAccountType('Individual')
+
+  const save = async () => {
     setBusy(true)
     setErrorMsg(null)
     try {
@@ -52,12 +72,28 @@ export default function CompleteProfileScreen() {
         showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
       })
       await updateUser(updatedUser)
-      router.replace('/(tabs)')
+      leave()
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
     } finally {
       setBusy(false)
     }
+  }
+
+  const handleSave = async () => {
+    if (!canSubmit) return
+    if (accountType === 'Merchant') {
+      // Becoming a merchant is one-way, so warn first unless the account already is one.
+      // When the current type cannot be read, warn anyway.
+      setBusy(true)
+      const profile = await getMe().catch(() => null)
+      if (profile?.accountType !== 'Merchant') {
+        setBusy(false)
+        setConfirmingMerchant(true)
+        return
+      }
+    }
+    await save()
   }
 
   return (
@@ -93,7 +129,7 @@ export default function CompleteProfileScreen() {
             <View style={s.chipRow}>
               <TouchableOpacity
                 style={[s.chip, accountType === 'Individual' && s.chipActive]}
-                onPress={() => setAccountType('Individual')}
+                onPress={() => selectAccountType('Individual')}
               >
                 <Text style={[s.chipTxt, accountType === 'Individual' && s.chipTxtActive]}>
                   {t('auth.individual')}
@@ -101,7 +137,7 @@ export default function CompleteProfileScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[s.chip, accountType === 'Merchant' && s.chipActive]}
-                onPress={() => setAccountType('Merchant')}
+                onPress={() => selectAccountType('Merchant')}
               >
                 <Text style={[s.chipTxt, accountType === 'Merchant' && s.chipTxtActive]}>
                   {t('auth.merchant')}
@@ -113,17 +149,42 @@ export default function CompleteProfileScreen() {
               <Input label={t('auth.showroomName')} value={showroomName} onChangeText={setShowroomName} />
             ) : null}
 
-            <Button
-              label={t('auth.saveProfile')}
-              onPress={handleSave}
-              disabled={!canSubmit}
-              loading={busy}
-              testID="save-profile-button"
-            />
+            {confirmingMerchant && accountType === 'Merchant' ? (
+              <View style={s.confirmBox} testID="merchant-confirm">
+                <Text style={[s.confirmTitle, rtlText(isRTL)]}>{t('auth.merchantConfirm.title')}</Text>
+                {MERCHANT_WARNINGS.map((key) => (
+                  <Text key={key} style={[s.confirmTxt, rtlText(isRTL)]}>
+                    {t(key)}
+                  </Text>
+                ))}
+                <Button
+                  label={t('auth.merchantConfirm.confirm')}
+                  onPress={() => void save()}
+                  disabled={!canSubmit}
+                  loading={busy}
+                  testID="merchant-confirm-button"
+                />
+                <Button
+                  label={t('common.cancel')}
+                  tone="plain"
+                  onPress={cancelMerchant}
+                  disabled={busy}
+                  testID="merchant-cancel-button"
+                />
+              </View>
+            ) : (
+              <Button
+                label={t('auth.saveProfile')}
+                onPress={handleSave}
+                disabled={!canSubmit}
+                loading={busy}
+                testID="save-profile-button"
+              />
+            )}
             <Button
               label={t('auth.skipForNow')}
               tone="plain"
-              onPress={() => router.replace('/(tabs)')}
+              onPress={leave}
               disabled={busy}
               testID="skip-profile-button"
             />
@@ -167,4 +228,14 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 12, color: colors.text, textAlign: 'center' },
   chipTxtActive: { color: colors.primary, fontFamily: fonts.semibold },
   error: { color: colors.danger, fontSize: 13 },
+  confirmBox: {
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderRadius: 10,
+    padding: spacing.sm,
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  confirmTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  confirmTxt: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
 })

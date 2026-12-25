@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Features.Listings;
 using Jadded.Domain.Commons;
 
@@ -15,6 +16,7 @@ public sealed record ListFavoriteListingsRequest(int Page = 1, int PageSize = 20
 public sealed class ListFavoriteListingsHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
+    IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<ListFavoriteListingsRequest, Response<PagedResult<PublicListingSummaryDto>>>
 {
@@ -50,7 +52,14 @@ public sealed class ListFavoriteListingsHandler(
             .Select(f => f.ListingId)
             .ToListAsync(cancellationToken);
 
-        var items = await PublicListingQueries.LoadSummariesAsync(db, pageIds, userId, now, origin: null, cancellationToken);
+        var items = await PublicListingQueries.LoadSummariesAsync(
+            db,
+            pageIds,
+            userId,
+            now,
+            origin: null,
+            await settings.IsPaidPlansEnabledAsync(cancellationToken),
+            cancellationToken);
 
         return Success(new PagedResult<PublicListingSummaryDto>(items, request.Page, request.PageSize, totalCount));
     }

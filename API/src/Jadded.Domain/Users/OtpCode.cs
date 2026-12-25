@@ -25,4 +25,5 @@ public static class OtpPurposes
 {
     public const string RegisterEmail = "register_email";
     public const string VerifyWhatsappPhone = "verify_whatsapp_phone";
+    public const string ResetPassword = "reset_password";
 }

@@ -25,6 +25,14 @@ public sealed partial class DatabaseMigrator : IHostedService
 {
     public const string BaselineMarker = "baseline:0000";
     private const long _lockKey = 7_236_001;
+
+    // The baseline is "already applied" when schema_migrations holds the marker row that BuildAsync
+    // writes in the same transaction as the baseline, or (for databases provisioned by running
+    // baseline.sql by hand) when the core users table exists. Never key this on a table that a
+    // later migration may drop.
+    private const string _baselineAppliedSql =
+        "select exists (select 1 from public.schema_migrations where name = '" + BaselineMarker + "')"
+        + " or to_regclass('public.users') is not null";
     private readonly Func<NpgsqlDataSource> _dbAccessor;
     private readonly Func<string?> _directConnectionAccessor;
     private readonly IOptions<MigrationOptions> _options;
@@ -87,7 +95,7 @@ public sealed partial class DatabaseMigrator : IHostedService
         try
         {
             await Execute(conn, "create table if not exists public.schema_migrations (name text primary key, checksum text not null, applied_at timestamptz not null default now())", null, 30, cancellationToken);
-            if (!await Scalar(conn, "select to_regclass('public.items') is not null", cancellationToken))
+            if (!await Scalar(conn, _baselineAppliedSql, cancellationToken))
             {
                 await BuildAsync(conn, settings, cancellationToken);
             }
