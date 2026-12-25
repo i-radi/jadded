@@ -376,6 +376,9 @@ internal sealed class ListingPhotoConfiguration : IEntityTypeConfiguration<Listi
         builder.Property(x => x.IsCover).HasColumnName("is_cover");
         builder.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(64);
         builder.Property(x => x.SizeBytes).HasColumnName("size_bytes");
+        builder.Property(x => x.ThumbnailStorageKey).HasColumnName("thumbnail_storage_key").HasMaxLength(512);
+        builder.Property(x => x.ThumbnailUrl).HasColumnName("thumbnail_url").HasMaxLength(1024);
+        builder.Property(x => x.ThumbnailSizeBytes).HasColumnName("thumbnail_size_bytes");
         builder.HasIndex(x => new { x.ListingId, x.SortOrder }).HasFilter("is_deleted = false");
     }
 }
@@ -415,6 +418,17 @@ internal sealed class ListingContactRevealConfiguration : IEntityTypeConfigurati
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.CreatedAt);
         builder.HasIndex(x => new { x.ListingId, x.CreatedAt });
+    }
+}
+
+internal sealed class SlugRedirectConfiguration : IEntityTypeConfiguration<Jadded.Domain.Commons.SlugRedirect>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Commons.SlugRedirect> builder)
+    {
+        builder.ToTable("slug_redirects", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.EntityType).HasMaxLength(16);
+        builder.Property(x => x.OldSlug).HasMaxLength(120);
     }
 }
 

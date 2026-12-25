@@ -53,7 +53,7 @@ public sealed class GetPublicListingHandler(
             .AsNoTracking()
             .Where(p => p.ListingId == listing.Id)
             .OrderBy(p => p.SortOrder)
-            .Select(p => new PublicListingPhotoDto(p.Id, p.Url, p.SortOrder, p.IsCover))
+            .Select(p => new PublicListingPhotoDto(p.Id, p.Url, p.SortOrder, p.IsCover, p.ThumbnailUrl))
             .ToListAsync(cancellationToken);
 
         var viewerId = currentUser.Id;

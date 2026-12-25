@@ -8,6 +8,9 @@ vi.mock("next/font/google", () => {
   return { Inter: font, Geist_Mono: font, IBM_Plex_Sans_Arabic: font };
 });
 vi.mock("../globals.css", () => ({}));
+vi.mock("@/config/env", () => ({
+  env: { SITE_URL: "https://jadded.test", NEXT_PUBLIC_APP_ENV: "development" },
+}));
 
 import RootLayout, {
   generateMetadata,

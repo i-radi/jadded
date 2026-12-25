@@ -15,7 +15,8 @@ public sealed record AdminListingSummaryDto(
     int OpenReportsCount,
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? CoverThumbnailUrl = null);
 
 public sealed record TakedownListingBody(string Reason);
 

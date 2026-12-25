@@ -68,6 +68,8 @@ public sealed class UpdateDistrictHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var oldValue = DistrictRules.Describe(district);
 
+        await SlugRedirects.RecordAsync(db, SlugRedirect.District, district.Id, district.Slug, slug, now, cancellationToken);
+
         district.NameAr = request.NameAr.Trim();
         district.NameEn = request.NameEn.Trim();
         district.Slug = slug;

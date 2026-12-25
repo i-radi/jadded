@@ -20,13 +20,15 @@ public sealed record PublicListingSummaryDto(
     string SellerAccountType,
     bool SellerIsVerifiedMerchant,
     bool IsFavorite,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? CoverThumbnailUrl = null);
 
 public sealed record PublicListingPhotoDto(
     Guid Id,
     string Url,
     int SortOrder,
-    bool IsCover);
+    bool IsCover,
+    string? ThumbnailUrl = null);
 
 public sealed record PublicListingSellerDto(
     Guid Id,

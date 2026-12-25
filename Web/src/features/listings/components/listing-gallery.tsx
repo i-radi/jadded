@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -134,11 +135,14 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
                   : "border-transparent opacity-70 hover:opacity-100"
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy listing image */}
-              <img
+              <ThumbnailImage
+                thumbnailSrc={
+                  photo.thumbnailUrl
+                    ? resolveListingMediaUrl(photo.thumbnailUrl)
+                    : null
+                }
                 src={resolveListingMediaUrl(photo.url)}
                 alt=""
-                loading="lazy"
                 className="size-full object-cover"
               />
             </button>

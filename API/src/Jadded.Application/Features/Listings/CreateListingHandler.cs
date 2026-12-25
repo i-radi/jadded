@@ -67,7 +67,8 @@ public sealed partial class CreateListingHandler(
     IListingNotificationDispatcher notifier,
     IRequestHeaderAccessor headerAccessor,
     TimeProvider timeProvider,
-    ILogger<CreateListingHandler> logger)
+    ILogger<CreateListingHandler> logger,
+    IFileStorage fileStorage)
     : ResponseHandler, IRequestHandler<CreateListingRequest, Response<ListingDetailDto>>
 {
     public const int MinPhotos = 3;
@@ -198,6 +199,8 @@ public sealed partial class CreateListingHandler(
         };
 
         var (photoEntities, photoDtos) = ListingMapper.BuildNormalizedPhotos(listing.Id, photos, now);
+        await ListingThumbnails.AttachAsync(fileStorage, photoEntities, cancellationToken);
+        photoDtos = ListingMapper.WithThumbnails(photoDtos, photoEntities);
         foreach (var photo in photoEntities)
         {
             listing.Photos.Add(photo);

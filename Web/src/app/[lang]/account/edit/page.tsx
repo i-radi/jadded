@@ -1,5 +1,8 @@
+import { titleMetadata } from "@/lib/i18n/server";
 import { Suspense } from "react";
 import { EditPanel } from "@/app/[lang]/account/edit/edit-panel";
+
+export const generateMetadata = titleMetadata("page.account");
 
 export default function EditProfilePage() {
   return (

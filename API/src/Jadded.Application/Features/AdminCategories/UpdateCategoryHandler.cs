@@ -134,6 +134,8 @@ public sealed class UpdateCategoryHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var oldSummary = $"min={category.MinAllowedPriceEgp}|autoMax={category.AutoApproveMaxPriceEgp}|forceReview={category.ForceAdminReview}|active={category.IsActive}";
 
+        await SlugRedirects.RecordAsync(db, SlugRedirect.Category, category.Id, category.Slug, normalizedSlug, now, cancellationToken);
+
         category.ParentId = request.ParentId;
         category.NameAr = request.NameAr.Trim();
         category.NameEn = request.NameEn.Trim();

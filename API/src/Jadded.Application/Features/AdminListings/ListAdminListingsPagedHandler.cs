@@ -147,7 +147,13 @@ public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, Time
                 db.ListingReports.Count(r => r.ListingId == l.Id && !r.IsDeleted && r.Status == ListingReportStatuses.Open),
                 l.ApprovedAt,
                 l.ExpiresAt,
-                l.CreatedAt));
+                l.CreatedAt,
+                db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id && (l.IsDeleted || !p.IsDeleted))
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.ThumbnailUrl)
+                    .FirstOrDefault()));
 
     /// <summary>Digits to look for in a stored "+20..." number, or null when the term is not a phone number.</summary>
     private static string? PhoneFragment(string term)

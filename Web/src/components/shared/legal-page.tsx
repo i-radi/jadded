@@ -12,6 +12,7 @@ import {
 import { createTranslator } from "@/lib/i18n";
 import { formatDate } from "@/lib/i18n/format";
 import type { WebLang } from "@/lib/i18n/lang";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { getPageLang } from "@/lib/i18n/server";
 
 const WITH_CONTACTS: LegalPageSlug[] = ["contact", "delete-account", "privacy"];
@@ -79,17 +80,12 @@ export function legalMetadata(slug: LegalPageSlug) {
   return async (): Promise<Metadata> => {
     const lang = await getPageLang();
     const { title, intro } = LEGAL_DOCUMENTS[slug][lang];
-    return {
+    return pageMetadata({
       title,
       description: intro,
-      openGraph: {
-        type: "website",
-        title,
-        description: intro,
-        siteName: createTranslator(lang)("brand.arabicName"),
-        locale: lang === "ar" ? "ar_EG" : "en_GB",
-      },
-    };
+      path: `/${slug}`,
+      lang,
+    });
   };
 }
 

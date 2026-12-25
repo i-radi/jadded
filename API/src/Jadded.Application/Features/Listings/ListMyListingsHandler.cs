@@ -107,7 +107,13 @@ public sealed class ListMyListingsHandler(
                     || (l.Status == ListingStatuses.Approved && l.ExpiresAt != null && l.ExpiresAt <= renewHorizon),
                 l.Status == ListingStatuses.Sold && l.SoldAt != null && l.SoldAt >= soldSince,
                 l.Status == ListingStatuses.NeedsRevision
-                    || (l.Status == ListingStatuses.Rejected && l.RejectionSource == ListingRejectionSources.Moderation)))
+                    || (l.Status == ListingStatuses.Rejected && l.RejectionSource == ListingRejectionSources.Moderation),
+                db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id)
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.ThumbnailUrl)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return Success(new PagedResult<SellerListingSummaryDto>(items, request.Page, request.PageSize, totalCount));

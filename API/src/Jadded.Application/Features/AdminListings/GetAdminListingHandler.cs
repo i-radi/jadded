@@ -72,7 +72,7 @@ public sealed class GetAdminListingHandler(IApplicationDBContext db, TimeProvide
         var photos = await db.ListingPhotos.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.ListingId == listing.Id && (listing.IsDeleted || !p.IsDeleted))
             .OrderBy(p => p.SortOrder)
-            .Select(p => new ListingPhotoDto(p.Id, p.StorageKey, p.Url, p.SortOrder, p.IsCover, p.ContentType, p.SizeBytes))
+            .Select(p => new ListingPhotoDto(p.Id, p.StorageKey, p.Url, p.SortOrder, p.IsCover, p.ContentType, p.SizeBytes, p.ThumbnailUrl))
             .ToListAsync(cancellationToken);
 
         var reports = await db.ListingReports.IgnoreQueryFilters().AsNoTracking()

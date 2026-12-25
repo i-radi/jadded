@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
+using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Blocks;
 using Jadded.Domain.Commons;
@@ -12,7 +13,8 @@ using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Listings;
 
-public sealed record RevealListingContactRequest(Guid ListingId, string? Channel) : IRequest<Response<ListingContactDto>>;
+public sealed record RevealListingContactRequest(Guid ListingId, string? Channel)
+    : IRequest<Response<ListingContactDto>>, ITransactionalRequest;
 
 /// <summary>
 /// Reveals the seller's phone / WhatsApp link to a signed-in buyer and counts the click (STORY-024).

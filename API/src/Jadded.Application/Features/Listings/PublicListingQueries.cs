@@ -273,7 +273,8 @@ public static class PublicListingQueries
                 row.SellerAccountType ?? UserAccountTypes.Individual,
                 row.SellerIsVerifiedMerchant,
                 row.IsFavorite,
-                row.CreatedAt));
+                row.CreatedAt,
+                row.CoverThumbnailUrl));
         }
 
         return result;
@@ -313,6 +314,12 @@ public static class PublicListingQueries
                     .OrderByDescending(p => p.IsCover)
                     .ThenBy(p => p.SortOrder)
                     .Select(p => p.Url)
+                    .FirstOrDefault(),
+                CoverThumbnailUrl = db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id)
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.ThumbnailUrl)
                     .FirstOrDefault(),
                 SellerAccountType = db.Users.Where(u => u.Id == l.SellerId).Select(u => u.AccountType).FirstOrDefault(),
                 SellerIsVerifiedMerchant = db.Users.Any(u => u.Id == l.SellerId && u.IsVerifiedMerchant),
@@ -396,6 +403,7 @@ public sealed class PublicListingSummaryRow
     public decimal? DistrictLatitude { get; set; }
     public decimal? DistrictLongitude { get; set; }
     public string? CoverPhotoUrl { get; set; }
+    public string? CoverThumbnailUrl { get; set; }
     public string? SellerAccountType { get; set; }
     public bool SellerIsVerifiedMerchant { get; set; }
     public bool IsFavorite { get; set; }

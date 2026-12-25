@@ -4,11 +4,19 @@ import { redirect } from "next/navigation";
 import { PricingView } from "@/features/subscriptions";
 import { getSessionUser } from "@/lib/auth/session";
 import { getServerPublicConfig } from "@/lib/config/public-config-server";
-import { getTranslator } from "@/lib/i18n/server";
+import { createTranslator } from "@/lib/i18n";
+import { getPageLang } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("page.pricing"), description: t("page.pricingBody") };
+  const lang = await getPageLang();
+  const t = createTranslator(lang);
+  return pageMetadata({
+    title: t("page.pricing"),
+    description: t("page.pricingBody"),
+    path: "/pricing",
+    lang,
+  });
 }
 
 async function PricingContent() {

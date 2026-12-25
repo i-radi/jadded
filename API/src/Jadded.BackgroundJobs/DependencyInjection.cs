@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddTransient<HousekeepingPurgeJob>();
         services.AddTransient<FilePurgeJob>();
         services.AddTransient<PendingWorkDigestJob>();
+        services.AddTransient<ThumbnailBackfillJob>();
         services.AddScoped<Application.Features.Jobs.IScheduledJobRunner, ScheduledJobRunner>();
 
         services.AddSingleton<BackgroundWorkQueue>();

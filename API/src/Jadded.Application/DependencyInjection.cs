@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<SocialLoginService>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<CsvExporter>();
+        services.AddScoped<Jadded.Application.Features.Listings.ThumbnailBackfillProcessor>();
         services.AddScoped<PendingWorkDigestProcessor>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
         services.AddScoped<IListingNotificationDispatcher, ListingNotificationDispatcher>();

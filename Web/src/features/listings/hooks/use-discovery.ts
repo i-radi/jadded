@@ -48,12 +48,15 @@ export function isAuthRequiredError(error: unknown): boolean {
 export function useListingsFeed(
   query: PublicFeedQuery,
   viewerKey: string,
-  enabled = true
+  enabled = true,
+  /** Server-rendered page of exactly this query. */
+  initialData?: PagedResult<PublicListingSummary>
 ) {
   return useQuery({
     queryKey: listingsKeys.feed({ ...query, viewerKey }),
     queryFn: () => discoveryApi.listFeed(query),
     placeholderData: keepPreviousData,
+    initialData,
     enabled,
     meta: { silent: true },
   });

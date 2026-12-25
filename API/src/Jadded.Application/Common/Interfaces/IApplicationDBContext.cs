@@ -34,6 +34,7 @@ public interface IApplicationDBContext
     DbSet<Listing> Listings { get; }
     DbSet<ListingPhoto> ListingPhotos { get; }
     DbSet<ListingReport> ListingReports { get; }
+    DbSet<Jadded.Domain.Commons.SlugRedirect> SlugRedirects { get; }
     DbSet<ListingFavorite> ListingFavorites { get; }
     DbSet<ListingContactReveal> ListingContactReveals { get; }
     DbSet<UserBlock> UserBlocks { get; }

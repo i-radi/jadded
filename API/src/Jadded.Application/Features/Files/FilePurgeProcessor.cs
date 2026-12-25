@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Listings;
 using Jadded.Domain.Files;
 
 namespace Jadded.Application.Features.Files;
@@ -73,6 +74,10 @@ public sealed class FilePurgeProcessor(IApplicationDBContext db, IFileStorage st
                 else
                 {
                     await storage.DeleteAsync(entry.StorageKey, cancellationToken);
+                    if (ListingThumbnails.IsUploadKey(entry.StorageKey))
+                    {
+                        await storage.DeleteAsync(ListingThumbnails.KeyFor(entry.StorageKey), cancellationToken);
+                    }
                 }
 
                 await ReleaseQuotaAsync(entry, cancellationToken);
@@ -95,7 +100,7 @@ public sealed class FilePurgeProcessor(IApplicationDBContext db, IFileStorage st
     /// <summary>The storage quota also counts soft-deleted photos, so their size is cleared once the object is gone.</summary>
     private async Task ReleaseQuotaAsync(PendingFileDeletion entry, CancellationToken cancellationToken)
     {
-        var photos = db.ListingPhotos.IgnoreQueryFilters().Where(p => p.SizeBytes > 0);
+        var photos = db.ListingPhotos.IgnoreQueryFilters().Where(p => p.SizeBytes > 0 || p.ThumbnailSizeBytes > 0);
         var key = entry.StorageKey;
         photos = entry.IsPrefix
             ? photos.Where(p => p.StorageKey.StartsWith(key))
@@ -104,6 +109,7 @@ public sealed class FilePurgeProcessor(IApplicationDBContext db, IFileStorage st
         foreach (var photo in await photos.ToListAsync(cancellationToken))
         {
             photo.SizeBytes = 0;
+            photo.ThumbnailSizeBytes = 0;
         }
     }
 }

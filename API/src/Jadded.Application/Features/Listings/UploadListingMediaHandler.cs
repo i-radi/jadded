@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
@@ -9,11 +10,13 @@ using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Listings;
 
-public sealed class UploadListingMediaHandler(
+public sealed partial class UploadListingMediaHandler(
     IFileStorage fileStorage,
     ICurrentUser currentUser,
     IApplicationDBContext db,
-    IOptions<FileStorageOptions> storageOptions)
+    IImageProcessor images,
+    IOptions<FileStorageOptions> storageOptions,
+    ILogger<UploadListingMediaHandler> logger)
     : ResponseHandler, IRequestHandler<UploadListingMediaRequest, Response<UploadListingMediaResponse>>
 {
     public const int MaxFiles = 8;
@@ -50,7 +53,7 @@ public sealed class UploadListingMediaHandler(
             var usedBytes = await db.ListingPhotos
                 .IgnoreQueryFilters()
                 .AsNoTracking()
-                .SumAsync(p => (long?)p.SizeBytes, cancellationToken) ?? 0L;
+                .SumAsync(p => (long?)(p.SizeBytes + p.ThumbnailSizeBytes), cancellationToken) ?? 0L;
 
             if (usedBytes + incomingBytes > maxTotalBytes)
             {
@@ -60,66 +63,87 @@ public sealed class UploadListingMediaHandler(
             }
         }
 
+        // Every file is checked and cleaned before the first one is stored.
+        var ready = new List<(string ContentType, string Extension, ProcessedImage Image)>(files.Count);
+        foreach (var file in files)
+        {
+            if (file.Content.CanSeek)
+            {
+                file.Content.Position = 0;
+            }
+
+            using var buffered = new MemoryStream();
+            await file.Content.CopyToAsync(buffered, cancellationToken);
+            var original = buffered.ToArray();
+
+            if (DetectImageType(original) is not { } detected)
+            {
+                return UnprocessableEntity<UploadListingMediaResponse>(
+                    "Only JPEG, PNG, and WebP images are supported.",
+                    ApiErrorCodes.InvalidFileType);
+            }
+
+            var image = await images.SanitizeAsync(original, detected.ContentType, withThumbnail: true, cancellationToken);
+            if (image.Status == ImageProcessStatus.DimensionsTooLarge)
+            {
+                return UnprocessableEntity<UploadListingMediaResponse>(
+                    $"Images may be at most {IImageProcessor.MaxSide} pixels on a side.",
+                    ApiErrorCodes.FileTooLarge);
+            }
+
+            if (image.Status != ImageProcessStatus.Ok)
+            {
+                return UnprocessableEntity<UploadListingMediaResponse>(
+                    "The image could not be read.",
+                    ApiErrorCodes.InvalidFileType);
+            }
+
+            ready.Add((detected.ContentType, detected.Extension, image));
+        }
+
         var ownerKey = currentUser.Id.ToString("N");
         var uploaded = new List<UploadedListingMediaItemDto>(files.Count);
 
-        foreach (var file in files)
+        foreach (var (contentType, extension, image) in ready)
         {
-            Stream uploadStream = file.Content;
-            MemoryStream? buffered = null;
+            var fileName = $"{Guid.NewGuid():N}.{extension}";
+            var storageKey = $"listings/{ownerKey}/{fileName}";
 
-            try
+            using (var content = new MemoryStream(image.Content))
             {
-                if (!uploadStream.CanSeek)
-                {
-                    buffered = new MemoryStream();
-                    await uploadStream.CopyToAsync(buffered, cancellationToken);
-                    buffered.Position = 0;
-                    uploadStream = buffered;
-                }
-                else
-                {
-                    uploadStream.Position = 0;
-                }
-
-                var header = new byte[12];
-                var bytesRead = await ReadHeaderBytesAsync(uploadStream, header, cancellationToken);
-                uploadStream.Position = 0;
-
-                var detected = DetectImageType(header.AsSpan(0, bytesRead));
-                if (detected is null)
-                {
-                    return UnprocessableEntity<UploadListingMediaResponse>(
-                        "Only JPEG, PNG, and WebP images are supported.",
-                        ApiErrorCodes.InvalidFileType);
-                }
-
-                var (contentType, extension) = detected.Value;
-                var fileName = $"{Guid.NewGuid():N}.{extension}";
-                var storageKey = $"listings/{ownerKey}/{fileName}";
-
-                await fileStorage.SaveAsync(storageKey, uploadStream, contentType, cancellationToken);
-
-                var url = fileStorage.GetPublicUrl(storageKey)
-                          ?? $"/api/listings/media/{ownerKey}/{fileName}";
-
-                uploaded.Add(new UploadedListingMediaItemDto(
-                    storageKey,
-                    url,
-                    contentType,
-                    file.Length));
+                await fileStorage.SaveAsync(storageKey, content, contentType, cancellationToken);
             }
-            finally
+
+            if (image.Thumbnail is not null)
             {
-                if (buffered is not null)
-                {
-                    await buffered.DisposeAsync();
-                }
+                await TrySaveThumbnailAsync(ListingThumbnails.KeyFor(storageKey), image.Thumbnail, cancellationToken);
             }
+
+            var url = fileStorage.GetPublicUrl(storageKey)
+                      ?? $"/api/listings/media/{ownerKey}/{fileName}";
+
+            uploaded.Add(new UploadedListingMediaItemDto(storageKey, url, contentType, image.Content.Length));
         }
 
         return Created(new UploadListingMediaResponse(uploaded));
     }
+
+    /// <summary>A missing thumbnail never fails the upload; the backfill job makes it later.</summary>
+    private async Task TrySaveThumbnailAsync(string key, byte[] thumbnail, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var content = new MemoryStream(thumbnail);
+            await fileStorage.SaveAsync(key, content, "image/jpeg", cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogThumbnailFailed(logger, ex, key);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not store thumbnail '{StorageKey}'")]
+    private static partial void LogThumbnailFailed(ILogger logger, Exception exception, string storageKey);
 
     internal static async Task<int> ReadHeaderBytesAsync(Stream stream, byte[] buffer, CancellationToken ct)
     {

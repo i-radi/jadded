@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
@@ -24,7 +25,7 @@ public sealed class UploadListingMediaTests
         var userId = Guid.NewGuid();
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(userId, "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(userId, "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var files = new List<ListingMediaFileInput>
         {
@@ -58,7 +59,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var emptyRes = await handler.Handle(new UploadListingMediaRequest([]), CancellationToken.None);
         Assert.False(emptyRes.Succeeded);
@@ -79,7 +80,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var zeroByte = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("empty.jpg", new MemoryStream([]), 0)]),
@@ -101,7 +102,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
         var spoofBytes = Encoding.UTF8.GetBytes("<script>alert('xss')</script>");
 
         var res = await handler.Handle(
@@ -144,7 +145,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
@@ -176,7 +179,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
@@ -207,7 +212,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 0 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 0 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),

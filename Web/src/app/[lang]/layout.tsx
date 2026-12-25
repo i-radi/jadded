@@ -10,6 +10,8 @@ import { SiteHeaderBrand } from "@/components/shared/site-header-brand";
 import { SiteHeaderNav } from "@/components/shared/site-header-nav";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { brandConfig } from "@/config/brand";
+import { env } from "@/config/env";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo/metadata";
 import { AuthNavActions } from "@/features/auth";
 import { GeoLocationSelector } from "@/features/geo";
 import { createTranslator } from "@/lib/i18n";
@@ -48,6 +50,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ? `${siteName} | ${brandConfig.name}`
       : `${brandConfig.name} | ${siteName}`;
   return {
+    ...(env.SITE_URL ? { metadataBase: new URL(env.SITE_URL) } : {}),
+    twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE] },
     title: { default: title, template: `%s | ${siteName}` },
     description: t("brand.description"),
     openGraph: {
@@ -56,6 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName,
       locale: lang === "ar" ? "ar_EG" : "en_GB",
       type: "website",
+      images: [{ url: DEFAULT_OG_IMAGE }],
     },
   };
 }

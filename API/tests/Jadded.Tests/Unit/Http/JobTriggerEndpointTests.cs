@@ -63,7 +63,7 @@ public sealed class JobTriggerEndpointTests
         var second = await RunAsync(client);
 
         Assert.Equal(
-            ["listing-expiration", "subscription-lifecycle", "operation-lock-cleanup", "idempotency-cleanup", "housekeeping-purge", "file-purge", "pending-work-digest"],
+            ["listing-expiration", "subscription-lifecycle", "operation-lock-cleanup", "idempotency-cleanup", "housekeeping-purge", "file-purge", "pending-work-digest", "thumbnail-backfill"],
             first.Select(x => x.Job));
         // The relational purge is not available on the in-memory provider.
         Assert.All(first.Where(x => x.Job != "housekeeping-purge"), x => Assert.True(x.Succeeded, x.Job));

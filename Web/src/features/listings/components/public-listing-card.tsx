@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import Link from "next/link";
 import { ImageOff, MapPin, Navigation, Sparkles, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -45,8 +46,10 @@ export function PublicListingCard({
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
           {listing.coverPhotoUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy listing image */
-            <img
+            <ThumbnailImage
+              thumbnailSrc={
+                listing.coverThumbnailUrl ? resolveListingMediaUrl(listing.coverThumbnailUrl) : null
+              }
               src={resolveListingMediaUrl(listing.coverPhotoUrl)}
               alt={listing.title}
               loading="lazy"

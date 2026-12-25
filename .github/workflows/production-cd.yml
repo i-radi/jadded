@@ -108,6 +108,8 @@ jobs:
           # Contact details on the legal pages; hidden while unset.
           NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
           NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
+          # Prerendered pages take their canonical URLs from this at build time.
+          SITE_URL: ${{ vars.SITE_URL || '' }}
           # Source maps are uploaded only when the token is set.
           SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}
@@ -402,6 +404,8 @@ jobs:
           # Contact details on the legal pages; hidden while unset.
           NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
           NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
+          # Prerendered pages take their canonical URLs from this at build time.
+          SITE_URL: ${{ vars.SITE_URL || '' }}
           # Source maps are uploaded only when the token is set.
           SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}

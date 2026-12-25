@@ -57,7 +57,8 @@ public sealed record SubscriptionListingStatsDto(
     int WhatsAppClickCount,
     bool IsFeatured,
     DateTime? FeaturedUntil,
-    DateTime? ExpiresAt);
+    DateTime? ExpiresAt,
+    string? CoverThumbnailUrl = null);
 
 public sealed record MySubscriptionResponse(
     MySubscriptionPlanDto Plan,

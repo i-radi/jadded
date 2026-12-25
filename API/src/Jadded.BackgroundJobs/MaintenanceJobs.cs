@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.AdminAlerts;
+using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Files;
 using Jadded.Application.Files;
 
@@ -145,6 +146,23 @@ public sealed class PendingWorkDigestJob(
             TimeSpan.FromMinutes(10),
             logger,
             async (services, ct) => await services.GetRequiredService<PendingWorkDigestProcessor>().RunAsync(ct),
+            cancellationToken);
+}
+
+/// <summary>Makes thumbnails for older listing photos, a batch at a time (STORY-059).</summary>
+[AutomaticRetry(Attempts = 0)]
+public sealed class ThumbnailBackfillJob(
+    IServiceScopeFactory scopes,
+    ILogger<ThumbnailBackfillJob> logger)
+{
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
+        DistributedJobRunner.RunRecurringAsync(
+            scopes,
+            "job:thumbnail-backfill",
+            "thumbnail-backfill",
+            TimeSpan.FromMinutes(30),
+            logger,
+            async (services, ct) => await services.GetRequiredService<ThumbnailBackfillProcessor>().RunAsync(ct),
             cancellationToken);
 }
 

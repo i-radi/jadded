@@ -35,6 +35,7 @@ export interface ListingPhotoItem {
   sizeBytes: number;
   sortOrder: number;
   isCover: boolean;
+  thumbnailUrl?: string | null;
 }
 
 export type ListingPhotoDto = ListingPhotoItem;
@@ -78,6 +79,7 @@ export interface SellerListingSummary {
   districtNameAr: string;
   districtNameEn: string;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   moderationNote?: string | null;
   rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
@@ -216,6 +218,7 @@ export interface PublicListingSummary {
   districtNameAr: string;
   districtNameEn: string;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   distanceKm: number | null;
   sellerAccountType: SellerAccountType;
   sellerIsVerifiedMerchant: boolean;
@@ -228,6 +231,7 @@ export interface PublicListingPhoto {
   url: string;
   sortOrder: number;
   isCover: boolean;
+  thumbnailUrl?: string | null;
 }
 
 export interface PublicListingSeller {

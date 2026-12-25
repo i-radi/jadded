@@ -115,6 +115,7 @@ public sealed class CreateCategoryHandler(
             UpdatedAt = now,
         };
 
+        await SlugRedirects.ReleaseAsync(db, SlugRedirect.Category, category.Slug, cancellationToken);
         db.Categories.Add(category);
         db.AuditLogs.Add(new AuditLogRecord
         {

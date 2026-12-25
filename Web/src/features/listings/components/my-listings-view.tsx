@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -364,8 +365,10 @@ export function MyListingsView() {
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                     {item.coverPhotoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy listing image */
-                      <img
+                      <ThumbnailImage
+              thumbnailSrc={
+                item.coverThumbnailUrl ? resolveListingMediaUrl(item.coverThumbnailUrl) : null
+              }
                         src={resolveListingMediaUrl(item.coverPhotoUrl)}
                         alt={item.title}
                         className="size-full object-cover"

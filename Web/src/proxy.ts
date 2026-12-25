@@ -12,6 +12,8 @@ import {
   parseLang,
   type WebLang,
 } from "@/lib/i18n/lang";
+import { checkLanding } from "@/lib/seo/landing-gate";
+import { parseLandingPath } from "@/lib/seo/landing-paths";
 
 const ACCESS_TOKEN_COOKIE = "app_access_token";
 const REFRESH_TOKEN_COOKIE = "app_refresh_token";
@@ -83,11 +85,11 @@ const LANG_PREFIX = /^\/(ar|en)(\/.*)?$/;
  *
  * Public (guest) routes are everything NOT listed in PROTECTED_PREFIXES.
  */
-export function proxy(request: NextRequest) {
-  return withSecurityHeaders(route(request));
+export async function proxy(request: NextRequest) {
+  return withSecurityHeaders(await route(request));
 }
 
-function route(request: NextRequest): NextResponse {
+async function route(request: NextRequest): Promise<NextResponse> {
   const prefixed = LANG_PREFIX.exec(request.nextUrl.pathname);
   if (prefixed) {
     const url = new URL(request.nextUrl);
@@ -100,7 +102,10 @@ function route(request: NextRequest): NextResponse {
   const chosen = isWebLang(requested) ? requested : null;
   const lang = chosen ?? parseLang(request.cookies.get(LANG_COOKIE)?.value);
 
-  const response = guard(request) ?? rewrite(request, lang, chosen);
+  const response =
+    guard(request) ??
+    (await landing(request, lang)) ??
+    rewrite(request, lang, chosen);
   if (chosen) {
     response.cookies.set(LANG_COOKIE, chosen, {
       path: "/",
@@ -110,6 +115,27 @@ function route(request: NextRequest): NextResponse {
     });
   }
   return response;
+}
+
+/** Real 404 / 308 for unknown or renamed landing slugs (STORY-059). */
+async function landing(
+  request: NextRequest,
+  lang: WebLang
+): Promise<NextResponse | null> {
+  const slugs = parseLandingPath(request.nextUrl.pathname);
+  if (!slugs || env.NEXT_PUBLIC_DEMO_MODE) return null;
+
+  const gate = await checkLanding(slugs, env.API_BASE_URL);
+  if (gate.status === "ok") return null;
+
+  const url = new URL(request.nextUrl);
+  if (gate.status === "redirect") {
+    url.pathname = gate.path;
+    return NextResponse.redirect(url, 308);
+  }
+  // No such route: the catch-all answers 404 with the localised page.
+  url.pathname = `/${lang}/landing/missing`;
+  return NextResponse.rewrite(url);
 }
 
 function rewrite(

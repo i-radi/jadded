@@ -1295,6 +1295,19 @@ export const en = {
   "adminDashboard.pendingProofHours": "Payment proof threshold (hours)",
   "adminDashboard.digestMinIntervalHours": "Minimum hours between digests",
   "adminDashboard.hoursRange": "Enter a whole number from 1 to 168.",
+  "seo.h1Category": "Used {category} for sale",
+  "seo.h1Area": "Used appliances and furniture in {area}",
+  "seo.h1Combo": "Used {category} in {area}",
+  "seo.intro": "{count} listings available now. Contact the seller directly.",
+  "seo.introEmpty": "Nothing listed here right now. Check back soon.",
+  "seo.related": "Browse also",
+  "seo.soldBadge": "Sold",
+  "seo.expiredBadge": "Expired",
+  "seo.soldTitle": "This item has been sold",
+  "seo.expiredTitle": "This listing has expired",
+  "seo.browseMore": "See what else is available",
+  "seo.similar": "Similar listings",
+  "page.account": "My account",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

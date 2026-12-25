@@ -57,6 +57,14 @@ public sealed class ListingsController : AppControllerBase
     public async Task<IActionResult> GetPublic(Guid id, CancellationToken ct) =>
         NewResult(await Mediator.Send(new GetPublicListingRequest(id), ct));
 
+    /// <summary>The sold or expired view of a listing the detail endpoint no longer returns.</summary>
+    [HttpGet("{id:guid}/unavailable")]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<UnavailableListingDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUnavailable(Guid id, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new GetUnavailableListingRequest(id), ct));
+
     /// <summary>
     /// Reveals the seller's phone / WhatsApp link. Anonymous-reachable so guests receive
     /// 401 CONTACT_AUTH_REQUIRED from the handler instead of the generic UNAUTHORIZED.
@@ -239,7 +247,7 @@ public sealed class ListingsController : AppControllerBase
         }
     }
 
-    [HttpGet("media/{ownerId:regex(^[[a-f0-9]]{{32}}$)}/{fileName:regex(^[[a-f0-9]]{{32}}\\.(jpg|png|webp)$)}")]
+    [HttpGet("media/{ownerId:regex(^[[a-f0-9]]{{32}}$)}/{fileName:regex(^[[a-f0-9]]{{32}}(_t){{0,1}}\\.(jpg|png|webp)$)}")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]

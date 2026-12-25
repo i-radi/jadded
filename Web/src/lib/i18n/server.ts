@@ -12,9 +12,15 @@ export async function getTranslator() {
   return createTranslator(await getPageLang());
 }
 
-/** `generateMetadata` for pages whose only metadata is a localised title. */
+/**
+ * `generateMetadata` for private pages (auth, account, admin, selling): a
+ * localised title, kept out of search results.
+ */
 export function titleMetadata(
   key: WebTranslationKey
 ): () => Promise<Metadata> {
-  return async () => ({ title: (await getTranslator())(key) });
+  return async () => ({
+    title: (await getTranslator())(key),
+    robots: { index: false, follow: false },
+  });
 }

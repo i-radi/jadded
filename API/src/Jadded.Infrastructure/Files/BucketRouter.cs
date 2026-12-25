@@ -138,6 +138,13 @@ internal sealed class BucketRouter(IAmazonS3 client, string publicBucket, string
             InputStream = content,
             ContentType = contentType,
         };
+
+        // Public media keys are new on every upload, so browsers may keep them for good.
+        if (key.StartsWith("listings/", StringComparison.Ordinal) || key.StartsWith("avatars/", StringComparison.Ordinal))
+        {
+            request.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+
         if (unsignedPayload)
         {
             // Cloudflare R2 does not support the streaming signature or default checksums.

@@ -48,7 +48,8 @@ public sealed class EffectivePlanAndActivationTests
             new NoOpListingNotifier(),
             new FakeHeaderAccessor(),
             world.Clock,
-            NullLogger<CreateListingHandler>.Instance);
+            NullLogger<CreateListingHandler>.Instance,
+            new FakeFileStorage());
 
     [Fact]
     public async Task EffectivePlan_ActiveSubscriptionInsideItsWindow_Wins_AndAnEndedOneDoesNot()

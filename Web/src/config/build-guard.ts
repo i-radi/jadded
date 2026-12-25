@@ -14,6 +14,14 @@ export function assertBuildConfig(
     );
   }
 
+  // Canonical and Open Graph URLs of prerendered pages are baked in.
+  if (
+    variables.NEXT_PUBLIC_APP_ENV === "production" &&
+    !variables.SITE_URL?.trim()
+  ) {
+    console.warn("SITE_URL is not set: canonical URLs will be wrong.");
+  }
+
   // Not fatal: the pages hide an unset channel, but the stores expect one.
   if (variables.NEXT_PUBLIC_APP_ENV === "production") {
     const missing = [

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import {
   ListingDetailSkeleton,
   ListingDetailView,
+  UnavailableListingView,
   buildListingPath,
   formatPriceEgp,
   getConditionLabelKey,
@@ -11,10 +12,15 @@ import {
   toAbsoluteUrl,
 } from "@/features/listings";
 import { getPublicListingForRequest } from "@/features/listings/api/discovery-server";
+import { getUnavailableListing } from "@/features/listings/api/seo-server";
 import { getSessionUser } from "@/lib/auth/session";
 import { createTranslator } from "@/lib/i18n";
 import { getPageLang } from "@/lib/i18n/server";
+import { buildProductJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo/metadata";
+import { redactPhones } from "@/lib/seo/redact-phones";
 import { getSiteOrigin } from "@/lib/site-url";
+import type { PublicListingDetail } from "@/features/listings";
 
 interface ListingPageProps {
   params: Promise<{ id: string }>;
@@ -33,6 +39,16 @@ export async function generateMetadata({
   const lang = await getPageLang();
   const t = createTranslator(lang);
 
+  if (result.status === "not-found") {
+    const gone = await getUnavailableListing(id, lang);
+    if (gone) {
+      return {
+        title: t(gone.state === "sold" ? "seo.soldTitle" : "seo.expiredTitle"),
+        robots: { index: false, follow: true },
+      };
+    }
+  }
+
   if (result.status !== "ok") {
     return {
       title:
@@ -49,17 +65,22 @@ export async function generateMetadata({
   const price = `${formatPriceEgp(listing.priceEgp)} ${t("adminCategories.egp")}`;
   const cover =
     listing.photos.find((photo) => photo.isCover) ?? listing.photos[0];
-  const imageUrl = cover
-    ? toAbsoluteUrl(resolveListingMediaUrl(cover.url), origin)
-    : undefined;
-  const socialTitle = `${listing.title} — ${price}`;
+  const imageUrl = toAbsoluteUrl(
+    cover
+      ? resolveListingMediaUrl(cover.thumbnailUrl ?? cover.url)
+      : DEFAULT_OG_IMAGE,
+    origin
+  );
+  // Phone numbers typed into the text must not reach search results or previews.
+  const title = redactPhones(listing.title);
+  const socialTitle = `${title} — ${price}`;
   const description = [
     price,
     t(getConditionLabelKey(listing.condition)),
     lang === "ar"
       ? `${listing.districtNameAr}${t("common.listSeparator")} ${listing.governorateNameAr}`
       : `${listing.districtNameEn}, ${listing.governorateNameEn}`,
-    listing.description.replace(/\s+/g, " ").trim().slice(0, 140),
+    redactPhones(listing.description.replace(/\s+/g, " ")).slice(0, 140),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -75,15 +96,38 @@ export async function generateMetadata({
       locale: lang === "ar" ? "ar_EG" : "en_GB",
       title: socialTitle,
       description,
-      images: imageUrl ? [{ url: imageUrl, alt: listing.title }] : undefined,
+      images: [{ url: imageUrl, alt: title }],
     },
     twitter: {
-      card: imageUrl ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: socialTitle,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
+      images: [imageUrl],
     },
   };
+}
+
+async function ProductJsonLd({ listing }: { listing: PublicListingDetail }) {
+  const lang = await getPageLang();
+  const origin = await getSiteOrigin();
+  const data = buildProductJsonLd({
+    url: toAbsoluteUrl(buildListingPath(listing.id), origin),
+    title: listing.title,
+    description: listing.description,
+    priceEgp: listing.priceEgp,
+    condition: listing.condition,
+    category: lang === "ar" ? listing.categoryNameAr : listing.categoryNameEn,
+    images: listing.photos.map((photo) =>
+      toAbsoluteUrl(resolveListingMediaUrl(photo.url), origin)
+    ),
+  });
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
+    />
+  );
 }
 
 async function ListingDetailLoader({ params }: ListingPageProps) {
@@ -96,15 +140,24 @@ async function ListingDetailLoader({ params }: ListingPageProps) {
   ]);
 
   if (result.status === "not-found") {
-    notFound();
+    const gone = await getUnavailableListing(id, await getPageLang());
+    if (!gone) notFound();
+    return (
+      <UnavailableListingView listing={gone} isAuthenticated={Boolean(user)} />
+    );
   }
 
   return (
-    <ListingDetailView
-      listingId={id}
-      initialListing={result.status === "ok" ? result.listing : undefined}
-      isAuthenticated={Boolean(user) || result.status === "needs-session"}
-    />
+    <>
+      {result.status === "ok" ? (
+        <ProductJsonLd listing={result.listing} />
+      ) : null}
+      <ListingDetailView
+        listingId={id}
+        initialListing={result.status === "ok" ? result.listing : undefined}
+        isAuthenticated={Boolean(user) || result.status === "needs-session"}
+      />
+    </>
   );
 }
 

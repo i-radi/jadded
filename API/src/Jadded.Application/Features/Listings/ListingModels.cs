@@ -40,7 +40,8 @@ public sealed record ListingPhotoDto(
     int SortOrder,
     bool IsCover,
     string ContentType,
-    long SizeBytes);
+    long SizeBytes,
+    string? ThumbnailUrl = null);
 
 public sealed record SellerListingSummaryDto(
     Guid Id,
@@ -71,7 +72,8 @@ public sealed record SellerListingSummaryDto(
     DateTime? FeaturedUntil,
     bool CanRenew,
     bool CanReactivate,
-    bool CanResubmit);
+    bool CanResubmit,
+    string? CoverThumbnailUrl = null);
 
 public record ListingDetailDto(
     Guid Id,

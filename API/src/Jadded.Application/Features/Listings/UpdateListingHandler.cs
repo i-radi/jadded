@@ -57,7 +57,8 @@ public sealed class UpdateListingRequestValidator : AbstractValidator<UpdateList
 public sealed class UpdateListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IFileStorage fileStorage)
     : ResponseHandler, IRequestHandler<UpdateListingRequest, Response<ListingDetailDto>>
 {
     private static readonly HashSet<string> EditableStatuses = new(StringComparer.Ordinal)
@@ -136,6 +137,8 @@ public sealed class UpdateListingHandler(
             : request.AttributesJson.Trim();
 
         var (newPhotoEntities, newPhotoDtos) = ListingMapper.BuildNormalizedPhotos(listing.Id, photos, now);
+        await ListingThumbnails.AttachAsync(fileStorage, newPhotoEntities, cancellationToken);
+        newPhotoDtos = ListingMapper.WithThumbnails(newPhotoDtos, newPhotoEntities);
 
         var seller = await db.Users.AsNoTracking().FirstAsync(u => u.Id == listing.SellerId, cancellationToken);
 

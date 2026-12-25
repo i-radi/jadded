@@ -28,7 +28,8 @@ public sealed record ModerationQueueItemDto(
     string DistrictNameEn,
     string? CoverPhotoUrl,
     DateTime CreatedAt,
-    DateTime? ReviewEnteredAt);
+    DateTime? ReviewEnteredAt,
+    string? CoverThumbnailUrl = null);
 
 public sealed record ModerationActionBody(string? Note = null);
 

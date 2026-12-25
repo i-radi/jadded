@@ -228,6 +228,7 @@ public class FakeS3 : DispatchProxy
 {
     public Dictionary<string, Dictionary<string, byte[]>> Buckets { get; } = new(StringComparer.Ordinal);
     public bool TruncateWrites { get; set; }
+    public Dictionary<string, string?> CacheControls { get; } = new(StringComparer.Ordinal);
 
     public static IAmazonS3 Create(out FakeS3 fake)
     {
@@ -251,6 +252,7 @@ public class FakeS3 : DispatchProxy
         {
             case nameof(IAmazonS3.PutObjectAsync):
                 var put = (PutObjectRequest)args![0]!;
+                CacheControls[put.Key] = put.Headers.CacheControl;
                 using (var copy = new MemoryStream())
                 {
                     put.InputStream.CopyTo(copy);

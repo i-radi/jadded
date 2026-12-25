@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddSingleton<IExcelExporter>(sp => sp.GetRequiredService<ClosedXmlExcelService>());
         services.AddSingleton<IExcelImporter>(sp => sp.GetRequiredService<ClosedXmlExcelService>());
         services.AddSingleton<IPdfDocumentRenderer, QuestPdfDocumentRenderer>();
+        services.AddSingleton<Jadded.Application.Files.IImageProcessor, Jadded.Infrastructure.Files.SkiaImageProcessor>();
 
         services.AddSingleton<IFileStorage>(sp =>
         {

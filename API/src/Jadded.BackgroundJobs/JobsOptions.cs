@@ -14,6 +14,7 @@ public sealed class JobsOptions
     /// <summary>Daily: expire ended subscriptions and send the 3-day renewal reminder.</summary>
     public string SubscriptionLifecycleCron { get; set; } = "15 3 * * *";
     public string PendingWorkDigestCron { get; set; } = "40 * * * *";
+    public string ThumbnailBackfillCron { get; set; } = "10 * * * *";
     public int ErrorLogRetentionDays { get; set; } = 7;
     public int WorkerCount { get; set; } = 2;
     public int QueuePollIntervalSeconds { get; set; } = 15;

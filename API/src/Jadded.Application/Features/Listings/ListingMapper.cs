@@ -60,7 +60,8 @@ internal static class ListingMapper
                 p.SortOrder,
                 p.IsCover,
                 p.ContentType,
-                p.SizeBytes))
+                p.SizeBytes,
+                p.ThumbnailUrl))
             .ToListAsync(ct);
 
         var isFeatured = listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, ct);
@@ -280,6 +281,9 @@ internal static class ListingMapper
         return null;
     }
 
+    public static List<ListingPhotoDto> WithThumbnails(List<ListingPhotoDto> dtos, List<ListingPhoto> entities) =>
+        [.. dtos.Select(d => d with { ThumbnailUrl = entities.Find(e => e.Id == d.Id)?.ThumbnailUrl })];
+
     public static (List<ListingPhoto> Entities, List<ListingPhotoDto> Dtos) BuildNormalizedPhotos(
         Guid listingId,
         List<ListingPhotoInput> photos,
@@ -318,7 +322,8 @@ internal static class ListingMapper
                 photo.SortOrder,
                 photo.IsCover,
                 photo.ContentType,
-                photo.SizeBytes));
+                photo.SizeBytes,
+                photo.ThumbnailUrl));
         }
 
         return (entities, dtos);

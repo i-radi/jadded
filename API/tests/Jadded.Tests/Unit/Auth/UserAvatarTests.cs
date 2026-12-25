@@ -300,7 +300,7 @@ public sealed class UserAvatarTests
     }
 
     private static UploadUserAvatarHandler Handler(ApplicationDBContext db, IFileStorage storage, Guid userId) =>
-        new(db, new DiscoveryTestUser(userId), storage, Clock, NullLogger<UploadUserAvatarHandler>.Instance);
+        new(db, new DiscoveryTestUser(userId), storage, new PassThroughImages(), Clock, NullLogger<UploadUserAvatarHandler>.Instance);
 
     private static Task<Jadded.Application.Common.Bases.Response<AuthUserDto>> UploadAsync(
         ApplicationDBContext db,

@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { AccountPanel } from "@/app/[lang]/account/account-panel";
 import { AccountHeading } from "@/features/auth/components/account-heading";
+import { titleMetadata } from "@/lib/i18n/server";
+
+export const generateMetadata = titleMetadata("page.account");
 
 export default function AccountPage() {
   return (
