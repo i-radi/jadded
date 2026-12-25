@@ -46,6 +46,7 @@ const STORY038_ERROR_KEYS: Record<string, WebTranslationKey> = {
   VIDEO_TYPE_NOT_ALLOWED: "err.videoTypeNotAllowed",
   VIDEO_UNREADABLE: "err.videoUnreadable",
   VIDEO_TOO_LONG: "err.videoTooLong",
+  VIDEO_NOT_FOUND: "err.videoNotFound",
   VIDEO_UPLOAD_LIMIT: "err.videoUploadLimit",
   VIDEO_UPLOAD_BUSY: "err.videoUploadBusy",
   VIDEO_NOT_ALLOWED_FOR_CATEGORY: "err.videoNotAllowedForCategory",
@@ -162,15 +163,6 @@ export function getUserFriendlyErrorMessage(
             String(Math.ceil(error.retryAfterSeconds / 60))
           )
         : t("err.tooManyAttemptsGeneric");
-    }
-    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
-      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
-        return t("err.otpRateLimited").replace(
-          "{seconds}",
-          String(error.retryAfterSeconds)
-        );
-      }
-      return t("err.otpRateLimitedGeneric");
     }
     if (error.apiCode === "OAUTH_TOKEN_INVALID") {
       return t("err.oauthTokenInvalid");
@@ -317,6 +309,16 @@ export function getUserFriendlyErrorMessage(
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);
+    }
+    // After the specific codes: several of them are also sent with 429.
+    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
+      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
+        return t("err.otpRateLimited").replace(
+          "{seconds}",
+          String(error.retryAfterSeconds)
+        );
+      }
+      return t("err.otpRateLimitedGeneric");
     }
 
     const lower = error.message.toLowerCase();

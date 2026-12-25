@@ -379,6 +379,7 @@ export const en = {
   'video.err.type': 'Only MP4, MOV and WebM videos are supported.',
   'video.err.unreadable': 'This video could not be read. Please choose another one.',
   'video.err.tooLong': 'The video is too long.',
+  'video.err.notFound': 'The video is no longer available. Upload it again.',
   'video.err.limit': 'You reached the video upload limit. Try again tomorrow.',
   'video.err.busy': 'Too many videos are uploading right now. Try again in a minute.',
   'video.err.category': 'This category does not take videos.',

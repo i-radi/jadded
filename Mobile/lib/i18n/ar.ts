@@ -381,6 +381,7 @@ export const ar: Record<TranslationKey, string> = {
   'video.err.type': 'الصيغ المسموحة MP4 و MOV و WebM بس.',
   'video.err.unreadable': 'تعذر قراءة الفيديو. اختار فيديو تاني.',
   'video.err.tooLong': 'الفيديو طويل زيادة.',
+  'video.err.notFound': 'الفيديو مبقاش متاح. ارفعه تاني.',
   'video.err.limit': 'وصلت للحد الأقصى لرفع الفيديو. حاول بكرة.',
   'video.err.busy': 'فيه رفع فيديوهات كتير دلوقتي. حاول بعد دقيقة.',
   'video.err.category': 'القسم ده مش بيقبل فيديو.',

@@ -42,6 +42,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   VIDEO_TYPE_NOT_ALLOWED: 'video.err.type',
   VIDEO_UNREADABLE: 'video.err.unreadable',
   VIDEO_TOO_LONG: 'video.err.tooLong',
+  VIDEO_NOT_FOUND: 'video.err.notFound',
   VIDEO_UPLOAD_LIMIT: 'video.err.limit',
   VIDEO_UPLOAD_BUSY: 'video.err.busy',
   VIDEO_NOT_ALLOWED_FOR_CATEGORY: 'video.err.category',

@@ -1008,6 +1008,8 @@ export const en = {
   "account.deletePasswordLabel": "Enter your password to confirm",
   "account.deleteGoogleHint":
     "Continue with Google to confirm. Your account is deleted permanently as soon as you choose your Google account.",
+  "account.deleteAppleHint":
+    "Apple sign-in cannot confirm deletion on the web. Set a password first, then delete the account with it.",
   "account.deleteSetPasswordHint":
     "No Google on this account or device? Set a password first, then delete the account with it.",
   "err.phoneAlreadyInUse":
@@ -1279,6 +1281,7 @@ export const en = {
   "adminDashboard.contactedWithin7d": "Contacted within 7 days",
   "adminDashboard.cohort": "{contacted} of {cohort}",
   "adminDashboard.notEnoughData": "Not enough data yet, tracking since {date}",
+  "adminDashboard.notEnoughDataNoDate": "Not enough data yet",
   "adminDashboard.waitlist": "Waitlist sign-ups",
   "adminDashboard.sources": "Sign-up sources",
   "adminDashboard.noSignups": "No sign-ups in this period.",
@@ -1346,6 +1349,7 @@ export const en = {
   "err.videoUnreadable": "The video could not be read. Try one recorded with your phone camera.",
   "err.videoTooLong": "The video is too long.",
   "err.videoUploadLimit": "You reached the video upload limit. Try again later.",
+  "err.videoNotFound": "The video is no longer available. Upload it again.",
   "err.videoUploadBusy": "Video upload is busy. Try again in a moment.",
   "err.videoNotAllowedForCategory": "This category does not accept video.",
   "err.storageQuotaExceeded": "Storage is full right now. Try again later.",

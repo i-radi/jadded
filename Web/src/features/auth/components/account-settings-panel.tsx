@@ -150,6 +150,7 @@ export function AccountSettingsPanel({
       {sections}
 
       <DeleteAccountCard
+        linkedProviders={user.linkedProviders}
         email={user.email}
         hasPassword={user.hasPassword !== false}
       />

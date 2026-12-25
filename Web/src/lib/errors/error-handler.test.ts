@@ -59,3 +59,31 @@ describe("getUserFriendlyErrorMessage — Sprint 7 codes", () => {
     expect(getUserFriendlyErrorMessage(error, "en")).toContain("42");
   });
 });
+
+describe("getUserFriendlyErrorMessage — specific codes sent with 429", () => {
+  const limited = (apiCode?: string) =>
+    new AppError({ message: "raw", code: "RATE_LIMITED", apiCode, status: 429 });
+
+  it.each([
+    ["VIDEO_UPLOAD_LIMIT", "err.videoUploadLimit"],
+    ["VIDEO_UPLOAD_BUSY", "err.videoUploadBusy"],
+    ["TOO_MANY_ATTEMPTS", "err.tooManyAttemptsGeneric"],
+    ["OTP_RATE_LIMITED", "err.otpRateLimitedGeneric"],
+    ["TOO_MANY_REQUESTS", "err.otpRateLimitedGeneric"],
+    [undefined, "err.otpRateLimitedGeneric"],
+  ] as const)("localizes %s", (apiCode, key) => {
+    expect(getUserFriendlyErrorMessage(limited(apiCode), "en")).toBe(en[key]);
+    expect(getUserFriendlyErrorMessage(limited(apiCode), "ar")).toBe(ar[key]);
+  });
+
+  it("localizes a stale video", () => {
+    const error = new AppError({
+      message: "raw",
+      code: "VALIDATION_ERROR",
+      apiCode: "VIDEO_NOT_FOUND",
+      status: 422,
+    });
+    expect(getUserFriendlyErrorMessage(error, "en")).toBe(en["err.videoNotFound"]);
+    expect(getUserFriendlyErrorMessage(error, "ar")).toBe(ar["err.videoNotFound"]);
+  });
+});

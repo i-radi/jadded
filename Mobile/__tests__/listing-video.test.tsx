@@ -13,6 +13,7 @@ import { ApiRequestError } from '@/lib/api/http'
 import { ar } from '@/lib/i18n/ar'
 import { en } from '@/lib/i18n/en'
 import { compressVideo, isVideoSupported, isVideoTooLong } from '@/lib/media/video'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import type { PublicListingSummary } from '@/lib/services/listings.service'
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)
@@ -294,6 +295,29 @@ describe('listing form payload', () => {
     await waitFor(() => expect(screen.getByTestId('video-ready')).toBeTruthy())
 
     expect((await save(screen)).videoId).toBe('v-1')
+  })
+
+  it.each(['en', 'ar'] as const)('has a message for a stale video (%s)', (lang) => {
+    const messages = lang === 'en' ? en : ar
+    expect(describeApiError(new ApiRequestError('VIDEO_NOT_FOUND', 'raw'), (key) => messages[key])).toBe(
+      messages['video.err.notFound'],
+    )
+  })
+
+  it('drops a video the server no longer has, so the next save succeeds', async () => {
+    pick(10_000)
+    mockUpdate.mockRejectedValueOnce(new ApiRequestError('VIDEO_NOT_FOUND', 'raw'))
+    const screen = await editing()
+    await fireEvent.press(screen.getByTestId('video-pick'))
+    await waitFor(() => expect(screen.getByTestId('video-ready')).toBeTruthy())
+
+    expect((await save(screen)).videoId).toBe('v-1')
+    await waitFor(() => expect(screen.getByText(en['video.err.notFound'])).toBeTruthy())
+    expect(screen.queryByTestId('video-ready')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('submit-listing-button'))
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2))
+    expect('videoId' in (mockUpdate.mock.calls[1][1] as object)).toBe(false)
   })
 
   it('warns before moving to a category without video, and clears it', async () => {

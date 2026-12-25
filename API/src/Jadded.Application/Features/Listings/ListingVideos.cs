@@ -48,8 +48,8 @@ internal static class ListingVideos
             if (chosen is null)
             {
                 return (null, response.UnprocessableEntity<T>(
-                    "The video was not found. Upload it again.",
-                    ApiErrorCodes.ValidationError));
+                    "The video is no longer available. Upload it again.",
+                    ApiErrorCodes.VideoNotFound));
             }
         }
 

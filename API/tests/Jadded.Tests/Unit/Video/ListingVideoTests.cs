@@ -173,7 +173,8 @@ public sealed class ListingVideoTests
         await db.SaveChangesAsync();
         foreach (var id in new[] { foreign.Id, used.Id, Guid.NewGuid() })
         {
-            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Update(world, listing, id, changes: true)).StatusCode);
+            var stale = await Update(world, listing, id, changes: true);
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, ApiErrorCodes.VideoNotFound), (stale.StatusCode, stale.ErrorCode));
         }
 
         Assert.True((await Update(world, listing, mine.Id, changes: true)).Succeeded);

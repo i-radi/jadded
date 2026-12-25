@@ -998,6 +998,8 @@ export const ar: Record<WebTranslationKey, string> = {
   "account.deletePasswordLabel": "اكتب كلمة المرور للتأكيد",
   "account.deleteGoogleHint":
     "أكمل بحساب Google للتأكيد. الحساب هيتحذف نهائياً أول ما تختار حسابك.",
+  "account.deleteAppleHint":
+    "الدخول بحساب Apple مينفعش يأكد الحذف على الموقع. اعمل كلمة مرور الأول وبعدين احذف الحساب بيها.",
   "account.deleteSetPasswordHint":
     "الحساب ده مش مربوط بـ Google أو Google مش متاح هنا؟ اعمل كلمة مرور الأول وبعدين احذف الحساب بيها.",
   "err.phoneAlreadyInUse":
@@ -1265,6 +1267,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "adminDashboard.contactedWithin7d": "إعلانات تلقّت تواصلًا خلال 7 أيام",
   "adminDashboard.cohort": "{contacted} من {cohort}",
   "adminDashboard.notEnoughData": "لا توجد بيانات كافية بعد، القياس منذ {date}",
+  "adminDashboard.notEnoughDataNoDate": "لا توجد بيانات كافية بعد",
   "adminDashboard.waitlist": "طلبات قائمة الانتظار",
   "adminDashboard.sources": "مصادر التسجيل",
   "adminDashboard.noSignups": "لا توجد تسجيلات في هذه الفترة.",
@@ -1332,6 +1335,7 @@ export const ar: Record<WebTranslationKey, string> = {
   "err.videoUnreadable": "تعذرت قراءة الفيديو. جرّب فيديو مصوراً بكاميرا الهاتف.",
   "err.videoTooLong": "مدة الفيديو أطول من المسموح.",
   "err.videoUploadLimit": "وصلت إلى حد رفع الفيديو لهذا اليوم. حاول لاحقاً.",
+  "err.videoNotFound": "الفيديو لم يعد متاحاً. ارفعه مرة أخرى.",
   "err.videoUploadBusy": "خدمة رفع الفيديو مشغولة الآن. أعد المحاولة بعد لحظات.",
   "err.videoNotAllowedForCategory": "هذا القسم لا يقبل الفيديو.",
   "err.storageQuotaExceeded": "مساحة التخزين ممتلئة حالياً. حاول لاحقاً.",

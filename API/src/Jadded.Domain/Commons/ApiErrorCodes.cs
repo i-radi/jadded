@@ -77,6 +77,7 @@ public static class ApiErrorCodes
     public const string VideoTypeNotAllowed = "VIDEO_TYPE_NOT_ALLOWED";
     public const string VideoUnreadable = "VIDEO_UNREADABLE";
     public const string VideoTooLong = "VIDEO_TOO_LONG";
+    public const string VideoNotFound = "VIDEO_NOT_FOUND";
     public const string VideoUploadLimit = "VIDEO_UPLOAD_LIMIT";
     public const string VideoUploadBusy = "VIDEO_UPLOAD_BUSY";
     public const string VideoNotAllowedForCategory = "VIDEO_NOT_ALLOWED_FOR_CATEGORY";

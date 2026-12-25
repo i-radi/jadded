@@ -377,6 +377,11 @@ export default function CreateListingScreen() {
         if (geos) setGovernorates(geos)
         return
       }
+      if (err instanceof ApiRequestError && err.code === 'VIDEO_NOT_FOUND') {
+        // Forget the dead upload; the changed payload needs a new idempotency key.
+        setVideoId(undefined)
+        idempotencyKeyRef.current = createIdempotencyKey()
+      }
       const msg = mapCreateError(err)
       if (msg) setErrorMsg(msg)
     } finally {

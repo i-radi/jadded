@@ -24,12 +24,15 @@ import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 interface DeleteAccountCardProps {
   email: string;
   hasPassword: boolean;
+  /** Absent on older responses: Google is then offered as before. */
+  linkedProviders?: string[];
 }
 
 /** Deleting needs proof of identity: the password, or Google again (R33). */
 export function DeleteAccountCard({
   email,
   hasPassword,
+  linkedProviders,
 }: DeleteAccountCardProps) {
   const [open, setOpen] = useState(false);
   const deleteMutation = useDeleteAccount();
@@ -37,6 +40,9 @@ export function DeleteAccountCard({
   const form = useForm<{ password: string }>({
     defaultValues: { password: "" },
   });
+
+  const offersGoogle = linkedProviders?.includes("google") ?? true;
+  const appleOnly = !offersGoogle && linkedProviders?.includes("apple");
 
   const submit = (proof: DeleteAccountProof) => {
     if (deleteMutation.isPending) return;
@@ -128,7 +134,7 @@ export function DeleteAccountCard({
           </form>
         ) : (
           <div className="space-y-4">
-            {env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+            {offersGoogle && env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
               <>
                 <p className="text-sm">{t("account.deleteGoogleHint")}</p>
                 <div
@@ -149,7 +155,11 @@ export function DeleteAccountCard({
             ) : null}
             {/* Apple-only accounts have nothing to re-confirm with on the web. */}
             <p className="text-sm text-muted-foreground">
-              {t("account.deleteSetPasswordHint")}{" "}
+              {t(
+                appleOnly
+                  ? "account.deleteAppleHint"
+                  : "account.deleteSetPasswordHint"
+              )}{" "}
               <Link
                 href={setPasswordHref}
                 className="inline-block py-3 font-medium text-primary underline"

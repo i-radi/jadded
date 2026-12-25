@@ -128,6 +128,40 @@ describe("DeleteAccountCard", () => {
     );
   });
 
+  it("offers Google only to accounts linked to it", () => {
+    mockEnv.NEXT_PUBLIC_GOOGLE_CLIENT_ID = "client";
+    open(
+      <DeleteAccountCard
+        email="a@b.eg"
+        hasPassword={false}
+        linkedProviders={["apple"]}
+      />
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "google" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(ar["account.deleteAppleHint"], { exact: false })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: ar["account.setPasswordBtn"] })
+    ).toBeInTheDocument();
+  });
+
+  it("offers Google to a linked account", () => {
+    mockEnv.NEXT_PUBLIC_GOOGLE_CLIENT_ID = "client";
+    open(
+      <DeleteAccountCard
+        email="a@b.eg"
+        hasPassword={false}
+        linkedProviders={["apple", "google"]}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "google" })).toBeInTheDocument();
+  });
+
   it("offers setting a password when Google is not available", () => {
     open(<DeleteAccountCard email="a@b.eg" hasPassword={false} />);
 

@@ -19,6 +19,7 @@ export function DeleteAccountActions() {
       <DeleteAccountCard
         email={user.email}
         hasPassword={user.hasPassword !== false}
+        linkedProviders={user.linkedProviders}
       />
     );
   }

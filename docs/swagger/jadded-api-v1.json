@@ -8463,6 +8463,7 @@
         "tags": [
           "Listings"
         ],
+        "summary": "Creates a listing. A `videoId` that can no longer be used is refused with 422 `VIDEO_NOT_FOUND`.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8671,6 +8672,7 @@
         "tags": [
           "Listings"
         ],
+        "summary": "Edits a listing. A `videoId` that can no longer be used is refused with 422 `VIDEO_NOT_FOUND`.",
         "parameters": [
           {
             "name": "id",

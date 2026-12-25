@@ -320,6 +320,11 @@ export function ListingForm({
       if (isAppError(error) && error.apiCode === "PROFILE_PHONE_REQUIRED") {
         setRequiresPhoneCompletion(true);
       }
+      if (isAppError(error) && error.apiCode === "VIDEO_NOT_FOUND") {
+        // Forget the dead upload; the changed payload needs a new idempotency key.
+        setVideoId(undefined);
+        setIdempotencyKey(crypto.randomUUID());
+      }
       if (
         isAppError(error) &&
         error.apiCode === "PHONE_VERIFICATION_REQUIRED"

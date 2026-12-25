@@ -15,7 +15,8 @@ export interface DashboardPeriod {
 export interface AdminDashboard {
   generatedAt: string;
   timeZone: string;
-  trackingSince: string;
+  /** `null` until contact tracking has started. */
+  trackingSince: string | null;
   snapshot: {
     activeIndividual: number;
     activeMerchant: number;

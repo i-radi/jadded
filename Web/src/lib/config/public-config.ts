@@ -10,6 +10,8 @@ export interface PublicConfig {
   freeDurationDays: number;
   videoMaxSeconds: number;
   videoMaxMb: number;
+  /** The terms version the API currently requires; `null` when unknown. */
+  termsVersion: string | null;
 }
 
 /** A missing or failed response means "paid plans disabled". */
@@ -21,6 +23,7 @@ export const FALLBACK_PUBLIC_CONFIG: PublicConfig = {
   freeDurationDays: 30,
   videoMaxSeconds: 30,
   videoMaxMb: 25,
+  termsVersion: null,
 };
 
 export const publicConfigQueryKey = ["public-config"] as const;
@@ -53,6 +56,10 @@ export function normalizePublicConfig(raw: unknown): PublicConfig {
       FALLBACK_PUBLIC_CONFIG.videoMaxSeconds
     ),
     videoMaxMb: numberOr(value.videoMaxMb, FALLBACK_PUBLIC_CONFIG.videoMaxMb),
+    termsVersion:
+      typeof value.termsVersion === "string" && value.termsVersion
+        ? value.termsVersion
+        : null,
   };
 }
 

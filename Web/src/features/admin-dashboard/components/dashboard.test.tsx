@@ -64,6 +64,38 @@ describe("admin dashboard", () => {
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
   });
 
+  it("says there is no data when tracking has not started", async () => {
+    getMock.mockResolvedValue({
+      generatedAt: "2026-12-25T12:00:00Z",
+      timeZone: "Africa/Cairo",
+      trackingSince: null,
+      snapshot: {
+        activeIndividual: 0,
+        activeMerchant: 0,
+        merchantShare: null,
+        awaitingReview: 0,
+        oldestReviewEnteredAt: null,
+        overdueListings: 0,
+        overdueReports: 0,
+        overdueProofs: 0,
+      },
+      periods: { today: period, last7: period, last30: period },
+    });
+
+    render(
+      <LanguageProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <DashboardKpis />
+        </QueryClientProvider>
+      </LanguageProvider>
+    );
+
+    expect(
+      await screen.findByText(en["adminDashboard.notEnoughDataNoDate"])
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/tracking since/)).not.toBeInTheDocument();
+  });
+
   it("accepts alert hours from 1 to 168 only", () => {
     expect(["1", "168"].every(isValidHours)).toBe(true);
     expect(["0", "169", "1.5", "", "x"].some(isValidHours)).toBe(false);

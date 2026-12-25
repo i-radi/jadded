@@ -112,6 +112,7 @@ public sealed class ListingsController : AppControllerBase
     public async Task<IActionResult> GetManaged(Guid id, CancellationToken ct) =>
         NewResult(await Mediator.Send(new GetManagedListingRequest(id), ct));
 
+    /// <summary>Creates a listing. A <c>videoId</c> that can no longer be used is refused with 422 <c>VIDEO_NOT_FOUND</c>.</summary>
     [HttpPost]
     [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status201Created)]
@@ -137,6 +138,7 @@ public sealed class ListingsController : AppControllerBase
                 body.VideoId),
             ct));
 
+    /// <summary>Edits a listing. A <c>videoId</c> that can no longer be used is refused with 422 <c>VIDEO_NOT_FOUND</c>.</summary>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<ApiResponse<ListingDetailDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]

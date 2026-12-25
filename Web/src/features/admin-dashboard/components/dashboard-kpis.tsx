@@ -163,12 +163,14 @@ export function DashboardKpis() {
             value={contacted.share === null ? "—" : percent(contacted.share)}
             hint={
               contacted.share === null
-                ? t("adminDashboard.notEnoughData").replace(
-                    "{date}",
-                    formatDate(data.trackingSince, lang, {
-                      dateStyle: "medium",
-                    })
-                  )
+                ? data.trackingSince
+                  ? t("adminDashboard.notEnoughData").replace(
+                      "{date}",
+                      formatDate(data.trackingSince, lang, {
+                        dateStyle: "medium",
+                      })
+                    )
+                  : t("adminDashboard.notEnoughDataNoDate")
                 : t("adminDashboard.cohort")
                     .replace("{contacted}", num(contacted.contacted))
                     .replace("{cohort}", num(contacted.cohort))
