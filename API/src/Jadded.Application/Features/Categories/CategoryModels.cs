@@ -11,7 +11,8 @@ public sealed record CategorySubcategoryDto(
     decimal MinAllowedPriceEgp,
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
-    int DisplayOrder);
+    int DisplayOrder,
+    bool AllowsVideo = false);
 
 public sealed record CategoryTreeDto(
     Guid Id,
@@ -25,4 +26,5 @@ public sealed record CategoryTreeDto(
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
     int DisplayOrder,
-    List<CategorySubcategoryDto> Subcategories);
+    List<CategorySubcategoryDto> Subcategories,
+    bool AllowsVideo = false);

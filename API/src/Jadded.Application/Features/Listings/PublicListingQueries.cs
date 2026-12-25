@@ -36,7 +36,8 @@ public sealed record FeedFilter(
     decimal? MinPrice,
     decimal? MaxPrice,
     bool IndividualsOnly,
-    string? Search);
+    string? Search,
+    bool HasVideo = false);
 
 /// <summary>Shared building blocks for everything a buyer can see: feed, detail, contact reveal and favorites.</summary>
 public static class PublicListingQueries
@@ -102,6 +103,11 @@ public static class PublicListingQueries
         if (filter.IndividualsOnly)
         {
             query = query.Where(l => !db.Users.Any(u => u.Id == l.SellerId && u.AccountType == UserAccountTypes.Merchant));
+        }
+
+        if (filter.HasVideo)
+        {
+            query = query.Where(l => db.ListingVideos.Any(v => v.ListingId == l.Id && v.RemovedAt == null));
         }
 
         return ListingSearch.Apply(db, query, filter.Search);
@@ -320,7 +326,8 @@ public static class PublicListingQueries
                 row.SellerIsVerifiedMerchant,
                 row.IsFavorite,
                 row.CreatedAt,
-                row.CoverThumbnailUrl));
+                row.CoverThumbnailUrl,
+                row.HasVideo));
         }
 
         return result;
@@ -371,6 +378,7 @@ public static class PublicListingQueries
                 SellerIsVerifiedMerchant = db.Users.Any(u => u.Id == l.SellerId && u.IsVerifiedMerchant),
                 IsFavorite = db.ListingFavorites.Any(f => f.UserId == viewerId && f.ListingId == l.Id),
                 CreatedAt = l.CreatedAt,
+                HasVideo = db.ListingVideos.Any(v => v.ListingId == l.Id && v.RemovedAt == null),
             });
     }
 
@@ -454,4 +462,5 @@ public sealed class PublicListingSummaryRow
     public bool SellerIsVerifiedMerchant { get; set; }
     public bool IsFavorite { get; set; }
     public DateTime CreatedAt { get; set; }
+    public bool HasVideo { get; set; }
 }

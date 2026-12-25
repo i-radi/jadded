@@ -64,6 +64,9 @@ export interface ModerationListingDetail {
   moderationNote?: string | null;
   photos: ModerationListingPhoto[];
   createdAt: string;
+  hasVideo?: boolean;
+  videoDurationSeconds?: number | null;
+  videoSizeBytes?: number | null;
 }
 
 export interface ModerationActionBody {
@@ -147,4 +150,7 @@ export interface AdminListingDetail {
   whatsAppClickCount?: number;
   reports: AdminListingReport[];
   history: AdminAuditEntry[];
+  hasVideo?: boolean;
+  videoDurationSeconds?: number | null;
+  videoSizeBytes?: number | null;
 }

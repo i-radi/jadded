@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -34,6 +35,7 @@ public sealed class ListingsController : AppControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? sort = null,
+        [FromQuery] bool hasVideo = false,
         CancellationToken ct = default) =>
         NewResult(await Mediator.Send(
             new ListPublicListingsRequest(
@@ -48,7 +50,8 @@ public sealed class ListingsController : AppControllerBase
                 search,
                 page,
                 pageSize,
-                sort),
+                sort,
+                hasVideo),
             ct));
 
     /// <summary>Public listing detail. Never returns the seller's phone number; see contact-reveal.</summary>
@@ -130,7 +133,8 @@ public sealed class ListingsController : AppControllerBase
                 body.DefectDescription,
                 body.HasDelivery,
                 body.AttributesJson,
-                body.Photos),
+                body.Photos,
+                body.VideoId),
             ct));
 
     [HttpPut("{id:guid}")]
@@ -155,7 +159,9 @@ public sealed class ListingsController : AppControllerBase
                 body.DefectDescription,
                 body.HasDelivery,
                 body.AttributesJson,
-                body.Photos),
+                body.Photos,
+                body.VideoId,
+                body.ChangesVideo),
             ct));
 
     [HttpPost("{id:guid}/mark-sold")]
@@ -247,6 +253,67 @@ public sealed class ListingsController : AppControllerBase
                 await stream.DisposeAsync();
             }
         }
+    }
+
+    /// <summary>One working-proof video: MP4, MOV or WebM.</summary>
+    [HttpPost("media/video")]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [VideoUploadGate]
+    [RequestSizeLimit(VideoUploadGateAttribute.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = VideoUploadGateAttribute.MaxRequestBytes)]
+    [ProducesResponseType<ApiResponse<UploadListingVideoResponse>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> UploadVideo(IFormFile? file, CancellationToken ct)
+    {
+        await using var stream = file?.OpenReadStream();
+        return NewResult(await Mediator.Send(new UploadListingVideoRequest(stream, file?.Length ?? 0), ct));
+    }
+
+    /// <summary>A short-lived address to play the listing's video.</summary>
+    [HttpGet("{id:guid}/video")]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<ListingVideoLinkDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> GetVideo(Guid id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "private, no-store";
+        return NewResult(await Mediator.Send(new GetListingVideoRequest(id), ct));
+    }
+
+    /// <summary>Where a signed address of the local storage provider points (development).</summary>
+    [HttpGet("{id:guid}/video/content")]
+    [AllowAnonymous]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> GetVideoContent(
+        Guid id,
+        [FromQuery] Guid video,
+        [FromQuery] long expires,
+        [FromQuery] string? signature,
+        [FromServices] IApplicationDBContext db,
+        [FromServices] IFileStorage fileStorage,
+        [FromServices] TimeProvider clock,
+        CancellationToken ct)
+    {
+        var row = LocalVideoLinks.IsValid(video, expires, signature, clock.GetUtcNow())
+            ? await db.ListingVideos.AsNoTracking().FirstOrDefaultAsync(v => v.Id == video && v.ListingId == id && v.RemovedAt == null, ct)
+            : null;
+        var stream = row is null ? null : await fileStorage.OpenReadAsync(row.StorageKey, ct);
+        if (stream is null)
+        {
+            return NotFound(ApiErrorResponse.Create(
+                ApiErrorCodes.ListingNotFound,
+                "Video not found.",
+                requestId: HttpContext.TraceIdentifier));
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return File(stream, row!.ContentType, enableRangeProcessing: true);
     }
 
     [HttpGet("media/{ownerId:regex(^[[a-f0-9]]{{32}}$)}/{fileName:regex(^[[a-f0-9]]{{32}}(_t){{0,1}}\\.(jpg|png|webp)$)}")]

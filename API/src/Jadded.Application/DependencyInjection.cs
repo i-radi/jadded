@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<EmailOtpService>();
         services.AddScoped<PasswordChangedNotifier>();
         services.AddScoped<FilePurgeProcessor>();
+        services.AddScoped<Features.Listings.VideoPurgeProcessor>();
         services.AddScoped<SocialLoginService>();
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<CsvExporter>();

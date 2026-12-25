@@ -1,4 +1,5 @@
 {
   "NSCameraUsageDescription": "يستخدم جَدِّد الكاميرا لتصوير الأغراض التي تعرضها للبيع.",
-  "NSPhotoLibraryUsageDescription": "يستخدم جَدِّد صورك لإضافتها إلى إعلاناتك وملفك الشخصي."
+  "NSPhotoLibraryUsageDescription": "يستخدم جَدِّد صورك لإضافتها إلى إعلاناتك وملفك الشخصي.",
+  "NSMicrophoneUsageDescription": "يستخدم جَدِّد الميكروفون علشان فيديوهات أغراضك يبقى فيها صوت."
 }

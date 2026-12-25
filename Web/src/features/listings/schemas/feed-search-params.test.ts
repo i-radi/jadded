@@ -19,6 +19,7 @@ const NO_FILTERS: FeedFilterState = {
   maxPrice: null,
   radius: null,
   sort: null,
+  hasVideo: null,
   q: "",
   page: 1,
 };
@@ -110,6 +111,7 @@ describe("buildFeedQuery", () => {
         maxPrice: 4000,
         radius: "0",
         sort: "price_asc",
+        hasVideo: true,
         q: "  توشيبا  ",
         page: 2,
       },
@@ -126,6 +128,7 @@ describe("buildFeedQuery", () => {
       individualsOnly: true,
       search: "توشيبا",
       sort: "price_asc",
+      hasVideo: true,
       page: 2,
     });
   });

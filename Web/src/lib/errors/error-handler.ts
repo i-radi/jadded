@@ -40,6 +40,18 @@ const STORY056_ERROR_KEYS: Record<string, WebTranslationKey> = {
   PRIVATE_STORAGE_UNCONFIGURED: "err.privateStorageUnconfigured",
 };
 
+/** Listing video codes (STORY-038). */
+const STORY038_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  VIDEO_TOO_LARGE: "err.videoTooLarge",
+  VIDEO_TYPE_NOT_ALLOWED: "err.videoTypeNotAllowed",
+  VIDEO_UNREADABLE: "err.videoUnreadable",
+  VIDEO_TOO_LONG: "err.videoTooLong",
+  VIDEO_UPLOAD_LIMIT: "err.videoUploadLimit",
+  VIDEO_UPLOAD_BUSY: "err.videoUploadBusy",
+  VIDEO_NOT_ALLOWED_FOR_CATEGORY: "err.videoNotAllowedForCategory",
+  STORAGE_QUOTA_EXCEEDED: "err.storageQuotaExceeded",
+};
+
 /** Blocking and admin phone codes (STORY-060). */
 const STORY060_ERROR_KEYS: Record<string, WebTranslationKey> = {
   USER_BLOCKED: "err.userBlocked",
@@ -299,6 +311,7 @@ export function getUserFriendlyErrorMessage(
       ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
         STORY052_ERROR_KEYS[error.apiCode] ??
         STORY056_ERROR_KEYS[error.apiCode] ??
+        STORY038_ERROR_KEYS[error.apiCode] ??
         STORY060_ERROR_KEYS[error.apiCode] ??
         STORY058_ERROR_KEYS[error.apiCode])
       : undefined;

@@ -42,6 +42,11 @@ const FREE_MODE_NUMBER_FIELDS = [
   { name: "freeDurationDays", labelKey: "adminPlans.freeDurationDays", max: 365 },
 ] as const;
 
+const VIDEO_FIELDS = [
+  { name: "videoMaxSeconds", labelKey: "video.maxSecondsLabel", min: 5, max: 60 },
+  { name: "videoMaxMb", labelKey: "video.maxMbLabel", min: 1, max: 25 },
+] as const;
+
 const MOBILE_FIELDS = [
   { name: "minVersionIos", labelKey: "adminPlans.minVersionIos" },
   { name: "minVersionAndroid", labelKey: "adminPlans.minVersionAndroid" },
@@ -225,6 +230,35 @@ function FlagsFormBody({
                   type="number"
                   inputMode="numeric"
                   min={1}
+                  max={max}
+                  step={1}
+                  dir="ltr"
+                  aria-invalid={!!errors[name]}
+                  {...form.register(name, { valueAsNumber: true })}
+                />
+                {errors[name] ? (
+                  <p className="text-start text-xs text-destructive">
+                    {errors[name].message}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+          <legend className="px-1 text-sm font-semibold">
+            {t("video.settingsTitle")}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {VIDEO_FIELDS.map(({ name, labelKey, min, max }) => (
+              <div key={name} className="space-y-2">
+                <Label htmlFor={`flags-${name}`}>{t(labelKey)}</Label>
+                <Input
+                  id={`flags-${name}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={min}
                   max={max}
                   step={1}
                   dir="ltr"

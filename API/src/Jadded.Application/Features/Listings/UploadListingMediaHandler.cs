@@ -50,9 +50,7 @@ public sealed partial class UploadListingMediaHandler(
         var maxTotalBytes = storageOptions.Value.MaxTotalStorageBytes;
         if (maxTotalBytes > 0)
         {
-            var usedBytes = await db.ListingPhotos
-                .AsNoTracking()
-                .SumAsync(p => (long?)(p.SizeBytes + p.ThumbnailSizeBytes), cancellationToken) ?? 0L;
+            var usedBytes = await StorageUsage.BytesAsync(db, cancellationToken);
 
             if (usedBytes + incomingBytes > maxTotalBytes)
             {

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Files;
+using Jadded.Application.Features.Listings;
 using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Users;
@@ -156,7 +157,7 @@ public sealed class AccountDeletionService(IApplicationDBContext db)
         var notBefore = hasOpenReport ? now.Add(EvidenceHold) : now;
 
         var owner = userId.ToString("N");
-        foreach (var prefix in new[] { $"listings/{owner}/", $"{UserAvatarStorage.Prefix}/{owner}/", $"{PaymentProofStorage.Prefix}/{owner}/" })
+        foreach (var prefix in new[] { $"listings/{owner}/", $"{UserAvatarStorage.Prefix}/{owner}/", $"{PaymentProofStorage.Prefix}/{owner}/", $"{ListingVideos.Prefix}/{owner}/" })
         {
             await PendingFileDeletions.QueueAsync(db, prefix, isPrefix: true, notBefore, now, cancellationToken);
         }

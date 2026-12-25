@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/hooks/use-i18n";
+import { AdminListingVideo } from "@/features/admin-moderation/components/admin-listing-video";
 import { resolveModerationMediaUrl } from "@/features/admin-moderation/api/admin-moderation-api";
 import {
   useApproveListing,
@@ -186,6 +187,15 @@ export function ModerationReviewDrawer({
                     ))}
                   </div>
                 </div>
+              ) : null}
+
+              {detail.hasVideo ? (
+                <AdminListingVideo
+                  listingId={detail.id}
+                  title={detail.title}
+                  durationSeconds={detail.videoDurationSeconds}
+                  sizeBytes={detail.videoSizeBytes}
+                />
               ) : null}
 
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">

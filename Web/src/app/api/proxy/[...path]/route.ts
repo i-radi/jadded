@@ -5,6 +5,8 @@ import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
 import { LANG_COOKIE, parseLang } from "@/lib/i18n/lang";
 import { getAccessToken } from "@/lib/auth/session";
 
+const VIDEO_UPLOAD_TIMEOUT_MS = 180_000;
+
 async function handleProxy(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
@@ -19,6 +21,12 @@ async function handleProxy(
     request.headers.get("x-request-id") ??
     request.headers.get("x-correlation-id") ??
     crypto.randomUUID();
+
+  // A phone video over mobile data does not fit the default timeout (STORY-038).
+  const timeoutMs =
+    request.method === "POST" && targetPath === "listings/media/video"
+      ? VIDEO_UPLOAD_TIMEOUT_MS
+      : env.API_TIMEOUT_MS;
 
   const body =
     request.method === "GET" || request.method === "HEAD"
@@ -39,6 +47,9 @@ async function handleProxy(
       "Accept-Language",
       parseLang(request.cookies.get(LANG_COOKIE)?.value)
     );
+    // Video seeking against the local storage provider (development).
+    const range = request.headers.get("range");
+    if (range) headers.set("Range", range);
     if (token) headers.set("Authorization", `Bearer ${token}`);
     for (const [name, value] of Object.entries(
       clientIpHeaders(request.headers)
@@ -54,7 +65,7 @@ async function handleProxy(
       headers: buildHeaders(token),
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
   try {
@@ -89,6 +100,10 @@ async function handleProxy(
     // CSV exports are downloads: the file name travels in this header.
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) responseHeaders.set("Content-Disposition", disposition);
+    for (const name of ["Content-Range", "Accept-Ranges"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
     const cacheControl = upstream.headers.get("cache-control");
     if (cacheControl) {
       responseHeaders.set("Cache-Control", cacheControl);

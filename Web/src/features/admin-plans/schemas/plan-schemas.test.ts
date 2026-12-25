@@ -107,6 +107,8 @@ describe("feature flags schema", () => {
     freeLimitIndividual: 5,
     freeLimitMerchant: 3,
     freeDurationDays: 30,
+    videoMaxSeconds: 30,
+    videoMaxMb: 25,
     minVersionIos: "",
     minVersionAndroid: "",
     storeUrlIos: "",
@@ -181,5 +183,34 @@ describe("datetime-local helpers", () => {
     expect(isoToLocalInput("garbage")).toBe("");
     expect(localInputToIso("")).toBeNull();
     expect(localInputToIso("garbage")).toBeNull();
+  });
+});
+
+describe("video limits (STORY-038)", () => {
+  const schema = createFeatureFlagsSchema(t);
+
+  it("defaults and bounds the two settings", () => {
+    const base = toFeatureFlagsFormValues({
+      launchPromoEnabled: false,
+      launchPromoPlanCode: "",
+      launchPromoEndsAt: null,
+      singleBoostPriceEgp: 50,
+      requireWhatsAppOtpOnFirstListing: false,
+      paidPlansEnabled: false,
+      individualsOnlyDefault: false,
+      freeLimitIndividual: 5,
+      freeLimitMerchant: 3,
+      freeDurationDays: 30,
+    });
+    expect(base).toMatchObject({ videoMaxSeconds: 30, videoMaxMb: 25 });
+    for (const bad of [
+      { videoMaxSeconds: 4 },
+      { videoMaxSeconds: 61 },
+      { videoMaxMb: 0 },
+      { videoMaxMb: 26 },
+    ]) {
+      expect(schema.safeParse({ ...base, ...bad }).success).toBe(false);
+    }
+    expect(schema.safeParse(base).success).toBe(true);
   });
 });

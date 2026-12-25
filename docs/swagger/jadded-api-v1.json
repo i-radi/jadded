@@ -1949,6 +1949,90 @@
         }
       }
     },
+    "/api/admin/listings/{id}/video": {
+      "delete": {
+        "tags": [
+          "AdminListings"
+        ],
+        "summary": "Removes only the listing's video.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveListingVideoBody"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveListingVideoBody"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveListingVideoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/listings/moderation/export": {
       "get": {
         "tags": [
@@ -8302,6 +8386,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "hasVideo",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -10067,6 +10159,252 @@
         }
       }
     },
+    "/api/listings/media/video": {
+      "post": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "One working-proof video: MP4, MOV or WebM.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUploadListingVideoResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUploadListingVideoResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfUploadListingVideoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/listings/{id}/video": {
+      "get": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "A short-lived address to play the listing's video.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingVideoLinkDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingVideoLinkDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfListingVideoLinkDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/listings/media/{ownerId}/{fileName}": {
       "get": {
         "tags": [
@@ -11287,6 +11625,10 @@
               "string"
             ],
             "format": "int32"
+          },
+          "allowsVideo": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -11691,6 +12033,33 @@
           },
           "canResubmit": {
             "type": "boolean"
+          },
+          "hasVideo": {
+            "type": "boolean"
+          },
+          "videoRemovedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "videoDurationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "videoSizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -12986,6 +13355,31 @@
           }
         }
       },
+      "ApiResponseOfListingVideoLinkDto": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ListingVideoLinkDto"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiResponseOfListOfCategoryTreeDto": {
         "required": [
           "data"
@@ -13860,6 +14254,31 @@
           }
         }
       },
+      "ApiResponseOfUploadListingVideoResponse": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UploadListingVideoResponse"
+              }
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "default": ""
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiResponseOfVerifyWhatsappOtpResponse": {
         "required": [
           "data"
@@ -14213,6 +14632,10 @@
               "string"
             ],
             "format": "int32"
+          },
+          "allowsVideo": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -14294,6 +14717,10 @@
             "items": {
               "$ref": "#/components/schemas/CategorySubcategoryDto"
             }
+          },
+          "allowsVideo": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -14453,6 +14880,12 @@
             ],
             "format": "int32",
             "default": 100
+          },
+          "allowsVideo": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -14572,6 +15005,13 @@
             "items": {
               "$ref": "#/components/schemas/ListingPhotoInput"
             }
+          },
+          "videoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -14999,6 +15439,24 @@
               "null",
               "string"
             ]
+          },
+          "videoMaxSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 30
+          },
+          "videoMaxMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 25
           }
         }
       },
@@ -15418,6 +15876,33 @@
           },
           "canResubmit": {
             "type": "boolean"
+          },
+          "hasVideo": {
+            "type": "boolean"
+          },
+          "videoRemovedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "videoDurationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "videoSizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -15502,6 +15987,26 @@
           },
           "isCover": {
             "type": "boolean"
+          }
+        }
+      },
+      "ListingVideoLinkDto": {
+        "required": [
+          "url",
+          "expiresAt",
+          "contentType"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contentType": {
+            "type": "string"
           }
         }
       },
@@ -16777,6 +17282,24 @@
           "termsVersion": {
             "type": "string",
             "default": "2026-12-25"
+          },
+          "videoMaxSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 30
+          },
+          "videoMaxMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 25
           }
         }
       },
@@ -16917,6 +17440,10 @@
           },
           "isSellerBlocked": {
             "type": "boolean"
+          },
+          "hasVideo": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17107,6 +17634,10 @@
               "null",
               "string"
             ]
+          },
+          "hasVideo": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17252,6 +17783,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RemoveListingVideoBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -18428,6 +18970,12 @@
             ],
             "format": "int32",
             "default": 100
+          },
+          "allowsVideo": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -18585,6 +19133,24 @@
               "null",
               "string"
             ]
+          },
+          "videoMaxSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "videoMaxMb": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -18660,6 +19226,13 @@
             "items": {
               "$ref": "#/components/schemas/ListingPhotoInput"
             }
+          },
+          "videoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -18816,6 +19389,36 @@
             "items": {
               "$ref": "#/components/schemas/UploadedListingMediaItemDto"
             }
+          }
+        }
+      },
+      "UploadListingVideoResponse": {
+        "required": [
+          "videoId",
+          "durationSeconds",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

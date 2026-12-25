@@ -106,6 +106,7 @@ public sealed class GetAdminListingHandler(IApplicationDBContext db, TimeProvide
             detail = detail with { Status = ListingStatuses.Expired };
         }
 
+        detail = await ListingVideos.DescribeAsync(db, detail, cancellationToken);
         return Success(new AdminListingDetailDto(detail)
         {
             SellerEmail = seller.Email,

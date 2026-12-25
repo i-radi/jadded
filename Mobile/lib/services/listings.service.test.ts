@@ -294,10 +294,13 @@ describe('listings.service', () => {
 
       await listPublicListings({ sort: 'price_asc' })
       await listPublicListings({ sort: 'nearest' })
+      await listPublicListings({ hasVideo: true })
 
       const urls = (global.fetch as jest.Mock).mock.calls.map((call) => String(call[0]))
       expect(urls[0]).toContain('sort=price_asc')
       expect(urls[1]).not.toContain('sort=')
+      expect(urls[1]).not.toContain('hasVideo')
+      expect(urls[2]).toContain('hasVideo=true')
     })
 
     it('listPublicListings caps search at 100 characters', async () => {

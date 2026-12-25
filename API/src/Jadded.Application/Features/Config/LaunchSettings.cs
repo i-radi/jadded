@@ -18,6 +18,15 @@ public static class LaunchSettings
     public const string StoreUrlIosKey = "Mobile.StoreUrlIos";
     public const string StoreUrlAndroidKey = "Mobile.StoreUrlAndroid";
 
+    public const string VideoMaxSecondsKey = "Listings.VideoMaxSeconds";
+    public const string VideoMaxMbKey = "Listings.VideoMaxMb";
+    public const int DefaultVideoMaxSeconds = 30;
+    public const int MinVideoSeconds = 5;
+    public const int MaxVideoSeconds = 60;
+    public const int DefaultVideoMaxMb = 25;
+    public const int MinVideoMb = 1;
+    public const int MaxVideoMb = 25;
+
     public const bool DefaultPaidPlansEnabled = false;
     public const int DefaultFreeLimitIndividual = 5;
     public const int DefaultFreeLimitMerchant = 3;
@@ -48,8 +57,14 @@ public static class LaunchSettings
         return AppSettingValues.ParseBool(raw, DefaultPaidPlansEnabled);
     }
 
-    public static async Task<PublicConfigDto> ReadAsync(IAppSettingsStore store, CancellationToken ct) =>
-        new(
+    public static async Task<(int MaxSeconds, int MaxMb)> ReadVideoLimitsAsync(IAppSettingsStore store, CancellationToken ct) =>
+        (Math.Clamp(await store.GetPositiveIntAsync(VideoMaxSecondsKey, DefaultVideoMaxSeconds, ct), MinVideoSeconds, MaxVideoSeconds),
+         Math.Clamp(await store.GetPositiveIntAsync(VideoMaxMbKey, DefaultVideoMaxMb, ct), MinVideoMb, MaxVideoMb));
+
+    public static async Task<PublicConfigDto> ReadAsync(IAppSettingsStore store, CancellationToken ct)
+    {
+        var video = await ReadVideoLimitsAsync(store, ct);
+        return new(
             await store.IsPaidPlansEnabledAsync(ct),
             await store.GetBoolAsync(IndividualsOnlyDefaultKey, DefaultIndividualsOnlyDefault, ct),
             await store.GetPositiveIntAsync(FreeLimitIndividualKey, DefaultFreeLimitIndividual, ct),
@@ -58,7 +73,10 @@ public static class LaunchSettings
             await store.GetOptionalAsync(MinVersionIosKey, ct),
             await store.GetOptionalAsync(MinVersionAndroidKey, ct),
             await store.GetOptionalAsync(StoreUrlIosKey, ct),
-            await store.GetOptionalAsync(StoreUrlAndroidKey, ct));
+            await store.GetOptionalAsync(StoreUrlAndroidKey, ct),
+            VideoMaxSeconds: video.MaxSeconds,
+            VideoMaxMb: video.MaxMb);
+    }
 
     /// <summary>Null when the setting is missing or empty.</summary>
     private static async Task<string?> GetOptionalAsync(this IAppSettingsStore store, string key, CancellationToken ct)
@@ -78,4 +96,6 @@ public sealed record PublicConfigDto(
     string? MinVersionAndroid = null,
     string? StoreUrlIos = null,
     string? StoreUrlAndroid = null,
-    string TermsVersion = LegalDocuments.CurrentVersion);
+    string TermsVersion = LegalDocuments.CurrentVersion,
+    int VideoMaxSeconds = LaunchSettings.DefaultVideoMaxSeconds,
+    int VideoMaxMb = LaunchSettings.DefaultVideoMaxMb);

@@ -14,7 +14,7 @@ public sealed class ReadEndpointTests(PostgresApiFixture fixture) : IClassFixtur
         (string? Token, string[] Urls)[] calls =
         [
             (null, ["/health/ready", "/health/jobs", "/api/config/public", "/api/categories", "/api/geo/catalog", "/api/geo/active",
-                "/api/listings", "/api/listings?search=a&minPrice=1&individualsOnly=true", "/api/listings?sort=newest&search=%D8%BA%D8%B3%D8%A7%D9%84%D8%A9", "/api/listings?sort=price_asc", "/api/listings?sort=price_desc", "/api/subscriptions/plans"]),
+                "/api/listings", "/api/listings?search=a&minPrice=1&individualsOnly=true", "/api/listings?sort=newest&search=%D8%BA%D8%B3%D8%A7%D9%84%D8%A9", "/api/listings?sort=price_asc", "/api/listings?sort=price_desc", "/api/listings?hasVideo=true", "/api/subscriptions/plans"]),
             (user.AccessToken, ["/api/auth/me", "/api/listings/mine", "/api/listings/quota", "/api/favorites", "/api/blocks",
                 "/api/subscriptions/me", "/api/subscriptions/payment-options"]),
             (admin.AccessToken, ["/api/admin/users/paged", "/api/admin/users/paged?search=a", "/api/admin/listings/paged?search=a",

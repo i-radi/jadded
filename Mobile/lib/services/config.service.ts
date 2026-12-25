@@ -13,6 +13,9 @@ export interface PublicConfig {
   storeUrlAndroid?: string | null
   /** Version of the Terms and Privacy Policy now in force. */
   termsVersion?: string | null
+  /** Limits for the working-proof video. */
+  videoMaxSeconds?: number
+  videoMaxMb?: number
 }
 
 export async function getPublicConfig(): Promise<PublicConfig> {

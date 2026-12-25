@@ -44,6 +44,7 @@ export const discoveryApi = {
         individualsOnly: query.individualsOnly ? true : undefined,
         search: query.search,
         sort: query.sort,
+        hasVideo: query.hasVideo,
         page: query.page,
         pageSize: query.pageSize,
       },

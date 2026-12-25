@@ -44,6 +44,13 @@ export interface UploadListingMediaResponse {
   files: UploadedListingMedia[];
 }
 
+/** `POST /listings/media/video` */
+export interface UploadListingVideoResponse {
+  videoId: string;
+  durationSeconds: number;
+  sizeBytes: number;
+}
+
 export interface SellerQuotaStatus {
   activeListingsCount: number;
   /** `null` = unlimited (paid plans). */
@@ -66,6 +73,8 @@ export interface CreateListingPayload {
   defectDescription?: string | null;
   attributesJson: string;
   photos: ListingPhotoDto[];
+  /** Update: omitted = keep, `null` = remove, an id = replace (STORY-038). */
+  videoId?: string | null;
 }
 
 export interface SellerListingSummary {
@@ -125,6 +134,9 @@ export interface ListingDetail {
   canResubmit?: boolean;
   photos: ListingPhotoDto[];
   createdAt: string;
+  hasVideo?: boolean;
+  /** Why an Admin removed the video; cleared when a new one is attached. */
+  videoRemovedReason?: string | null;
 }
 
 export interface CategoryAttributeField {
@@ -145,6 +157,7 @@ export interface CategoryOption {
   attributeSchemaJson: string;
   minAllowedPriceEgp: number;
   subcategories?: CategoryOption[];
+  allowsVideo?: boolean;
 }
 
 export interface GeoDistrictOption {
@@ -224,6 +237,7 @@ export interface PublicListingSummary {
   sellerIsVerifiedMerchant: boolean;
   isFavorite: boolean;
   createdAt: string;
+  hasVideo?: boolean;
 }
 
 export interface PublicListingPhoto {
@@ -274,6 +288,7 @@ export interface PublicListingDetail {
   isSellerBlocked?: boolean;
   createdAt: string;
   approvedAt: string | null;
+  hasVideo?: boolean;
 }
 
 /** Query string contract of `GET /api/listings`. */
@@ -291,6 +306,7 @@ export interface PublicFeedQuery {
   sort?: "newest" | "price_asc" | "price_desc";
   page: number;
   pageSize: number;
+  hasVideo?: true;
 }
 
 export type ContactChannel = "phone" | "whatsapp";

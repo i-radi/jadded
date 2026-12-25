@@ -16,8 +16,10 @@ import {
   Store,
   Truck,
   User,
+  Video,
 } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
+import { ListingVideoPlayer } from "@/components/shared/listing-video-player";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -161,6 +163,13 @@ export function ListingDetailView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="min-w-0 space-y-5 lg:col-span-3">
           <ListingGallery photos={listing.photos} title={listing.title} />
+          {listing.hasVideo ? (
+            <ListingVideoPlayer
+              key={listing.id}
+              listingId={listing.id}
+              title={listing.title}
+            />
+          ) : null}
 
           <section
             aria-labelledby="condition-card-title"
@@ -251,6 +260,12 @@ export function ListingDetailView({
                 </Badge>
               ) : null}
               <Badge variant="secondary">{categoryName}</Badge>
+              {listing.hasVideo ? (
+                <Badge variant="outline" className="gap-1">
+                  <Video className="size-3" aria-hidden="true" />
+                  {t("video.badge")}
+                </Badge>
+              ) : null}
             </div>
 
             <h1 className="break-words text-xl leading-snug font-bold tracking-tight sm:text-2xl">

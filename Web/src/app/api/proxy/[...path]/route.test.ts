@@ -158,3 +158,29 @@ describe("BFF proxy — CSV exports (STORY-057)", () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
   });
 });
+
+describe("BFF proxy — listing video (STORY-038)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("gives only the video upload 180 seconds", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    for (const path of ["listings/media/video", "listings/media"]) {
+      await POST(
+        new NextRequest(`http://localhost/api/proxy/${path}`, {
+          method: "POST",
+          body: "x",
+        }),
+        context(path.split("/"))
+      );
+    }
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([180_000, 5000]);
+  });
+});

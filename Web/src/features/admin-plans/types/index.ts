@@ -32,4 +32,6 @@ export interface FeatureFlags {
   minVersionAndroid?: string | null;
   storeUrlIos?: string | null;
   storeUrlAndroid?: string | null;
+  videoMaxSeconds?: number;
+  videoMaxMb?: number;
 }

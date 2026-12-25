@@ -114,7 +114,8 @@ public sealed partial class GetPublicListingHandler(
             isOwner,
             listing.CreatedAt,
             listing.ApprovedAt,
-            isSellerBlocked));
+            isSellerBlocked,
+            await db.ListingVideos.AnyAsync(v => v.ListingId == listing.Id && v.RemovedAt == null, cancellationToken)));
     }
 
     /// <summary>Admins, crawlers and link previews are not views. A failure never fails the page.</summary>
@@ -155,7 +156,7 @@ public sealed partial class GetPublicListingHandler(
         }
     }
 
-    [GeneratedRegex("bot|crawler|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|headless|curl|wget", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<!cu)bot(?![a-z])|crawler|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|headless|curl|wget", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Crawler();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A view of listing {ListingId} was not counted: {Error}")]

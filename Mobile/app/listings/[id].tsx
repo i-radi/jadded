@@ -30,6 +30,7 @@ import {
 } from 'phosphor-react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SellerBadge } from '@/components/listings/ListingCard'
+import { ListingVideoPlayer } from '@/components/listings/ListingVideoPlayer'
 import { ReportListingModal } from '@/components/listings/ReportListingModal'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card } from '@/components/ui/Primitives'
@@ -412,6 +413,7 @@ export default function ListingDetailScreen() {
             <Text style={s.price}>{t('discovery.priceEgp', { price: formatPriceNumber(detail.priceEgp) })}</Text>
             {detail.isNegotiable ? <Badge label={t('discovery.negotiable')} tone="neutral" /> : null}
             {detail.hasDelivery ? <Badge label={t('discovery.delivery')} tone="neutral" /> : null}
+            {detail.hasVideo ? <Badge label={t('video.badge')} tone="success" /> : null}
           </View>
 
           <View style={s.metaRow}>
@@ -427,6 +429,8 @@ export default function ListingDetailScreen() {
             </View>
           </View>
           <Text style={[s.metaTxt, rtlText(isRTL)]}>{categoryName}</Text>
+
+          {detail.hasVideo ? <ListingVideoPlayer key={detail.id} listingId={detail.id} /> : null}
 
           <Card style={s.sectionCard}>
             <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('detail.conditionCard')}</Text>

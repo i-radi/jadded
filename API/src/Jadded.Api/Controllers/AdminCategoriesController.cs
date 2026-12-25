@@ -61,7 +61,8 @@ public sealed class AdminCategoriesController : AppControllerBase
                 body.AutoApproveMaxPriceEgp,
                 body.ForceAdminReview,
                 body.IsActive,
-                body.DisplayOrder),
+                body.DisplayOrder,
+                body.AllowsVideo),
             ct));
 
     [HttpPut("{id:guid}")]
@@ -84,7 +85,8 @@ public sealed class AdminCategoriesController : AppControllerBase
                 body.AutoApproveMaxPriceEgp,
                 body.ForceAdminReview,
                 body.IsActive,
-                body.DisplayOrder),
+                body.DisplayOrder,
+                body.AllowsVideo),
             ct));
 
     [HttpPatch("{id:guid}/status")]

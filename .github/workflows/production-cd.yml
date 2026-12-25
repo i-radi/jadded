@@ -443,6 +443,8 @@ jobs:
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
           MEDIA_PUBLIC_ORIGINS: ${{ vars.MEDIA_PUBLIC_ORIGINS || vars.MEDIA_PUBLIC_ORIGIN || '' }}
+          # Host of the signed video URLs (private bucket): https://<account id>.r2.cloudflarestorage.com
+          MEDIA_PRIVATE_ORIGINS: ${{ vars.MEDIA_PRIVATE_ORIGINS || '' }}
           HAS_BFF_SECRET: ${{ needs.deploy-api.outputs.bff_secret }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN_WEB || vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
           # Universal / app links: each /.well-known file answers 404 until its pair is set.
@@ -473,6 +475,11 @@ jobs:
           # Public media hosts allowed by the Content-Security-Policy.
           if [ -n "${MEDIA_PUBLIC_ORIGINS}" ] && [[ "${MEDIA_PUBLIC_ORIGINS}" != *"|"* ]]; then
             ENV_VARS="${ENV_VARS}|MEDIA_PUBLIC_ORIGINS=${MEDIA_PUBLIC_ORIGINS}"
+          fi
+          if [ -n "${MEDIA_PRIVATE_ORIGINS}" ] && [[ "${MEDIA_PRIVATE_ORIGINS}" != *"|"* ]]; then
+            ENV_VARS="${ENV_VARS}|MEDIA_PRIVATE_ORIGINS=${MEDIA_PRIVATE_ORIGINS}"
+          else
+            echo "::warning::Repository variable MEDIA_PRIVATE_ORIGINS is not set: the Content-Security-Policy allows video from any https origin."
           fi
           for NAME in APPLE_TEAM_ID IOS_BUNDLE_ID ANDROID_PACKAGE_NAME ANDROID_CERT_SHA256; do
             VALUE="${!NAME}"

@@ -155,6 +155,13 @@ export const adminModerationApi = {
     await apiClient.post<void>(`/admin/listings/${id}/takedown`, { reason });
   },
 
+  removeListingVideo: async (id: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) return;
+    await apiClient.delete<void>(`/admin/listings/${id}/video`, {
+      body: { reason },
+    });
+  },
+
   listModerationQueuePaged: async (
     params: DataTableQueryParams
   ): Promise<PaginatedResponse<ModerationQueueItem>> => {

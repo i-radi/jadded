@@ -390,7 +390,7 @@ public sealed class AccountProtectionTests
         Assert.Null((await kit.Db.UserExternalLogins.IgnoreQueryFilters().SingleAsync()).ProviderEmail);
         var queued = await kit.Db.PendingFileDeletions.OrderBy(x => x.StorageKey).ToListAsync();
         Assert.Equal(
-            [$"avatars/{user.Id:N}/", $"listings/{user.Id:N}/", $"payment-proofs/{user.Id:N}/"],
+            [$"avatars/{user.Id:N}/", $"listings/{user.Id:N}/", $"payment-proofs/{user.Id:N}/", $"videos/{user.Id:N}/"],
             queued.Select(x => x.StorageKey));
         Assert.All(queued, x =>
         {

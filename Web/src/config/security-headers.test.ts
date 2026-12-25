@@ -64,3 +64,23 @@ describe("buildContentSecurityPolicy", () => {
     expect(names).not.toContain("Cross-Origin-Opener-Policy");
   });
 });
+
+describe("media-src (STORY-038)", () => {
+  it("allows any https video until the private host is configured", () => {
+    expect(
+      directive(buildContentSecurityPolicy({}), "media-src")
+    ).toEqual(["'self'", "blob:", "https:"]);
+  });
+
+  it("limits video to the private storage host", () => {
+    expect(
+      directive(
+        buildContentSecurityPolicy({
+          privateMediaOrigins: "https://acc.r2.cloudflarestorage.com/",
+          apiBaseUrl: "http://localhost:5000/api",
+        }),
+        "media-src"
+      )
+    ).toEqual(["'self'", "blob:", "https://acc.r2.cloudflarestorage.com"]);
+  });
+});

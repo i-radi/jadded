@@ -22,7 +22,8 @@ public sealed record ListPublicListingsRequest(
     string? Search = null,
     int Page = 1,
     int PageSize = 20,
-    string? Sort = null) : IRequest<Response<PagedResult<PublicListingSummaryDto>>>;
+    string? Sort = null,
+    bool HasVideo = false) : IRequest<Response<PagedResult<PublicListingSummaryDto>>>;
 
 /// <summary>
 /// Public discovery feed (STORY-021/022). Results never leave the scope governorate, whatever the seller's plan.
@@ -109,7 +110,7 @@ public sealed class ListPublicListingsHandler(
             request.MinPrice,
             request.MaxPrice,
             request.IndividualsOnly,
-            request.Search);
+            request.Search, request.HasVideo);
 
         var listings = PublicListingQueries.Filtered(db, now, filter);
         if (currentUser.IsAuthenticated)

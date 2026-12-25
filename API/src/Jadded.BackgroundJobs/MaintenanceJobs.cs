@@ -191,6 +191,21 @@ public sealed class ThumbnailBackfillJob(
 
 /// <summary>Moves private files out of the public bucket, then deletes the files queued for deletion.</summary>
 [AutomaticRetry(Attempts = 0)]
+public sealed class VideoPurgeJob(
+    IServiceScopeFactory scopes,
+    ILogger<VideoPurgeJob> logger)
+{
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
+        DistributedJobRunner.RunRecurringAsync(
+            scopes,
+            "job:video-purge",
+            "video-purge",
+            TimeSpan.FromMinutes(10),
+            logger,
+            (services, ct) => services.GetRequiredService<VideoPurgeProcessor>().RunAsync(ct),
+            cancellationToken);
+}
+
 public sealed partial class FilePurgeJob(
     IServiceScopeFactory scopes,
     ILogger<FilePurgeJob> logger)

@@ -71,6 +71,7 @@ export function AdminCategoryModal({
       minAllowedPriceEgp: category?.minAllowedPriceEgp ?? 0,
       autoApproveMaxPriceEgp: category?.autoApproveMaxPriceEgp ?? 0,
       forceAdminReview: category?.forceAdminReview ?? false,
+      allowsVideo: category?.allowsVideo ?? false,
       displayOrder: category?.displayOrder ?? 0,
     },
   });
@@ -88,6 +89,7 @@ export function AdminCategoryModal({
         minAllowedPriceEgp: values.minAllowedPriceEgp,
         autoApproveMaxPriceEgp: values.autoApproveMaxPriceEgp,
         forceAdminReview: values.forceAdminReview,
+        allowsVideo: values.allowsVideo ?? false,
         isActive: category ? category.isActive : true,
         displayOrder: values.displayOrder,
       });
@@ -292,6 +294,18 @@ export function AdminCategoryModal({
               />
               <Label htmlFor="cat-force-review" className="cursor-pointer">
                 {t("adminCategories.forceReviewLabel")}
+              </Label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                id="cat-allows-video"
+                type="checkbox"
+                className="size-4 rounded border-input accent-primary"
+                {...form.register("allowsVideo")}
+              />
+              <Label htmlFor="cat-allows-video" className="cursor-pointer">
+                {t("video.categoryAllows")}
               </Label>
             </div>
 

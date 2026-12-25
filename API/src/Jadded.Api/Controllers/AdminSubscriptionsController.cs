@@ -68,6 +68,8 @@ public sealed class AdminSubscriptionsController : AppControllerBase
                 body.MinVersionIos,
                 body.MinVersionAndroid,
                 body.StoreUrlIos,
-                body.StoreUrlAndroid),
+                body.StoreUrlAndroid,
+                body.VideoMaxSeconds,
+                body.VideoMaxMb),
             ct));
 }

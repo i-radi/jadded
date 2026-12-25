@@ -51,8 +51,8 @@ module.exports = {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#E2F2F1',
       },
-      // Photos come from the system picker, which needs no media permission (Play photo policy).
-      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_MEDIA_IMAGES'],
+      // Photos and videos come from the system picker, which needs no media permission (Play photo policy).
+      blockedPermissions: ['android.permission.READ_MEDIA_IMAGES'],
       ...(linkHost
         ? {
             intentFilters: [
@@ -80,10 +80,13 @@ module.exports = {
         {
           cameraPermission: 'Jadded uses the camera so you can photograph the items you sell.',
           photosPermission: 'Jadded uses your photos so you can add them to your listings and profile.',
-          microphonePermission: false,
+          // Working-proof videos are recorded with sound.
+          microphonePermission: 'Jadded uses the microphone so your item videos have sound.',
         },
       ],
       'expo-notifications',
+      'expo-video',
+      'react-native-compressor',
       ...(uploadToSentry
         ? [
             [

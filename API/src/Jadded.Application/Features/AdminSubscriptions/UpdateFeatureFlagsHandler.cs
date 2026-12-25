@@ -27,7 +27,9 @@ public sealed record UpdateFeatureFlagsRequest(
     string? MinVersionIos = null,
     string? MinVersionAndroid = null,
     string? StoreUrlIos = null,
-    string? StoreUrlAndroid = null) : IRequest<Response<FeatureFlagsDto>>;
+    string? StoreUrlAndroid = null,
+    int? VideoMaxSeconds = null,
+    int? VideoMaxMb = null) : IRequest<Response<FeatureFlagsDto>>;
 
 public sealed partial class UpdateFeatureFlagsHandler(
     IApplicationDBContext db,
@@ -55,6 +57,14 @@ public sealed partial class UpdateFeatureFlagsHandler(
         {
             return UnprocessableEntity<FeatureFlagsDto>(
                 $"FreeDurationDays must be between {LaunchSettings.MinFreeDurationDays} and {LaunchSettings.MaxFreeDurationDays}.",
+                ApiErrorCodes.ValidationError);
+        }
+
+        if (request.VideoMaxSeconds is < LaunchSettings.MinVideoSeconds or > LaunchSettings.MaxVideoSeconds
+            || request.VideoMaxMb is < LaunchSettings.MinVideoMb or > LaunchSettings.MaxVideoMb)
+        {
+            return UnprocessableEntity<FeatureFlagsDto>(
+                $"Video limits must be {LaunchSettings.MinVideoSeconds}-{LaunchSettings.MaxVideoSeconds} seconds and {LaunchSettings.MinVideoMb}-{LaunchSettings.MaxVideoMb} MB.",
                 ApiErrorCodes.ValidationError);
         }
 
@@ -132,6 +142,11 @@ public sealed partial class UpdateFeatureFlagsHandler(
         await settings.SetValueAsync(LaunchSettings.StoreUrlIosKey, storeUrlIos ?? string.Empty, cancellationToken);
         await settings.SetValueAsync(LaunchSettings.StoreUrlAndroidKey, storeUrlAndroid ?? string.Empty, cancellationToken);
 
+        var videoMaxSeconds = request.VideoMaxSeconds ?? before.VideoMaxSeconds;
+        var videoMaxMb = request.VideoMaxMb ?? before.VideoMaxMb;
+        await settings.SetValueAsync(LaunchSettings.VideoMaxSecondsKey, videoMaxSeconds, cancellationToken);
+        await settings.SetValueAsync(LaunchSettings.VideoMaxMbKey, videoMaxMb, cancellationToken);
+
         var after = new FeatureFlagsDto(
             request.LaunchPromoEnabled,
             planCode,
@@ -146,7 +161,9 @@ public sealed partial class UpdateFeatureFlagsHandler(
             minVersionIos,
             minVersionAndroid,
             storeUrlIos,
-            storeUrlAndroid);
+            storeUrlAndroid,
+            videoMaxSeconds,
+            videoMaxMb);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         db.AuditLogs.Add(new AuditLogRecord
@@ -176,5 +193,5 @@ public sealed partial class UpdateFeatureFlagsHandler(
 
     private static string Describe(FeatureFlagsDto f) =>
         FormattableString.Invariant(
-            $"promo={f.LaunchPromoEnabled}|plan={f.LaunchPromoPlanCode}|ends={f.LaunchPromoEndsAt:O}|boostPrice={f.SingleBoostPriceEgp}|whatsappOtp={f.RequireWhatsAppOtpOnFirstListing}|paidPlans={f.PaidPlansEnabled}|individualsOnly={f.IndividualsOnlyDefault}|freeIndividual={f.FreeLimitIndividual}|freeMerchant={f.FreeLimitMerchant}|freeDays={f.FreeDurationDays}|minIos={f.MinVersionIos}|minAndroid={f.MinVersionAndroid}|storeIos={f.StoreUrlIos}|storeAndroid={f.StoreUrlAndroid}");
+            $"promo={f.LaunchPromoEnabled}|plan={f.LaunchPromoPlanCode}|ends={f.LaunchPromoEndsAt:O}|boostPrice={f.SingleBoostPriceEgp}|whatsappOtp={f.RequireWhatsAppOtpOnFirstListing}|paidPlans={f.PaidPlansEnabled}|individualsOnly={f.IndividualsOnlyDefault}|freeIndividual={f.FreeLimitIndividual}|freeMerchant={f.FreeLimitMerchant}|freeDays={f.FreeDurationDays}|minIos={f.MinVersionIos}|minAndroid={f.MinVersionAndroid}|storeIos={f.StoreUrlIos}|storeAndroid={f.StoreUrlAndroid}|videoSeconds={f.VideoMaxSeconds}|videoMb={f.VideoMaxMb}");
 }

@@ -31,6 +31,8 @@ public sealed class GetFeatureFlagsHandler(IAppSettingsStore settings)
             launch.MinVersionIos,
             launch.MinVersionAndroid,
             launch.StoreUrlIos,
-            launch.StoreUrlAndroid);
+            launch.StoreUrlAndroid,
+            launch.VideoMaxSeconds,
+            launch.VideoMaxMb);
     }
 }

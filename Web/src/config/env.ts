@@ -46,6 +46,8 @@ export const env = createEnv({
     SITE_URL: z.string().url().optional(),
     /** Public media hosts (R2) allowed in the CSP, space or comma separated. */
     MEDIA_PUBLIC_ORIGINS: z.string().optional(),
+    /** Private bucket host(s) the signed video URLs point to (STORY-038). */
+    MEDIA_PRIVATE_ORIGINS: z.string().optional(),
     /** Server-side Sentry DSN (STORY-062). Unset: server reporting is off. */
     SENTRY_DSN: z.string().optional(),
     /** Shared with the API so it trusts the forwarded client IP. Unset = off. */
@@ -102,6 +104,8 @@ export const env = createEnv({
     AUTH_COOKIE_SECURE: process.env.AUTH_COOKIE_SECURE,
     SITE_URL: process.env.SITE_URL?.trim() || undefined,
     MEDIA_PUBLIC_ORIGINS: process.env.MEDIA_PUBLIC_ORIGINS?.trim() || undefined,
+    MEDIA_PRIVATE_ORIGINS:
+      process.env.MEDIA_PRIVATE_ORIGINS?.trim() || undefined,
     SENTRY_DSN: process.env.SENTRY_DSN?.trim() || undefined,
     BFF_CLIENT_IP_SECRET:
       process.env.BFF_CLIENT_IP_SECRET?.trim() || undefined,

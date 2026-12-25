@@ -129,6 +129,7 @@ export default function DiscoveryFeedScreen() {
         individualsOnly,
         search,
         sort: filters.sort,
+        hasVideo: filters.hasVideo,
         page,
         pageSize,
       }),

@@ -307,6 +307,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(x => x.MinAllowedPriceEgp).HasColumnName("min_allowed_price_egp").HasPrecision(12, 2);
         builder.Property(x => x.AutoApproveMaxPriceEgp).HasColumnName("auto_approve_max_price_egp").HasPrecision(12, 2);
         builder.Property(x => x.ForceAdminReview).HasColumnName("force_admin_review");
+        builder.Property(x => x.AllowsVideo).HasColumnName("allows_video");
         builder.Property(x => x.IsActive).HasColumnName("is_active");
         builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
         builder.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
@@ -384,6 +385,27 @@ internal sealed class ListingPhotoConfiguration : IEntityTypeConfiguration<Listi
         builder.Property(x => x.ThumbnailUrl).HasColumnName("thumbnail_url").HasMaxLength(1024);
         builder.Property(x => x.ThumbnailSizeBytes).HasColumnName("thumbnail_size_bytes");
         builder.HasIndex(x => new { x.ListingId, x.SortOrder }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingVideoConfiguration : IEntityTypeConfiguration<ListingVideo>
+{
+    public void Configure(EntityTypeBuilder<ListingVideo> builder)
+    {
+        builder.ToTable("listing_videos", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.OwnerId).HasColumnName("owner_id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.Property(x => x.StorageKey).HasColumnName("storage_key").HasMaxLength(512);
+        builder.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(64);
+        builder.Property(x => x.SizeBytes).HasColumnName("size_bytes");
+        builder.Property(x => x.DurationSeconds).HasColumnName("duration_seconds").HasPrecision(6, 2);
+        builder.Property(x => x.RemovedAt).HasColumnName("removed_at");
+        builder.Property(x => x.RemovedReason).HasColumnName("removed_reason").HasMaxLength(500);
+        builder.HasIndex(x => x.StorageKey).IsUnique();
+        builder.HasIndex(x => x.ListingId).IsUnique().HasFilter("removed_at IS NULL AND is_deleted = false");
+        builder.HasIndex(x => new { x.OwnerId, x.CreatedAt });
     }
 }
 

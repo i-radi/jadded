@@ -66,7 +66,7 @@ internal static class ListingMapper
 
         var isFeatured = listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, ct);
 
-        return new ListingDetailDto(
+        var detail = new ListingDetailDto(
             listing.Id,
             listing.SellerId,
             seller?.FullName ?? string.Empty,
@@ -103,6 +103,8 @@ internal static class ListingMapper
             ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
             ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
             ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
+
+        return await ListingVideos.DescribeAsync(db, detail, ct);
     }
 
     public static ListingDetailDto ToDetailDto(

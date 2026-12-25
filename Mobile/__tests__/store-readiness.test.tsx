@@ -563,7 +563,9 @@ describe('store configuration', () => {
     const expo = load('')
     expect(expo.ios.supportsTablet).toBe(false)
     expect(expo.ios.config.usesNonExemptEncryption).toBe(false)
-    expect(expo.android.blockedPermissions).toContain('android.permission.RECORD_AUDIO')
+    // Videos are recorded with sound (R71).
+    expect(expo.android.blockedPermissions).not.toContain('android.permission.RECORD_AUDIO')
+    expect(expo.plugins).toEqual(expect.arrayContaining(['expo-video', 'react-native-compressor']))
     const enStrings = require('../locales/en.json')
     expect(Object.keys(require('../locales/ar.json'))).toEqual(Object.keys(enStrings))
   })

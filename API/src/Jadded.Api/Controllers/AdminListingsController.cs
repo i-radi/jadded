@@ -57,4 +57,12 @@ public sealed class AdminListingsController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Takedown(Guid id, TakedownListingBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new TakedownListingRequest(id, body.Reason), ct));
+
+    /// <summary>Removes only the listing's video.</summary>
+    [HttpDelete("{id:guid}/video")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveVideo(Guid id, RemoveListingVideoBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new RemoveListingVideoRequest(id, body.Reason), ct));
 }

@@ -14,6 +14,7 @@ import type {
   SellerListingSummary,
   SellerQuotaStatus,
   UploadListingMediaResponse,
+  UploadListingVideoResponse,
 } from "@/features/listings/types";
 import { AppError } from "@/lib/errors/app-error";
 import {
@@ -37,6 +38,7 @@ const DEMO_CATEGORIES: CategoryOption[] = [
         nameAr: "ثلاجات",
         nameEn: "Refrigerators",
         slug: "refrigerators",
+        allowsVideo: true,
         attributeSchemaJson: JSON.stringify({
           fields: [
             {
@@ -125,6 +127,26 @@ export async function uploadListingMedia(
     "/listings/media",
     formData,
     { timeoutMs: 30_000 }
+  );
+}
+
+export async function uploadListingVideo(
+  file: File,
+  signal?: AbortSignal
+): Promise<UploadListingVideoResponse> {
+  if (env.NEXT_PUBLIC_DEMO_MODE) {
+    return {
+      videoId: crypto.randomUUID(),
+      durationSeconds: 10,
+      sizeBytes: file.size,
+    };
+  }
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiClient.post<UploadListingVideoResponse>(
+    "/listings/media/video",
+    formData,
+    { timeoutMs: 180_000, signal }
   );
 }
 

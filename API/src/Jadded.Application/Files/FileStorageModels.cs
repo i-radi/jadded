@@ -15,6 +15,9 @@ public sealed class FileStorageOptions
     /// <summary>Hard total media storage cap in bytes (default 9 GB decimal, leaving 1 GB buffer under Cloudflare R2's 10 GB free tier). Set to 0 or negative to disable.</summary>
     public long MaxTotalStorageBytes { get; set; } = 9_000_000_000;
 
+    /// <summary>Headroom videos may not use, so photos can always be uploaded (STORY-038).</summary>
+    public long VideoReserveBytes { get; set; } = 2_000_000_000;
+
     public R2StorageOptions R2 { get; set; } = new();
     public S3StorageOptions S3 { get; set; } = new();
 }
@@ -61,10 +64,14 @@ public static class PrivateFileKeys
 {
     public const string PaymentProofs = "payment-proofs/";
 
+    public const string Videos = "videos/";
+
     public static bool IsPrivate(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        return key.TrimStart('/').StartsWith(PaymentProofs, StringComparison.OrdinalIgnoreCase);
+        var clean = key.TrimStart('/');
+        return clean.StartsWith(PaymentProofs, StringComparison.OrdinalIgnoreCase)
+               || clean.StartsWith(Videos, StringComparison.OrdinalIgnoreCase);
     }
 }
 

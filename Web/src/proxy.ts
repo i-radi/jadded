@@ -60,6 +60,7 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
     "Content-Security-Policy",
     buildContentSecurityPolicy({
       mediaOrigins: env.MEDIA_PUBLIC_ORIGINS,
+      privateMediaOrigins: env.MEDIA_PRIVATE_ORIGINS,
       apiBaseUrl: env.API_BASE_URL,
       sentryDsns: [env.NEXT_PUBLIC_SENTRY_DSN, env.SENTRY_DSN],
       isDevelopment: env.NODE_ENV === "development",

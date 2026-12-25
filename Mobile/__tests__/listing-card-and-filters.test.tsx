@@ -111,7 +111,7 @@ describe('feed filter helpers', () => {
     expect(countActiveFilters(EMPTY_FEED_FILTERS, 10, true)).toBe(1)
     expect(
       countActiveFilters(
-        { parentCategoryId: 'c', subcategoryId: null, condition: 'LikeNew', minPrice: '1', maxPrice: '', sort: 'nearest' },
+        { parentCategoryId: 'c', subcategoryId: null, condition: 'LikeNew', minPrice: '1', maxPrice: '', sort: 'nearest', hasVideo: false },
         0,
         true,
       ),
@@ -154,6 +154,7 @@ describe('FeedFilterSheet', () => {
         minPrice: '100',
         maxPrice: '900',
         sort: 'nearest',
+        hasVideo: false,
       },
       10,
     )

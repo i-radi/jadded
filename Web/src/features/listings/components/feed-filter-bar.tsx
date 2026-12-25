@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Users, X } from "lucide-react";
+import { Search, Users, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,6 +88,22 @@ export function FeedFilterBar({
         >
           <Users className="size-4" aria-hidden="true" />
           <span>{t("discover.individualsOnly")}</span>
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={filters.hasVideo === true}
+          onClick={() => onChange({ hasVideo: filters.hasVideo ? null : true })}
+          className={cn(
+            "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border-2 px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            filters.hasVideo
+              ? "border-primary bg-primary text-primary-foreground shadow-xs"
+              : "border-primary/50 bg-primary/5 text-primary hover:bg-primary/10"
+          )}
+        >
+          <Video className="size-4" aria-hidden="true" />
+          <span>{t("video.filter")}</span>
         </button>
 
         <div className="relative w-full">

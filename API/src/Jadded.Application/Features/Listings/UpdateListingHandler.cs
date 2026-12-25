@@ -24,7 +24,9 @@ public sealed record UpdateListingRequest(
     string? DefectDescription,
     bool HasDelivery,
     string AttributesJson,
-    List<ListingPhotoInput> Photos) : IRequest<Response<ListingDetailDto>>, ITransactionalRequest;
+    List<ListingPhotoInput> Photos,
+    Guid? VideoId = null,
+    bool ChangesVideo = false) : IRequest<Response<ListingDetailDto>>, ITransactionalRequest;
 
 public sealed class UpdateListingRequestValidator : AbstractValidator<UpdateListingRequest>
 {
@@ -127,6 +129,24 @@ public sealed class UpdateListingHandler(
             return ruleError!;
         }
 
+        var currentVideo = await ListingVideos.CurrentAsync(db, listing.Id, cancellationToken);
+        var (video, videoError) = await ListingVideos.ChooseAsync<ListingDetailDto>(
+            db,
+            this,
+            currentUser.Id,
+            listing.Id,
+            request.ChangesVideo ? request.VideoId : currentVideo?.Id,
+            currentVideo,
+            deps.Category,
+            listing.CategoryId != deps.Category.Id,
+            cancellationToken);
+        if (videoError is not null)
+        {
+            return videoError;
+        }
+
+        var newVideo = video is not null && video.Id != currentVideo?.Id;
+
         var trimmedTitle = request.Title.Trim();
         var trimmedDescription = request.Description.Trim();
         var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
@@ -169,7 +189,8 @@ public sealed class UpdateListingHandler(
                 || photosChanged
                 || request.PriceEgp > listing.PriceEgp;
 
-            if (hasSubstantiveChange)
+            // Removing a video needs no review; adding or replacing one always does.
+            if (hasSubstantiveChange || newVideo)
             {
                 var isEstablishedSeller = await ListingModerationPolicy.IsEstablishedSellerAsync(
                     db,
@@ -183,7 +204,7 @@ public sealed class UpdateListingHandler(
                     seller.IsVerifiedMerchant,
                     isEstablishedSeller);
 
-                if (!decision.AutoApproved)
+                if (!decision.AutoApproved || newVideo)
                 {
                     listing.Status = ListingStatuses.PendingReview;
                     listing.ReviewEnteredAt = now;
@@ -207,6 +228,8 @@ public sealed class UpdateListingHandler(
         listing.AttributesJson = normalizedAttributes;
         listing.UpdatedAt = now;
 
+        await ListingVideos.ApplyAsync(db, listing.Id, currentVideo, video, now, cancellationToken);
+
         foreach (var oldPhoto in listing.Photos.ToList())
         {
             oldPhoto.IsDeleted = true;
@@ -227,14 +250,14 @@ public sealed class UpdateListingHandler(
             Action = "LISTING_UPDATED",
             Target = $"listing:{listing.Id}",
             OldValue = previousStatus,
-            NewValue = $"{listing.Status}|price={listing.PriceEgp}|condition={listing.Condition}",
+            NewValue = $"{listing.Status}|price={listing.PriceEgp}|condition={listing.Condition}{(newVideo ? $"|reason={ListingVideos.ReviewReason}" : string.Empty)}",
             CreatedAt = now,
             UpdatedAt = now,
         });
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(ListingMapper.ToDetailDto(
+        var detail = ListingMapper.ToDetailDto(
             listing,
             seller,
             deps.Category,
@@ -242,6 +265,7 @@ public sealed class UpdateListingHandler(
             deps.District,
             newPhotoDtos,
             listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, cancellationToken),
-            now));
+            now);
+        return Success(await ListingVideos.DescribeAsync(db, detail, cancellationToken));
     }
 }

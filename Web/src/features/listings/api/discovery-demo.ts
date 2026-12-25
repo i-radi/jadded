@@ -161,6 +161,7 @@ export const discoveryDemo = {
         (item) => query.maxPrice === undefined || item.priceEgp <= query.maxPrice
       )
       .filter((item) => !search || item.title.toLowerCase().includes(search))
+      .filter((item) => !query.hasVideo || item.hasVideo === true)
       .filter(
         (item) =>
           query.radiusKm === undefined ||

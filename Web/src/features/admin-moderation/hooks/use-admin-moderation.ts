@@ -120,3 +120,18 @@ export function useTakedownListing() {
       queryClient.invalidateQueries({ queryKey: adminModerationKeys.all }),
   });
 }
+
+export function useRemoveListingVideo() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      adminModerationApi.removeListingVideo(id, reason),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => toast.success(t("video.removed")),
+    onError: (error) => toast.error(getUserFriendlyErrorMessage(error, lang)),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all }),
+  });
+}

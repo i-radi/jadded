@@ -20,6 +20,8 @@ export const STATIC_SECURITY_HEADERS: { key: string; value: string }[] = [
 export interface ContentSecurityPolicyOptions {
   /** Space/comma separated public media hosts (`MEDIA_PUBLIC_ORIGINS`). */
   mediaOrigins?: string;
+  /** Hosts of the signed video URLs (`MEDIA_PRIVATE_ORIGINS`). */
+  privateMediaOrigins?: string;
   apiBaseUrl?: string;
   sentryDsns?: (string | undefined)[];
   isDevelopment?: boolean;
@@ -55,11 +57,13 @@ export function parseMediaOrigins(value: string | undefined): string[] {
 
 export function buildContentSecurityPolicy({
   mediaOrigins,
+  privateMediaOrigins,
   apiBaseUrl,
   sentryDsns = [],
   isDevelopment = false,
 }: ContentSecurityPolicyOptions): string {
   const media = parseMediaOrigins(mediaOrigins);
+  const privateMedia = parseMediaOrigins(privateMediaOrigins);
   const directives: [string, ...string[]][] = [
     ["default-src", "'self'"],
     [
@@ -91,6 +95,14 @@ export function buildContentSecurityPolicy({
       "https://www.facebook.com",
       "https://*.clarity.ms",
       "https://c.bing.com",
+    ],
+    [
+      "media-src",
+      "'self'",
+      "blob:",
+      ...(privateMedia.length > 0 ? privateMedia : ["https:"]),
+      // The local storage provider serves videos from the API over http.
+      ...(isDevelopment ? origins([apiBaseUrl]) : []),
     ],
     [
       "connect-src",

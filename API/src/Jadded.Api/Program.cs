@@ -117,6 +117,7 @@ builder.Services
     .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
 
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSingleton<VideoUploadSlots>();
 builder.Services.AddResponseCompression(compression => compression.EnableForHttps = true);
 
 builder.Services.AddHealthChecks()

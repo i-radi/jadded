@@ -111,5 +111,15 @@ public sealed class FilePurgeProcessor(IApplicationDBContext db, IFileStorage st
             photo.SizeBytes = 0;
             photo.ThumbnailSizeBytes = 0;
         }
+
+        var videos = db.ListingVideos.IgnoreQueryFilters().Where(v => v.SizeBytes > 0);
+        videos = entry.IsPrefix
+            ? videos.Where(v => v.StorageKey.StartsWith(key))
+            : videos.Where(v => v.StorageKey == key);
+
+        foreach (var video in await videos.ToListAsync(cancellationToken))
+        {
+            video.SizeBytes = 0;
+        }
     }
 }

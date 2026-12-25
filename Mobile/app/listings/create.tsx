@@ -7,6 +7,7 @@ import { AuthGuard } from '@/components/AuthGuard'
 import { WhatsAppOtpModal } from '@/components/auth/WhatsAppOtpModal'
 import { ListingPhotoUploader } from '@/components/listings/ListingPhotoUploader'
 import { ListingReasonNotice } from '@/components/listings/ListingReasonNotice'
+import { ListingVideoUploader } from '@/components/listings/ListingVideoUploader'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
@@ -24,6 +25,7 @@ import {
   resolveListingMediaUrl,
   resubmitListing,
   updateListing,
+  type CategorySubcategoryItem,
   type CategoryTreeItem,
   type ListingCondition,
   type ListingDetail,
@@ -32,6 +34,7 @@ import {
 } from '@/lib/services/listings.service'
 import { describeApiError } from '@/lib/utils/auth-errors'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
+import { confirm } from '@/lib/ui/dialog'
 import { createIdempotencyKey } from '@/lib/utils/idempotency'
 import {
   deserializeListingAttributes,
@@ -77,6 +80,10 @@ export default function CreateListingScreen() {
   const [defectDescription, setDefectDescription] = useState('')
   const [busy, setBusy] = useState(false)
   const [photosBusy, setPhotosBusy] = useState(false)
+  // `undefined` = leave the saved video alone, `null` = remove it, a string = a new upload.
+  const [videoId, setVideoId] = useState<string | null | undefined>(undefined)
+  const [videoBusy, setVideoBusy] = useState(false)
+  const mediaBusy = photosBusy || videoBusy
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   // Set when the API answered PHONE_VERIFICATION_REQUIRED: holds the submit to retry after the OTP.
   const [otpRetry, setOtpRetry] = useState<{ andResubmit: boolean } | null>(null)
@@ -247,19 +254,48 @@ export default function CreateListingScreen() {
     return t('common.errorGeneric')
   }
 
-  const handleSelectParent = (parent: CategoryTreeItem) => {
-    setSelectedParentId(parent.id)
-    setSelectedSubcategoryId(parent.subcategories[0]?.id ?? null)
-    setAttributes({})
+  const hasSavedVideo = editingListing?.hasVideo === true
+  const hasVideo = typeof videoId === 'string' || (videoId === undefined && hasSavedVideo)
+
+  /** A video cannot move to a category that does not take one, so the seller is told first. */
+  const changeCategory = async (next: CategorySubcategoryItem | undefined, apply: () => void) => {
+    // The running upload was allowed by the current category.
+    if (videoBusy) return
+    // The listing's own category keeps its video even if videos were switched off for it since.
+    if (hasVideo && next?.allowsVideo !== true && next?.id !== editingListing?.categoryId) {
+      const agreed = await confirm({
+        title: t('video.categoryTitle'),
+        message: t('video.categoryMessage'),
+        confirmLabel: t('video.categoryConfirm'),
+        cancelLabel: t('common.cancel'),
+        destructive: true,
+      })
+      if (!agreed) return
+      setVideoId(hasSavedVideo ? null : undefined)
+    }
+    apply()
   }
 
+  const handleSelectParent = (parent: CategoryTreeItem) =>
+    void changeCategory(parent.subcategories[0], () => {
+      setSelectedParentId(parent.id)
+      setSelectedSubcategoryId(parent.subcategories[0]?.id ?? null)
+      setAttributes({})
+    })
+
   const handleSelectSubcategory = (subId: string) => {
-    setSelectedSubcategoryId(subId)
-    setAttributes({})
+    if (subId === selectedSubcategoryId) return
+    void changeCategory(
+      selectedParent?.subcategories.find((sub) => sub.id === subId),
+      () => {
+        setSelectedSubcategoryId(subId)
+        setAttributes({})
+      },
+    )
   }
 
   const handleSubmit = async (andResubmit = false) => {
-    if (photosBusy) return
+    if (mediaBusy) return
     if (quotaExceeded) {
       setErrorMsg(quotaErrorText())
       return
@@ -308,6 +344,7 @@ export default function CreateListingScreen() {
       defectDescription: defectRequired ? defectDescription.trim() : null,
       attributesJson: serializedAttrs.json,
       photos,
+      ...(videoId !== undefined ? { videoId } : {}),
     }
 
     setBusy(true)
@@ -401,6 +438,13 @@ export default function CreateListingScreen() {
               <Text style={[s.title, rtlText(isRTL)]}>{editingListing.title}</Text>
             </View>
             <ListingReasonNotice listing={editingListing} testID="edit-listing-reason" />
+            {editingListing.videoRemovedReason ? (
+              <View style={s.noteBox} testID="video-removed-reason">
+                <Text style={[s.noteTxt, rtlText(isRTL)]}>
+                  {t('video.removedByAdmin', { reason: editingListing.videoRemovedReason })}
+                </Text>
+              </View>
+            ) : null}
             <Card style={s.sectionCard}>
               <View style={s.chipWrap}>
                 {editingListing.photos.map((photo) => (
@@ -630,6 +674,21 @@ export default function CreateListingScreen() {
               </View>
             </Card>
 
+            <ListingVideoUploader
+              videoId={videoId}
+              savedListingId={editingListing?.hasVideo ? editingListing.id : null}
+              allowed={selectedSubcategory?.allowsVideo === true}
+              onChange={setVideoId}
+              onBusyChange={setVideoBusy}
+            />
+            {editingListing?.videoRemovedReason ? (
+              <View style={s.noteBox} testID="video-removed-reason">
+                <Text style={[s.noteTxt, rtlText(isRTL)]}>
+                  {t('video.removedByAdmin', { reason: editingListing.videoRemovedReason })}
+                </Text>
+              </View>
+            ) : null}
+
             <Card style={s.sectionCard}>
               <Text style={[s.sectionLabel, rtlText(isRTL)]}>{t('listings.create.location')}</Text>
               {geoFailed ? (
@@ -748,24 +807,26 @@ export default function CreateListingScreen() {
 
             <Button
               label={
-                photosBusy
-                  ? t('listings.create.waitingForPhotos')
+                mediaBusy
+                  ? t(videoBusy ? 'video.waiting' : 'listings.create.waitingForPhotos')
                   : editingId
                     ? t('listings.create.saveChanges')
                     : t('listings.create.submit')
               }
               onPress={() => handleSubmit(false)}
               loading={busy}
-              disabled={busy || quotaExceeded || photosBusy}
+              disabled={busy || quotaExceeded || mediaBusy}
               testID="submit-listing-button"
             />
             {editingId && editingListing?.canResubmit ? (
               <Button
-                label={t(photosBusy ? 'listings.create.waitingForPhotos' : 'listings.create.saveAndResubmit')}
+                label={t(
+                  videoBusy ? 'video.waiting' : photosBusy ? 'listings.create.waitingForPhotos' : 'listings.create.saveAndResubmit',
+                )}
                 tone="plain"
                 onPress={() => handleSubmit(true)}
                 loading={busy}
-                disabled={busy || photosBusy}
+                disabled={busy || mediaBusy}
                 testID="resubmit-listing-button"
               />
             ) : null}

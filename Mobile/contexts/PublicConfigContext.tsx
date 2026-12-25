@@ -13,6 +13,8 @@ export interface PublicConfigState {
   storeUrlAndroid?: string | null
   /** Version of the Terms and Privacy Policy in force; absent until loaded. */
   termsVersion?: string | null
+  videoMaxSeconds?: number
+  videoMaxMb?: number
   /** `true` only until the first request settles; later refreshes keep the current values. */
   loading: boolean
 }
@@ -63,6 +65,8 @@ export function PublicConfigProvider({
           storeUrlIos: config?.storeUrlIos ?? null,
           storeUrlAndroid: config?.storeUrlAndroid ?? null,
           termsVersion: version,
+          videoMaxSeconds: config?.videoMaxSeconds,
+          videoMaxMb: config?.videoMaxMb,
           loading: false,
         })
         return version

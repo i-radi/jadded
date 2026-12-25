@@ -36,7 +36,9 @@ public sealed record FeatureFlagsDto(
     string? MinVersionIos = null,
     string? MinVersionAndroid = null,
     string? StoreUrlIos = null,
-    string? StoreUrlAndroid = null);
+    string? StoreUrlAndroid = null,
+    int VideoMaxSeconds = 30,
+    int VideoMaxMb = 25);
 
 /// <summary>PUT body. The launch-mode fields are optional: an omitted one keeps its current value.</summary>
 public sealed record UpdateFeatureFlagsBody(
@@ -53,4 +55,6 @@ public sealed record UpdateFeatureFlagsBody(
     string? MinVersionIos = null,
     string? MinVersionAndroid = null,
     string? StoreUrlIos = null,
-    string? StoreUrlAndroid = null);
+    string? StoreUrlAndroid = null,
+    int? VideoMaxSeconds = null,
+    int? VideoMaxMb = null);

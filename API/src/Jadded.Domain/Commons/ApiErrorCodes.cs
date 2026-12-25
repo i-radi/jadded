@@ -73,6 +73,14 @@ public static class ApiErrorCodes
     public const string InvalidCategoryPriceRange = "INVALID_CATEGORY_PRICE_RANGE";
     public const string CategoryHasActiveChildren = "CATEGORY_HAS_ACTIVE_CHILDREN";
 
+    public const string VideoTooLarge = "VIDEO_TOO_LARGE";
+    public const string VideoTypeNotAllowed = "VIDEO_TYPE_NOT_ALLOWED";
+    public const string VideoUnreadable = "VIDEO_UNREADABLE";
+    public const string VideoTooLong = "VIDEO_TOO_LONG";
+    public const string VideoUploadLimit = "VIDEO_UPLOAD_LIMIT";
+    public const string VideoUploadBusy = "VIDEO_UPLOAD_BUSY";
+    public const string VideoNotAllowedForCategory = "VIDEO_NOT_ALLOWED_FOR_CATEGORY";
+
     public const string FileTooLarge = "FILE_TOO_LARGE";
     public const string InvalidFileType = "INVALID_FILE_TYPE";
     public const string StorageQuotaExceeded = "STORAGE_QUOTA_EXCEEDED";

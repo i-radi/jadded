@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { formatDateTime, formatNumber } from "@/lib/i18n/format";
 import type { WebTranslationKey } from "@/lib/i18n";
+import { AdminListingVideo } from "@/features/admin-moderation/components/admin-listing-video";
 import { resolveModerationMediaUrl } from "@/features/admin-moderation/api/admin-moderation-api";
 import { LISTING_STATUS_LABELS } from "@/features/admin-moderation/components/admin-listing-columns";
 import { getConditionLabelKey } from "@/features/admin-moderation/components/admin-moderation-columns";
@@ -170,6 +171,15 @@ export function AdminListingDetailDrawer({
                     />
                   ))}
                 </div>
+              ) : null}
+
+              {data.hasVideo ? (
+                <AdminListingVideo
+                  listingId={data.id}
+                  title={data.title}
+                  durationSeconds={data.videoDurationSeconds}
+                  sizeBytes={data.videoSizeBytes}
+                />
               ) : null}
 
               <p dir="auto" className="whitespace-pre-wrap text-sm">

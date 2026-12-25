@@ -126,6 +126,7 @@ public sealed class SearchSortViewTests
         Assert.Equal(3, await Open(second, "Googlebot/2.1"));
         Assert.Equal(3, await Open(second, "WhatsApp/2.23"));
         Assert.Equal(3, await Open(second, "curl/8.0"));
+        Assert.Equal(3, await Open(second, "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bot.htm)"));
         Assert.Equal(3, await Open(second, agent: null));
         Assert.Equal(3, await Open(new TestUser(Guid.NewGuid(), "197.0.0.9", UserRoles.Admin)));
         Assert.Equal(3, await Open(new DiscoveryTestUser(world.Merchant.Id)));
@@ -141,6 +142,9 @@ public sealed class SearchSortViewTests
         world.Clock.Advance(TimeSpan.FromHours(12));
         Assert.Equal(5, await Open(first));
         Assert.Equal(6, await Open(new TestUser(world.Buyer.Id, "197.0.0.3", string.Empty)));
+
+        // A phone model with "bot" in its name is still a visitor.
+        Assert.Equal(7, await Open(second, "Mozilla/5.0 (Linux; Android 13; CUBOT NOTE 30) Mobile Safari/537.36 Cubot/1"));
 
         Assert.All(db.ListingViewMarks.AsNoTracking().ToList(), mark => Assert.Matches("^[0-9a-f]{64}$", mark.ViewerHash));
         Assert.Equal(2, await db.ViewSalts.CountAsync());

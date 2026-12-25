@@ -25,6 +25,8 @@ export interface FeedFilters {
   maxPrice: string
   /** Ordering, not a filter: it does not count as active. */
   sort: ListingSort
+  /** Only listings with a working-proof video. */
+  hasVideo: boolean
 }
 
 export const EMPTY_FEED_FILTERS: FeedFilters = {
@@ -34,6 +36,7 @@ export const EMPTY_FEED_FILTERS: FeedFilters = {
   minPrice: '',
   maxPrice: '',
   sort: 'nearest',
+  hasVideo: false,
 }
 
 /** `null` for an empty box, `NaN` for text that is not a valid non-negative price. */
@@ -57,6 +60,7 @@ export function countActiveFilters(filters: FeedFilters, radiusKm: GeoRadiusPres
   if (filters.condition) count += 1
   if (filters.minPrice.trim() || filters.maxPrice.trim()) count += 1
   if (hasDistrict && radiusKm !== null) count += 1
+  if (filters.hasVideo) count += 1
   return count
 }
 
@@ -199,6 +203,15 @@ export function FeedFilterSheet({
                     testID={`filter-condition-${condition}`}
                   />
                 ))}
+              </View>
+
+              <View style={s.chipWrap}>
+                <Chip
+                  label={t('discovery.filter.hasVideo')}
+                  active={draft.hasVideo}
+                  onPress={() => setDraft((d) => ({ ...d, hasVideo: !d.hasVideo }))}
+                  testID="filter-has-video"
+                />
               </View>
 
               <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('discovery.filter.price')}</Text>

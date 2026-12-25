@@ -2,7 +2,7 @@
 
 import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import Link from "next/link";
-import { ImageOff, MapPin, Navigation, Sparkles, Truck } from "lucide-react";
+import { ImageOff, MapPin, Navigation, Sparkles, Truck, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/hooks/use-i18n";
 import { usePublicConfig } from "@/hooks/use-public-config";
@@ -70,6 +70,13 @@ export function PublicListingCard({
               <Sparkles className="size-3" aria-hidden="true" />
               {t("discover.featured")}
             </Badge>
+          ) : null}
+
+          {listing.hasVideo ? (
+            <span className="absolute end-2 bottom-2 inline-flex items-center gap-1 rounded-full border border-border bg-background/90 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-xs backdrop-blur-xs">
+              <Video className="size-3 text-primary" aria-hidden="true" />
+              {t("video.badge")}
+            </span>
           ) : null}
 
           {distanceLabel ? (

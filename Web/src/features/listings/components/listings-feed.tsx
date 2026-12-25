@@ -70,6 +70,13 @@ interface ListingsFeedProps {
   initial?: InitialFeed;
 }
 
+const SUBTITLE_KEYS = {
+  nearest: "discover.subtitle",
+  newest: "discover.subtitleNewest",
+  price_asc: "discover.subtitlePriceAsc",
+  price_desc: "discover.subtitlePriceDesc",
+} as const;
+
 function matchesInitial(query: PublicFeedQuery, initial: InitialFeed) {
   return (
     query.page === 1 &&
@@ -82,6 +89,7 @@ function matchesInitial(query: PublicFeedQuery, initial: InitialFeed) {
     query.maxPrice === undefined &&
     !query.search &&
     !query.sort &&
+    !query.hasVideo &&
     Boolean(query.individualsOnly) === initial.individualsOnly
   );
 }
@@ -218,7 +226,7 @@ export function ListingsFeed({ isAuthenticated, initial }: ListingsFeedProps) {
           {t("discover.title")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {t("discover.subtitle")}
+          {t(SUBTITLE_KEYS[filters.sort ?? "nearest"])}
         </p>
       </div>
 

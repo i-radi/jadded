@@ -25,7 +25,8 @@ public sealed record CreateListingRequest(
     string? DefectDescription,
     bool HasDelivery,
     string AttributesJson,
-    List<ListingPhotoInput> Photos)
+    List<ListingPhotoInput> Photos,
+    Guid? VideoId = null)
     : IRequest<Response<ListingDetailDto>>, IIdempotentRequest, ITransactionalRequest
 {
     public bool IsIdempotencyKeyRequired => false;
@@ -143,6 +144,13 @@ public sealed partial class CreateListingHandler(
             return ruleError!;
         }
 
+        var (video, videoError) = await ListingVideos.ChooseAsync<ListingDetailDto>(
+            db, this, seller.Id, listingId: null, request.VideoId, current: null, deps.Category, categoryChanged: false, cancellationToken);
+        if (videoError is not null)
+        {
+            return videoError;
+        }
+
         var trimmedDefect = string.IsNullOrWhiteSpace(request.DefectDescription)
             ? null
             : request.DefectDescription.Trim();
@@ -159,6 +167,12 @@ public sealed partial class CreateListingHandler(
             request.PriceEgp,
             seller.IsVerifiedMerchant,
             isEstablishedSeller);
+
+        // A listing with a new video is always looked at.
+        if (video is not null)
+        {
+            decision = new ModerationDecision(ListingStatuses.PendingReview, false, ListingVideos.ReviewReason);
+        }
 
         // 10. Persist listing + photos + audit log
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -207,6 +221,7 @@ public sealed partial class CreateListingHandler(
         }
 
         db.Listings.Add(listing);
+        await ListingVideos.ApplyAsync(db, listing.Id, current: null, video, now, cancellationToken);
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),
@@ -232,7 +247,7 @@ public sealed partial class CreateListingHandler(
             }
         }
 
-        return Created(ListingMapper.ToDetailDto(
+        var detail = ListingMapper.ToDetailDto(
             listing,
             seller,
             deps.Category,
@@ -240,7 +255,8 @@ public sealed partial class CreateListingHandler(
             deps.District,
             photoDtos,
             isFeatured: false,
-            now));
+            now);
+        return Created(await ListingVideos.DescribeAsync(db, detail, cancellationToken));
     }
 
     [LoggerMessage(

@@ -15,6 +15,7 @@ export interface AdminCategory {
   isActive: boolean;
   displayOrder: number;
   childCount: number;
+  allowsVideo?: boolean;
 }
 
 export interface CategoryFormPayload {
@@ -29,4 +30,5 @@ export interface CategoryFormPayload {
   forceAdminReview: boolean;
   isActive?: boolean;
   displayOrder: number;
+  allowsVideo?: boolean;
 }

@@ -21,7 +21,8 @@ public sealed record PublicListingSummaryDto(
     bool SellerIsVerifiedMerchant,
     bool IsFavorite,
     DateTime CreatedAt,
-    string? CoverThumbnailUrl = null);
+    string? CoverThumbnailUrl = null,
+    bool HasVideo = false);
 
 public sealed record PublicListingPhotoDto(
     Guid Id,
@@ -67,7 +68,8 @@ public sealed record PublicListingDetailDto(
     bool IsOwner,
     DateTime CreatedAt,
     DateTime? ApprovedAt,
-    bool IsSellerBlocked);
+    bool IsSellerBlocked,
+    bool HasVideo = false);
 
 public static class ContactChannels
 {
