@@ -10,16 +10,19 @@ import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { ApiRequestError } from '@/lib/api/http'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { login } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { describeAuthError } from '@/lib/utils/auth-errors'
 import { isValidEmail } from '@/lib/utils/format'
 import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 
 export default function LoginScreen() {
   const router = useRouter()
   const { signIn } = useAuth()
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
   // Set when a guest was sent here from a gated action (contact, favorite) so we can go back.
   const params = useLocalSearchParams<{ returnTo?: string; passwordReset?: string }>()
   const returnTo = sanitizeReturnTo(params.returnTo)
@@ -53,11 +56,7 @@ export default function LoginScreen() {
         }
         return
       }
-      if (err instanceof ApiRequestError && err.code === 'USER_BANNED') {
-        setErrorMsg(t('auth.userBanned'))
-        return
-      }
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      setErrorMsg(describeAuthError(err, t))
     } finally {
       setBusy(false)
     }
@@ -68,7 +67,7 @@ export default function LoginScreen() {
       <KeyboardSafeView hasBottomSafeArea>
         <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
           <View style={s.topBar}>
-            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+            <TouchableOpacity onPress={() => void switchLanguage()}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
           </View>
@@ -86,7 +85,11 @@ export default function LoginScreen() {
               </Text>
             ) : null}
             <SocialAuthButtons returnTo={returnTo} />
-            {errorMsg ? <Text style={[s.error, rtlText(isRTL)]}>{errorMsg}</Text> : null}
+            {errorMsg ? (
+              <Text style={[s.error, rtlText(isRTL)]} testID="login-error">
+                {errorMsg}
+              </Text>
+            ) : null}
             <Input
               label={t('auth.email')}
               value={email}

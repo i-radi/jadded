@@ -17,12 +17,14 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isAppError } from "@/lib/errors/app-error";
 import {
   applyServerValidationErrors,
   getUserFriendlyErrorMessage,
 } from "@/lib/errors/error-handler";
 import { useRegister } from "@/features/auth/hooks/use-auth";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
+import { TermsNotice } from "@/features/auth/components/terms-notice";
 import {
   createRegisterSchema,
   type RegisterFormValues,
@@ -56,7 +58,19 @@ export function RegisterForm() {
     form.clearErrors("root");
     registerMutation.mutate(values, {
       onError: (error) => {
-        const mappedToFields = applyServerValidationErrors(error, form.setError);
+        if (isAppError(error) && error.apiCode === "PHONE_ALREADY_IN_USE") {
+          form.setError(
+            "phoneNumber",
+            { type: "server", message: getUserFriendlyErrorMessage(error, lang) },
+            { shouldFocus: true }
+          );
+          return;
+        }
+        // The terms version is not a form field, so it must land at the top.
+        const isTermsError =
+          isAppError(error) && error.apiCode?.startsWith("TERMS_");
+        const mappedToFields =
+          !isTermsError && applyServerValidationErrors(error, form.setError);
         if (!mappedToFields) {
           form.setError("root", {
             type: "server",
@@ -149,7 +163,7 @@ export function RegisterForm() {
               <button
                 type="button"
                 onClick={() => form.setValue("accountType", "Individual")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors ${
                   accountType === "Individual"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -160,7 +174,7 @@ export function RegisterForm() {
               <button
                 type="button"
                 onClick={() => form.setValue("accountType", "Merchant")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors ${
                   accountType === "Merchant"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -246,6 +260,7 @@ export function RegisterForm() {
               ? t("auth.creatingAccount")
               : t("auth.createAccountBtn")}
           </Button>
+          <TermsNotice />
           <p className="text-center text-sm text-muted-foreground">
             {t("auth.hasAccount")}{" "}
             <Link

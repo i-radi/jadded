@@ -3,25 +3,30 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
+import { TermsNotice } from '@/components/legal/TermsNotice'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
 import { Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
-import { rtlText } from '@/lib/i18n/rtl-style'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
+import { ltrText, rtlText } from '@/lib/i18n/rtl-style'
 import { register as registerAccount, type UserAccountType } from '@/lib/services/auth.service'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { EGYPTIAN_MOBILE_REGEX } from '@/lib/utils/phone'
 import { isValidEmail } from '@/lib/utils/format'
 import { sanitizeReturnTo } from '@/lib/utils/listing-display'
 import { isValidPassword } from '@/lib/utils/password'
 
-const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
-
 export default function RegisterScreen() {
   const router = useRouter()
   const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
+  const { termsVersion, refresh: refreshConfig } = usePublicConfig()
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -31,10 +36,17 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // The number the server refused; the field error disappears once it is edited.
+  const [takenPhone, setTakenPhone] = useState<string | null>(null)
 
   const emailError = email.length > 0 && !isValidEmail(email) ? t('auth.emailInvalid') : null
   const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
-  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const phoneError =
+    phoneNumber.length > 0 && !phoneValid
+      ? t('auth.phoneInvalid')
+      : takenPhone !== null && phoneNumber.trim() === takenPhone
+        ? t('auth.err.phoneInUse')
+        : null
   const passwordError = password.length > 0 && !isValidPassword(password) ? t('auth.passwordRule') : null
   const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
 
@@ -49,7 +61,9 @@ export default function RegisterScreen() {
   const handleRegister = async () => {
     setBusy(true)
     setErrorMsg(null)
+    setTakenPhone(null)
     try {
+      const acceptedTermsVersion = termsVersion ?? (await refreshConfig?.()) ?? null
       const res = await registerAccount({
         fullName: fullName.trim(),
         email: email.trim(),
@@ -57,6 +71,7 @@ export default function RegisterScreen() {
         phoneNumber: phoneNumber.trim(),
         accountType,
         showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
+        ...(acceptedTermsVersion ? { acceptedTermsVersion } : {}),
       })
       if (res.requiresEmailVerification) {
         router.replace({
@@ -69,10 +84,14 @@ export default function RegisterScreen() {
         })
       }
     } catch (err) {
-      if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {
+      // The Terms changed since the settings were read: fetch the new version for the next attempt.
+      if (err instanceof ApiRequestError && err.code === 'TERMS_VERSION_OUTDATED') await refreshConfig?.()
+      if (err instanceof ApiRequestError && err.code === 'PHONE_ALREADY_IN_USE') {
+        setTakenPhone(phoneNumber.trim())
+      } else if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {
         setErrorMsg(t('auth.otpRateLimited'))
       } else {
-        setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+        setErrorMsg(describeApiError(err, t))
       }
     } finally {
       setBusy(false)
@@ -84,7 +103,7 @@ export default function RegisterScreen() {
       <KeyboardSafeView hasBottomSafeArea>
         <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
           <View style={s.topBar}>
-            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+            <TouchableOpacity onPress={() => void switchLanguage()}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
           </View>
@@ -117,6 +136,7 @@ export default function RegisterScreen() {
               onChangeText={setPhoneNumber}
               error={phoneError}
               keyboardType="phone-pad"
+              style={ltrText}
             />
 
             <Text style={[s.label, rtlText(isRTL)]}>{t('auth.accountType')}</Text>
@@ -160,6 +180,7 @@ export default function RegisterScreen() {
               secureTextEntry
             />
             <Button label={t('auth.register')} onPress={handleRegister} disabled={!canSubmit} loading={busy} />
+            <TermsNotice />
             <TouchableOpacity style={s.linkWrap} onPress={() =>
               router.replace(returnTo ? { pathname: '/(auth)/login', params: { returnTo } } : '/(auth)/login')
             }>

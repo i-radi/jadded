@@ -111,7 +111,7 @@ describe('feed filter helpers', () => {
     expect(countActiveFilters(EMPTY_FEED_FILTERS, 10, true)).toBe(1)
     expect(
       countActiveFilters(
-        { parentCategoryId: 'c', subcategoryId: null, condition: 'LikeNew', minPrice: '1', maxPrice: '' },
+        { parentCategoryId: 'c', subcategoryId: null, condition: 'LikeNew', minPrice: '1', maxPrice: '', sort: 'nearest', hasVideo: false },
         0,
         true,
       ),
@@ -153,6 +153,8 @@ describe('FeedFilterSheet', () => {
         condition: 'NeedsMaintenance',
         minPrice: '100',
         maxPrice: '900',
+        sort: 'nearest',
+        hasVideo: false,
       },
       10,
     )
@@ -181,5 +183,43 @@ describe('FeedFilterSheet', () => {
 
     await fireEvent.press(getByTestId('filter-apply'))
     expect(onApply).not.toHaveBeenCalled()
+  })
+})
+
+describe('feed sorting', () => {
+  const sheet = (filters = EMPTY_FEED_FILTERS, onApply = jest.fn()) =>
+    render(
+      <I18nProvider initialLang="en">
+        <FeedFilterSheet
+          visible
+          categories={[]}
+          filters={filters}
+          radiusKm={null}
+          hasDistrict={false}
+          onApply={onApply}
+          onClose={jest.fn()}
+        />
+      </I18nProvider>,
+    )
+
+  it('applies the chosen sort, which does not count as a filter', async () => {
+    const onApply = jest.fn()
+    const screen = await sheet(EMPTY_FEED_FILTERS, onApply)
+
+    await fireEvent.press(screen.getByTestId('filter-sort-price_desc'))
+    await fireEvent.press(screen.getByTestId('filter-apply'))
+
+    expect(onApply).toHaveBeenCalledWith({ ...EMPTY_FEED_FILTERS, sort: 'price_desc' }, null)
+    expect(countActiveFilters({ ...EMPTY_FEED_FILTERS, sort: 'newest' }, null, false)).toBe(0)
+  })
+
+  it('reset goes back to nearest first', async () => {
+    const onApply = jest.fn()
+    const screen = await sheet({ ...EMPTY_FEED_FILTERS, sort: 'newest' }, onApply)
+
+    await fireEvent.press(screen.getByTestId('filter-reset'))
+    await fireEvent.press(screen.getByTestId('filter-apply'))
+
+    expect(onApply).toHaveBeenCalledWith(EMPTY_FEED_FILTERS, null)
   })
 })

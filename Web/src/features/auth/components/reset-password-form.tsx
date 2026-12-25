@@ -227,7 +227,7 @@ export function ResetPasswordForm({
           <p className="text-center text-sm text-muted-foreground">
             <Link
               href={isSettingPassword ? "/account" : "/login"}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {isSettingPassword ? t("account.pageTitle") : t("auth.backToLogin")}
             </Link>

@@ -47,7 +47,7 @@ export function jpegFileName(original: string | null | undefined, fallback: stri
   return `${base || fallback}.jpg`
 }
 
-async function fileSize(uri: string): Promise<number> {
+export async function fileSize(uri: string): Promise<number> {
   const blob = await (await fetch(uri)).blob()
   const { size } = blob
   ;(blob as { close?: () => void }).close?.()

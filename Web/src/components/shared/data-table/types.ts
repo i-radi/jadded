@@ -64,6 +64,10 @@ export interface DataTableProps<TData, TValue> {
   debounceMs?: number;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Active filters kept outside the table (e.g. a status select), counted by "Reset filters". */
+  extraActiveFilterCount?: number;
+  /** Clears those filters when "Reset filters" is pressed. */
+  onResetExtraFilters?: () => void;
   toolbarActions?: ReactNode;
   getRowId?: (originalRow: TData, index: number) => string;
 }

@@ -14,7 +14,7 @@ public sealed record UpdateProfileRequest(
     string FullName,
     string PhoneNumber,
     string AccountType,
-    string? ShowroomName) : IRequest<Response<AuthUserDto>>, ITransactionalRequest;
+    string? ShowroomName) : IRequest<Response<AuthUserDto>>, IRollbackOnFailure;
 
 public sealed class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequest>
 {
@@ -63,6 +63,12 @@ public sealed class UpdateProfileHandler(
         var normalizedPhone = EgyptianPhoneHelper.Normalize(request.PhoneNumber);
         var phoneChanged = !string.Equals(user.PhoneNumber, normalizedPhone, StringComparison.Ordinal);
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (phoneChanged && !await PhoneNumberClaim.TryClaimAsync(db, normalizedPhone, user.Id, now, cancellationToken))
+        {
+            return Conflict<AuthUserDto>(PhoneNumberClaim.Message, ApiErrorCodes.PhoneAlreadyInUse);
+        }
+
         user.FullName = request.FullName.Trim();
         user.PhoneNumber = normalizedPhone;
         if (phoneChanged)
@@ -88,9 +94,16 @@ public sealed class UpdateProfileHandler(
             }
         }
 
-        user.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(cancellationToken);
+        user.UpdatedAt = now;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex, PhoneNumberClaim.IndexName))
+        {
+            return Conflict<AuthUserDto>(PhoneNumberClaim.Message, ApiErrorCodes.PhoneAlreadyInUse);
+        }
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

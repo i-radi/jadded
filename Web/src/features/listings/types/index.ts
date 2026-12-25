@@ -35,12 +35,20 @@ export interface ListingPhotoItem {
   sizeBytes: number;
   sortOrder: number;
   isCover: boolean;
+  thumbnailUrl?: string | null;
 }
 
 export type ListingPhotoDto = ListingPhotoItem;
 
 export interface UploadListingMediaResponse {
   files: UploadedListingMedia[];
+}
+
+/** `POST /listings/media/video` */
+export interface UploadListingVideoResponse {
+  videoId: string;
+  durationSeconds: number;
+  sizeBytes: number;
 }
 
 export interface SellerQuotaStatus {
@@ -65,6 +73,8 @@ export interface CreateListingPayload {
   defectDescription?: string | null;
   attributesJson: string;
   photos: ListingPhotoDto[];
+  /** Update: omitted = keep, `null` = remove, an id = replace (STORY-038). */
+  videoId?: string | null;
 }
 
 export interface SellerListingSummary {
@@ -78,6 +88,7 @@ export interface SellerListingSummary {
   districtNameAr: string;
   districtNameEn: string;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   moderationNote?: string | null;
   rejectionSource?: ListingRejectionSource | null;
   expiresAt?: string | null;
@@ -123,6 +134,9 @@ export interface ListingDetail {
   canResubmit?: boolean;
   photos: ListingPhotoDto[];
   createdAt: string;
+  hasVideo?: boolean;
+  /** Why an Admin removed the video; cleared when a new one is attached. */
+  videoRemovedReason?: string | null;
 }
 
 export interface CategoryAttributeField {
@@ -143,6 +157,7 @@ export interface CategoryOption {
   attributeSchemaJson: string;
   minAllowedPriceEgp: number;
   subcategories?: CategoryOption[];
+  allowsVideo?: boolean;
 }
 
 export interface GeoDistrictOption {
@@ -216,11 +231,13 @@ export interface PublicListingSummary {
   districtNameAr: string;
   districtNameEn: string;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   distanceKm: number | null;
   sellerAccountType: SellerAccountType;
   sellerIsVerifiedMerchant: boolean;
   isFavorite: boolean;
   createdAt: string;
+  hasVideo?: boolean;
 }
 
 export interface PublicListingPhoto {
@@ -228,6 +245,7 @@ export interface PublicListingPhoto {
   url: string;
   sortOrder: number;
   isCover: boolean;
+  thumbnailUrl?: string | null;
 }
 
 export interface PublicListingSeller {
@@ -266,8 +284,11 @@ export interface PublicListingDetail {
   viewCount: number;
   isFavorite: boolean;
   isOwner: boolean;
+  /** The signed-in viewer blocked this seller. */
+  isSellerBlocked?: boolean;
   createdAt: string;
   approvedAt: string | null;
+  hasVideo?: boolean;
 }
 
 /** Query string contract of `GET /api/listings`. */
@@ -281,8 +302,11 @@ export interface PublicFeedQuery {
   maxPrice?: number;
   individualsOnly?: boolean;
   search?: string;
+  /** Omitted = `nearest`. */
+  sort?: "newest" | "price_asc" | "price_desc";
   page: number;
   pageSize: number;
+  hasVideo?: true;
 }
 
 export type ContactChannel = "phone" | "whatsapp";
@@ -296,4 +320,12 @@ export interface ContactRevealResponse {
 export interface FavoriteToggleResponse {
   listingId: string;
   isFavorite: boolean;
+}
+
+/** Row of `GET /api/blocks`. */
+export interface BlockedUser {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  blockedAt: string;
 }

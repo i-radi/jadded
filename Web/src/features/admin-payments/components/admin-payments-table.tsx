@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { DataTable, useUrlDataTableState } from "@/components/shared/data-table";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
 import { getAdminPaymentColumns } from "@/features/admin-payments/components/admin-payment-columns";
 import { ProofScreenshotModal } from "@/features/admin-payments/components/proof-screenshot-modal";
 import { ReviewProofModal } from "@/features/admin-payments/components/review-proof-modal";
@@ -11,6 +12,7 @@ import {
   useApproveProof,
   useRejectProof,
 } from "@/features/admin-payments/hooks/use-admin-payments";
+import { toManualProofsQuery } from "@/features/admin-payments/api/admin-payments-api";
 import type { AdminManualProof } from "@/features/admin-payments/types";
 
 export function AdminPaymentsTable() {
@@ -60,6 +62,13 @@ export function AdminPaymentsTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminPayments.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/payments/manual/export"
+            name="payment-proofs"
+            query={toManualProofsQuery(queryState)}
+          />
+        }
       />
 
       {review ? (

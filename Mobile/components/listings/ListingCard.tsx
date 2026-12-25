@@ -92,6 +92,7 @@ export function ListingCard({ item, onPress, onToggleFavorite, favoriteBusy }: L
         <View style={s.badgeRow}>
           <Badge label={t(`listings.create.condition.${item.condition}`)} tone="neutral" />
           <SellerBadge accountType={item.sellerAccountType} isVerifiedMerchant={item.sellerIsVerifiedMerchant} />
+          {item.hasVideo ? <Badge label={t('video.badge')} tone="success" /> : null}
           {item.hasDelivery ? <Badge label={t('discovery.delivery')} tone="neutral" /> : null}
         </View>
 

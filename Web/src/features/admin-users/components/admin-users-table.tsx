@@ -6,6 +6,9 @@ import {
   useAdminUsersPaged,
   useBanUser,
   useClearListingLimit,
+  useClearPhone,
+  useDeleteUserAccount,
+  useVerifyPhone,
   useReclassifyIndividual,
   useSetListingLimit,
   useReclassifyMerchant,
@@ -20,12 +23,18 @@ import {
   UpdateRoleModal,
 } from "@/features/admin-users/components/admin-user-governance-modals";
 import {
+  ClearPhoneModal,
+  DeleteUserAccountModal,
   MakeIndividualModal,
+  MakeMerchantModal,
+  VerifyPhoneModal,
   RemoveListingLimitModal,
   SetListingLimitModal,
 } from "@/features/admin-users/components/admin-user-limit-modals";
 import type { AdminUser } from "@/features/admin-users/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 interface AdminUsersTableProps {
   currentUserId?: string;
@@ -35,7 +44,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
   const { queryState, setQueryState } = useUrlDataTableState({ pageSize: 10 });
   const { data, isLoading, isFetching, isError, refetch } =
     useAdminUsersPaged(queryState);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   const verifyMutation = useVerifyMerchant();
   const reclassifyMutation = useReclassifyMerchant();
@@ -54,11 +63,25 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
   const clearLimitMutation = useClearListingLimit();
   const individualMutation = useReclassifyIndividual();
   const [accountAction, setAccountAction] = useState<{
-    kind: "setLimit" | "removeLimit" | "individual";
+    kind:
+      | "setLimit"
+      | "removeLimit"
+      | "individual"
+      | "merchant"
+      | "verifyPhone"
+      | "clearPhone"
+      | "deleteAccount";
     user: AdminUser;
   } | null>(null);
 
+  const verifyPhoneMutation = useVerifyPhone();
+  const clearPhoneMutation = useClearPhone();
+  const deleteAccountMutation = useDeleteUserAccount();
+
   const isBusy =
+    verifyPhoneMutation.isPending ||
+    clearPhoneMutation.isPending ||
+    deleteAccountMutation.isPending ||
     setLimitMutation.isPending ||
     clearLimitMutation.isPending ||
     individualMutation.isPending ||
@@ -72,6 +95,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
     () =>
       getAdminUserColumns({
         t,
+        lang,
         currentUserId,
         isBusy,
         onVerifyMerchant: (user, verified) => {
@@ -81,12 +105,14 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
             note: verified ? "Verified via Admin Portal" : "Unverified by Admin",
           });
         },
-        onReclassifyMerchant: (user) => {
-          reclassifyMutation.mutate({
-            userId: user.id,
-            reason: "Reclassified by Admin due to commercial activity",
-          });
-        },
+        onReclassifyMerchant: (user) =>
+          setAccountAction({ kind: "merchant", user }),
+        onVerifyPhone: (user) =>
+          setAccountAction({ kind: "verifyPhone", user }),
+        onClearPhone: (user) =>
+          setAccountAction({ kind: "clearPhone", user }),
+        onDeleteAccount: (user) =>
+          setAccountAction({ kind: "deleteAccount", user }),
         onSetListingLimit: (user) =>
           setAccountAction({ kind: "setLimit", user }),
         onRemoveListingLimit: (user) =>
@@ -98,7 +124,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         onUpdateRole: (user, targetRole) =>
           setRoleTarget({ user, targetRole }),
       }),
-    [t, currentUserId, isBusy, verifyMutation, reclassifyMutation]
+    [t, currentUserId, isBusy, verifyMutation, lang]
   );
 
   return (
@@ -116,8 +142,15 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         onRetry={() => refetch()}
         pageSizeOptions={[10, 20, 50]}
         defaultPageSize={10}
-        globalSearchPlaceholder="ابحث بالاسم أو البريد أو رقم الموبايل..."
+        globalSearchPlaceholder={t("adminUsers.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/users/export"
+            name="users"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {accountAction?.kind === "setLimit" ? (
@@ -152,6 +185,62 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
           onClose={() => setAccountAction(null)}
           onConfirm={(reason) =>
             individualMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "merchant" ? (
+        <MakeMerchantModal
+          user={accountAction.user}
+          isPending={reclassifyMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={() =>
+            reclassifyMutation.mutateAsync({
+              userId: accountAction.user.id,
+              reason: "Reclassified by Admin due to commercial activity",
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "verifyPhone" ? (
+        <VerifyPhoneModal
+          user={accountAction.user}
+          isPending={verifyPhoneMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            verifyPhoneMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "clearPhone" ? (
+        <ClearPhoneModal
+          user={accountAction.user}
+          isPending={clearPhoneMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            clearPhoneMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "deleteAccount" ? (
+        <DeleteUserAccountModal
+          user={accountAction.user}
+          isPending={deleteAccountMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            deleteAccountMutation.mutateAsync({
               id: accountAction.user.id,
               reason,
             })

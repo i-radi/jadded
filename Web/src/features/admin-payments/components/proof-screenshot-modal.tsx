@@ -34,7 +34,7 @@ export function ProofScreenshotModal({
       aria-modal="true"
       aria-labelledby="proof-screenshot-title"
     >
-      <Card className="flex max-h-[90vh] w-full max-w-2xl flex-col border-border shadow-lg">
+      <Card className="flex max-h-full w-full max-w-2xl flex-col border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle id="proof-screenshot-title">

@@ -38,6 +38,7 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDBContext>(provider => provider.GetRequiredService<ApplicationDBContext>());
         services.AddScoped<IPersistenceOperations, EfPersistenceOperations>();
+        services.AddScoped<IListingViewRecorder, ListingViewRecorder>();
         services.AddScoped<IPessimisticLockService, PessimisticLockService>();
 
         services.AddHostedService(sp => new DatabaseMigrator(
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenStateCheck, Security.CachedAccessTokenStateCheck>();
         services.AddSingleton<IAppSettingsStore, Settings.AppSettingsStore>();
         services.AddSingleton<IOperationLockManager, OperationLockManager>();
+        services.AddSingleton<IAuthThrottle, Security.AuthThrottleStore>();
         services.AddSingleton<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
 

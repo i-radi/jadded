@@ -22,7 +22,8 @@ public sealed record CreateCategoryRequest(
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
     bool? IsActive = null,
-    int DisplayOrder = 100) : IRequest<Response<AdminCategorySummaryDto>>, ITransactionalRequest;
+    int DisplayOrder = 100,
+    bool? AllowsVideo = null) : IRequest<Response<AdminCategorySummaryDto>>, ITransactionalRequest;
 
 public sealed class CreateCategoryRequestValidator : AbstractValidator<CreateCategoryRequest>
 {
@@ -109,12 +110,14 @@ public sealed class CreateCategoryHandler(
             MinAllowedPriceEgp = request.MinAllowedPriceEgp,
             AutoApproveMaxPriceEgp = request.AutoApproveMaxPriceEgp,
             ForceAdminReview = request.ForceAdminReview,
+            AllowsVideo = request.AllowsVideo ?? false,
             IsActive = request.IsActive ?? true,
             DisplayOrder = request.DisplayOrder,
             CreatedAt = now,
             UpdatedAt = now,
         };
 
+        await SlugRedirects.ReleaseAsync(db, SlugRedirect.Category, category.Slug, cancellationToken);
         db.Categories.Add(category);
         db.AuditLogs.Add(new AuditLogRecord
         {
@@ -154,6 +157,7 @@ public sealed class CreateCategoryHandler(
             category.ForceAdminReview,
             category.IsActive,
             category.DisplayOrder,
-            0));
+            0,
+            category.AllowsVideo));
     }
 }

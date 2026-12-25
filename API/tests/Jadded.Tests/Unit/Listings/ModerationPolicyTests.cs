@@ -102,7 +102,7 @@ public sealed class ModerationPolicyTests
             notifier,
             new EmptyHeaderAccessor(),
             clock,
-            NullLogger<CreateListingHandler>.Instance);
+            NullLogger<CreateListingHandler>.Instance, new Jadded.Tests.Unit.Subscriptions.FakeFileStorage());
 
         var res = await handler.Handle(
             new CreateListingRequest(
@@ -171,7 +171,7 @@ public sealed class ModerationPolicyTests
         db.Listings.Add(listing);
         await db.SaveChangesAsync();
 
-        var handler = new UpdateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), clock);
+        var handler = new UpdateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email), clock, new Jadded.Tests.Unit.Subscriptions.FakeFileStorage());
         var res = await handler.Handle(
             new UpdateListingRequest(
                 listing.Id,

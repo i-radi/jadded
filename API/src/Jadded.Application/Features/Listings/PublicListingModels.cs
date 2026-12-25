@@ -20,13 +20,16 @@ public sealed record PublicListingSummaryDto(
     string SellerAccountType,
     bool SellerIsVerifiedMerchant,
     bool IsFavorite,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? CoverThumbnailUrl = null,
+    bool HasVideo = false);
 
 public sealed record PublicListingPhotoDto(
     Guid Id,
     string Url,
     int SortOrder,
-    bool IsCover);
+    bool IsCover,
+    string? ThumbnailUrl = null);
 
 public sealed record PublicListingSellerDto(
     Guid Id,
@@ -64,7 +67,9 @@ public sealed record PublicListingDetailDto(
     bool IsFavorite,
     bool IsOwner,
     DateTime CreatedAt,
-    DateTime? ApprovedAt);
+    DateTime? ApprovedAt,
+    bool IsSellerBlocked,
+    bool HasVideo = false);
 
 public static class ContactChannels
 {

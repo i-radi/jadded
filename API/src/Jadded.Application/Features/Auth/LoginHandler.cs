@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Commons;
@@ -28,12 +29,24 @@ public sealed class LoginHandler(
     IApplicationDBContext db,
     IPasswordHasherService passwordHasher,
     ITokenService tokenService,
+    IAuthThrottle throttle,
+    ICurrentUser currentUser,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<LoginRequest, Response<AuthResponse>>
 {
     public async Task<Response<AuthResponse>> Handle(LoginRequest request, CancellationToken cancellationToken)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+
+        // Counted before anything is looked up, so unknown emails behave exactly like known ones.
+        var clientIp = currentUser.IpAddress ?? "unknown";
+        if (await throttle.ReserveAsync(ThrottleScopes.Login, normalizedEmail, clientIp, cancellationToken) is { } wait)
+        {
+            return TooManyRequests<AuthResponse>(
+                "Too many failed attempts. Please try again later.",
+                ApiErrorCodes.TooManyAttempts,
+                wait);
+        }
 
 #pragma warning disable CA1304, CA1311, CA1862
         var user = await db.Users
@@ -55,6 +68,8 @@ public sealed class LoginHandler(
         {
             return Unauthorized<AuthResponse>("Invalid email or password.", ApiErrorCodes.InvalidCredentials);
         }
+
+        await throttle.ResetAsync(ThrottleScopes.Login, normalizedEmail, clientIp, cancellationToken);
 
         if (user.IsBanned)
         {
@@ -87,6 +102,6 @@ public sealed class LoginHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(AuthMapper.ToResponse(user, tokens));
+        return Success(await AuthMapper.ToResponseAsync(db, user, tokens, cancellationToken));
     }
 }

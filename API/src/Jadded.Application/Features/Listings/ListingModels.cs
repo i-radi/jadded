@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Jadded.Application.Features.Listings;
 
 public sealed record ListingPhotoInput(
@@ -18,7 +20,8 @@ public sealed record CreateListingBody(
     string? DefectDescription,
     bool HasDelivery,
     string AttributesJson,
-    List<ListingPhotoInput> Photos);
+    List<ListingPhotoInput> Photos,
+    Guid? VideoId = null);
 
 public sealed record UpdateListingBody(
     Guid CategoryId,
@@ -31,7 +34,24 @@ public sealed record UpdateListingBody(
     string? DefectDescription,
     bool HasDelivery,
     string AttributesJson,
-    List<ListingPhotoInput> Photos);
+    List<ListingPhotoInput> Photos)
+{
+    private readonly Guid? _videoId;
+
+    /// <summary>Left out = keep the current video, <c>null</c> = remove it, an id = replace it.</summary>
+    public Guid? VideoId
+    {
+        get => _videoId;
+        init
+        {
+            _videoId = value;
+            ChangesVideo = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool ChangesVideo { get; private init; }
+}
 
 public sealed record ListingPhotoDto(
     Guid Id,
@@ -40,7 +60,8 @@ public sealed record ListingPhotoDto(
     int SortOrder,
     bool IsCover,
     string ContentType,
-    long SizeBytes);
+    long SizeBytes,
+    string? ThumbnailUrl = null);
 
 public sealed record SellerListingSummaryDto(
     Guid Id,
@@ -71,9 +92,10 @@ public sealed record SellerListingSummaryDto(
     DateTime? FeaturedUntil,
     bool CanRenew,
     bool CanReactivate,
-    bool CanResubmit);
+    bool CanResubmit,
+    string? CoverThumbnailUrl = null);
 
-public sealed record ListingDetailDto(
+public record ListingDetailDto(
     Guid Id,
     Guid SellerId,
     string SellerName,
@@ -109,7 +131,16 @@ public sealed record ListingDetailDto(
     List<ListingPhotoDto> Photos,
     bool CanRenew,
     bool CanReactivate,
-    bool CanResubmit);
+    bool CanResubmit)
+{
+    public bool HasVideo { get; init; }
+
+    /// <summary>The Admin's reason when only the video was removed; cleared when a new one is attached.</summary>
+    public string? VideoRemovedReason { get; init; }
+
+    public decimal? VideoDurationSeconds { get; init; }
+    public long? VideoSizeBytes { get; init; }
+}
 
 public sealed record SellerQuotaStatusDto(
     string PlanCode,

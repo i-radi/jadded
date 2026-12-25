@@ -10,6 +10,8 @@ export const listingsKeys = {
   publicDetailAll: () => [...listingsKeys.all, "public-detail"] as const,
   publicDetail: (id: string) =>
     [...listingsKeys.publicDetailAll(), id] as const,
+  blockedAll: () => [...listingsKeys.all, "blocked"] as const,
+  blocked: (page: number) => [...listingsKeys.blockedAll(), page] as const,
   favoritesAll: () => [...listingsKeys.all, "favorites"] as const,
   favorites: (params: unknown) =>
     [...listingsKeys.favoritesAll(), params] as const,

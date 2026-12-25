@@ -1,61 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/config/env";
-import {
-  clearAuthCookies,
-  getAccessToken,
-  getRefreshToken,
-  setAuthCookies,
-} from "@/lib/auth/session";
-import type { AuthTokenResponse } from "@/types/common";
+import { clientIpHeaders } from "@/lib/api/client-ip";
+import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n/lang";
+import { getAccessToken } from "@/lib/auth/session";
 
-async function tryRefreshAccessToken(): Promise<string | null> {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) return null;
-
-  const base = env.API_BASE_URL.replace(/\/$/, "");
-  const refreshPath = env.AUTH_REFRESH_PATH.startsWith("/")
-    ? env.AUTH_REFRESH_PATH
-    : `/${env.AUTH_REFRESH_PATH}`;
-
-  try {
-    const res = await fetch(`${base}${refreshPath}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ refreshToken }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
-    });
-
-    if (!res.ok) {
-      await clearAuthCookies();
-      return null;
-    }
-
-    const raw = (await res.json()) as
-      | AuthTokenResponse
-      | { success?: boolean; data?: AuthTokenResponse };
-    const tokens =
-      raw &&
-      typeof raw === "object" &&
-      "success" in raw &&
-      raw.success === true &&
-      raw.data
-        ? raw.data
-        : (raw as AuthTokenResponse);
-    await setAuthCookies({
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      user: tokens.user,
-      accessTokenMaxAge: tokens.expiresIn,
-    });
-    return tokens.accessToken;
-  } catch {
-    return null;
-  }
-}
+const VIDEO_UPLOAD_TIMEOUT_MS = 180_000;
 
 async function handleProxy(
   request: NextRequest,
@@ -72,6 +22,12 @@ async function handleProxy(
     request.headers.get("x-correlation-id") ??
     crypto.randomUUID();
 
+  // A phone video over mobile data does not fit the default timeout (STORY-038).
+  const timeoutMs =
+    request.method === "POST" && targetPath === "listings/media/video"
+      ? VIDEO_UPLOAD_TIMEOUT_MS
+      : env.API_TIMEOUT_MS;
+
   const body =
     request.method === "GET" || request.method === "HEAD"
       ? undefined
@@ -86,33 +42,52 @@ async function handleProxy(
     headers.set("X-Correlation-Id", correlationId);
     const idempotencyKey = request.headers.get("x-idempotency-key");
     if (idempotencyKey) headers.set("X-Idempotency-Key", idempotencyKey);
-    const acceptLanguage = request.headers.get("accept-language");
-    if (acceptLanguage) headers.set("Accept-Language", acceptLanguage);
+    // The site language (cookie), never the browser's own list.
+    headers.set(
+      "Accept-Language",
+      parseLang(request.cookies.get(LANG_COOKIE)?.value)
+    );
+    // Video seeking against the local storage provider (development).
+    const range = request.headers.get("range");
+    if (range) headers.set("Range", range);
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    for (const [name, value] of Object.entries(
+      clientIpHeaders(request.headers)
+    )) {
+      headers.set(name, value);
+    }
     return headers;
   };
 
-  try {
-    const accessToken = await getAccessToken();
-    let upstream = await fetch(targetUrl, {
+  const send = (token?: string) =>
+    fetch(targetUrl, {
       method: request.method,
-      headers: buildHeaders(accessToken),
+      headers: buildHeaders(token),
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
+  try {
+    let accessToken = await getAccessToken();
+    let refreshed = false;
+    // The access cookie expired: refresh first, so that public endpoints do not
+    // silently answer as if the caller were a guest (blocking depends on it).
+    if (!accessToken) {
+      const refresh = await refreshSession(request.headers);
+      if (refresh.status === "busy") return sessionBusyResponse();
+      if (refresh.status === "ok") accessToken = refresh.tokens.accessToken;
+      refreshed = refresh.status !== "none";
+    }
+
+    let upstream = await send(accessToken);
+
     // Transparent silent refresh on 401 Unauthorized
-    if (upstream.status === 401) {
-      const newAccessToken = await tryRefreshAccessToken();
-      if (newAccessToken) {
-        upstream = await fetch(targetUrl, {
-          method: request.method,
-          headers: buildHeaders(newAccessToken),
-          body,
-          cache: "no-store",
-          signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
-        });
+    if (upstream.status === 401 && !refreshed) {
+      const refresh = await refreshSession(request.headers);
+      if (refresh.status === "busy") return sessionBusyResponse();
+      if (refresh.status === "ok") {
+        upstream = await send(refresh.tokens.accessToken);
       }
     }
 
@@ -121,6 +96,13 @@ async function handleProxy(
     const upstreamContentType = upstream.headers.get("content-type");
     if (upstreamContentType) {
       responseHeaders.set("Content-Type", upstreamContentType);
+    }
+    // CSV exports are downloads: the file name travels in this header.
+    const disposition = upstream.headers.get("content-disposition");
+    if (disposition) responseHeaders.set("Content-Disposition", disposition);
+    for (const name of ["Content-Range", "Accept-Ranges"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
     }
     const cacheControl = upstream.headers.get("cache-control");
     if (cacheControl) {

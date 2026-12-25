@@ -285,6 +285,59 @@ These resolutions **override** any conflicting wording in the stories below.
 
 **Risks:** Google Play's 14-day closed test for new personal accounts; App Review timing; a custom domain changes several registered URLs at once.
 
+### 5.0 Sprint 9 resolutions (from the story contracts, 25 Dec 2026)
+
+These resolutions **override** any conflicting wording in the stories below. They were taken from the Decisions sections and addenda of the Sprint 9 contracts; the items listed for confirmation in [the Sprint 9 briefing](./integrations/sprint-9-integrations.md) section 11 are open for `@i-radi` to overrule.
+
+| # | Story | Resolution |
+| :-: | :-- | :--- |
+| R27 | `056` | In Production the API refuses to start with empty CORS origins, `*`, or anything but absolute `https` origins without path or trailing slash. The deploy workflow passes the Web origin (`SITE_URL`, plus `CORS_EXTRA_ORIGINS`). |
+| R28 | `056` | Security headers on API and Web; the Web Content-Security-Policy is enforced with an allow-list and no nonce (pages stay cacheable); framing is denied. |
+| R29 | `056` | Payment-proof files live in a private bucket, have no public URL and are served only to their owner or an Admin; existing objects are moved. Until the private bucket is configured, upload is refused with a clear error. |
+| R30 | `056` | One normalised phone per non-deleted user. The migration keeps a duplicated number on a banned account first, otherwise on the oldest verified one, clears the others and audits it; `409 PHONE_ALREADY_IN_USE`. |
+| R31 | `056` | Reuse of a rotated refresh token revokes every session of the user, with a 30-second grace for honest races. |
+| R32 | `056` | Failed logins are counted per email + client IP (delay from the 5th in 15 minutes) and per email alone (from the 20th); `429` + `Retry-After`, progressive, at most 15 minutes, identical for unknown emails. Wrong current password and reset-code requests are throttled too (for reset requests this overrides R14's "always 200"). |
+| R33 | `056` | Account deletion needs the password or a fresh provider token; files are purged by the scheduled job (after 30 days if a listing has an open report); campaign data is cleared. |
+| R34 | `056` | The Web server forwards the real client IP; the API trusts it only with a shared secret. |
+| R35 | `056` | `password/forgot` answers after a fixed floor so timing reveals nothing. |
+| R36 | `056` | A password change removes the push tokens of all devices. Admin accounts may reset by email and receive the changed-password notice. |
+| R37 | `060` | On Mobile, Arabic is always right-to-left and English left-to-right whatever the phone language; applied with an app reload, persisted, switchable from Account. |
+| R38 | `060` | Bilingual iOS permission strings; `/listings/{id}` universal and app links; `.well-known` files served from environment variables, `404` when unset. |
+| R39 | `060` | `eas submit` profiles; a minimum app version per platform as a runtime setting; older apps get a forced-update screen that fails open. |
+| R40 | `060` | iOS declares no non-exempt encryption. Tablets are disabled (iPads may run the app in compatibility mode). |
+| R41 | `060` | Reviewer accounts are ordinary accounts with no backdoor; audited Admin "verify phone" and "clear phone" actions. |
+| R42 | `060` | Edit profile on Web and Mobile never downgrades a Merchant; network errors are localised. |
+| R43 | `060` | Block a user moved in from `STORY-066`: their listings leave the blocker's feed, search and favourites and they cannot reveal the blocker's contact. Reporting a user stays in Sprint 10. |
+| R44 | `062` | One error-tracking service, Sentry, optional by environment on all three apps, with release and environment tags, personal data scrubbed, errors only. |
+| R45 | `062` | Google Cloud Monitoring uptime checks and email alerts from a warn-only workflow step. The home page and API liveness are checked every minute; the database checks every 5 minutes, so a database-only outage may take about 7 minutes to alert. |
+| R46 | `062` | Real-PostgreSQL tests run only when `JADDED_TEST_DB` is set; CI provides `postgres:17`. |
+| R47 | `062` | The smoke test is an on-demand workflow with secrets that cleans up after itself; it refuses production hosts unless `allow_production` is set, and full (database) mode never runs against production. Run it after the first deploy. |
+| R48 | `062` | Neon backup and restore is a documented procedure; the rehearsal is the owner's step and AC5 stays open until it is recorded. |
+| R49 | `057` | KPIs are computed from the database with `Africa/Cairo` calendar days; contact reveals are recorded one row each from this release. |
+| R50 | `057` | Every admin table exports the current filter to CSV (UTF-8 BOM, formula-safe, at most 10,000 rows, refused above that, audited). |
+| R51 | `057` | One pending-work email digest to admins from the hourly job, with runtime thresholds and interval. WhatsApp and Telegram are deferred. |
+| R52 | `057` | `/admin/listings` covers every status and deleted listings with a read-only detail view; `/admin/audit` is searchable by actor, action, entity and date. |
+| R53 | `058` | Language is a cookie; the server renders `lang` and `dir` through an internal `[lang]` segment, so URLs do not change. |
+| R54 | `058` | The eight policy pages are written in Arabic and English and published as drafts pending owner and lawyer review, with a "last updated" date and one version constant. |
+| R55 | `058` | Terms and privacy acceptance (version, time) is recorded at sign-up; anyone whose stored version differs is asked once. Registration without it is refused, so API, Web and Mobile ship together. |
+| R56 | `058` | Western digits in both languages; dates shown in `Africa/Cairo`. |
+| R57 | `058` | An audited Admin "delete account on request" action honours emailed deletion requests. |
+| R58 | `059` | Landing pages `/c/{category}`, `/a/{district}` and their combination; indexable only when active with visible listings; renamed slugs redirect. |
+| R59 | `059` | Sold or expired listings (up to 90 days) show a helpful `noindex` page with similar listings; older, rejected, deleted or banned ones are not-found. |
+| R60 | `059` | Thumbnails are made once by the API at upload and served from R2. Metadata (including GPS) is removed from newly uploaded photos and avatars; existing files are a follow-up. |
+| R61 | `059` | Cached pages and data are anonymous only; anything for a signed-in visitor is fetched per request. |
+| R62 | `059` | Only the Arabic version is indexed at launch. |
+| R63 | `061` | Search uses one Arabic normalisation plus a short explicit list of colloquial spellings; no blanket ث to ت folding. |
+| R64 | `061` | A database-maintained search column with a `pg_trgm` index; every query word must match title, description, brand or category names. |
+| R65 | `061` | `nearest` (default) keeps R3; newest and price sorts are true sorts, with "individual first" only as a tie-break. |
+| R66 | `061` | A view counts once per visitor per listing per 24 hours; only salted hashes are stored. |
+| R67 | `038` | Videos live in the private bucket and play through a short-lived signed URL issued after an access check. |
+| R68 | `038` | The API reads the duration from the MP4, MOV or WebM container, refuses what it cannot read, and removes location and metadata before storing. |
+| R69 | `038` | Video has its own storage headroom (photos always keep a reserve) and per-user upload limits. |
+| R70 | `038` | The hourly job deletes video files: sold or expired after 7 days; takedown or reports after 30 days as evidence. Deviates from AC7 for sold listings. |
+| R71 | `038` | Mobile adds `react-native-compressor` and `expo-video`; recording includes sound, so the microphone permission is requested again. |
+| R72 | `038` | A listing with a new video is always reviewed; an Admin can remove only the video, audited, and the seller sees the reason. |
+
 ## `EPIC-12`: Launch Readiness
 
 ### `STORY-056`: Security Hardening
@@ -460,6 +513,7 @@ These resolutions **override** any conflicting wording in the stories below.
 - **Tasks:** tables `notifications`, `notification_preferences`; endpoints; bell and inbox on Web and Mobile; dispatcher writes to the inbox.
 
 ### `STORY-066`: Report & Block a User
+- **Note (Sprint 9):** "block a user" (AC2 and the `user_blocks` table) was delivered in Sprint 9 under `STORY-060` (R43). "Report a user" (AC1, AC3, AC4) remains in this story.
 - **Sprint:** Sprint 10 | **Priority:** Medium | **Story Points:** 3 | **Labels:** `db`, `api`, `web`, `mobile`
 - **As a** user who met a dishonest or abusive person
 - **I want to** report them and stop seeing them

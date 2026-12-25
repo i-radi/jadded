@@ -108,7 +108,29 @@ export function toPlanPayload(values: PlanFormValues): UpdatePlanPayload {
   };
 }
 
+const APP_VERSION_PATTERN = /^\d{1,3}(\.\d{1,3}){0,2}$/;
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function createFeatureFlagsSchema(t: TranslateFn) {
+  const version = z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || APP_VERSION_PATTERN.test(value),
+      t("val.appVersion")
+    );
+  const storeUrl = z
+    .string()
+    .trim()
+    .refine((value) => value === "" || isHttpsUrl(value), t("val.httpsUrl"));
+
   const rangedInt = (max: number) =>
     z
       .number({ error: t("val.numberInvalid") })
@@ -131,6 +153,12 @@ export function createFeatureFlagsSchema(t: TranslateFn) {
       freeLimitIndividual: rangedInt(100),
       freeLimitMerchant: rangedInt(100),
       freeDurationDays: rangedInt(365),
+      videoMaxSeconds: rangedInt(60).min(5, t("val.wholeNumberRange")),
+      videoMaxMb: rangedInt(25),
+      minVersionIos: version,
+      minVersionAndroid: version,
+      storeUrlIos: storeUrl,
+      storeUrlAndroid: storeUrl,
     })
     .superRefine((values, ctx) => {
       if (
@@ -175,6 +203,12 @@ export function toFeatureFlagsFormValues(
     freeLimitIndividual: flags.freeLimitIndividual ?? 5,
     freeLimitMerchant: flags.freeLimitMerchant ?? 3,
     freeDurationDays: flags.freeDurationDays ?? 30,
+    videoMaxSeconds: flags.videoMaxSeconds ?? 30,
+    videoMaxMb: flags.videoMaxMb ?? 25,
+    minVersionIos: flags.minVersionIos ?? "",
+    minVersionAndroid: flags.minVersionAndroid ?? "",
+    storeUrlIos: flags.storeUrlIos ?? "",
+    storeUrlAndroid: flags.storeUrlAndroid ?? "",
   };
 }
 
@@ -192,5 +226,11 @@ export function toFeatureFlagsPayload(
     freeLimitIndividual: values.freeLimitIndividual,
     freeLimitMerchant: values.freeLimitMerchant,
     freeDurationDays: values.freeDurationDays,
+    videoMaxSeconds: values.videoMaxSeconds,
+    videoMaxMb: values.videoMaxMb,
+    minVersionIos: values.minVersionIos.trim(),
+    minVersionAndroid: values.minVersionAndroid.trim(),
+    storeUrlIos: values.storeUrlIos.trim(),
+    storeUrlAndroid: values.storeUrlAndroid.trim(),
   };
 }

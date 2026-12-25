@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
 using Jadded.Application.Common;
@@ -12,6 +13,19 @@ namespace Jadded.Api.Controllers;
 [Authorize(Roles = UserRoles.Admin)]
 public sealed class AdminUsersController : AppControllerBase
 {
+    [HttpGet("export")]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Export(
+        [FromQuery] string? search = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
+        [FromQuery] List<ColumnFilterRule>? filters = null,
+        CancellationToken ct = default) =>
+        CsvResult(await Mediator.Send(new ExportAdminUsersRequest(new ListAdminUsersPagedRequest(1, 1, search, sortBy, sortDir, filters)), ct));
+
     [HttpGet("paged")]
     [ProducesResponseType<ApiResponse<PagedResult<AdminUserSummaryDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListPaged(
@@ -59,6 +73,30 @@ public sealed class AdminUsersController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ClearListingLimit(Guid id, ClearListingLimitBody? body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ClearListingLimitOverrideRequest(id, body?.Reason), ct));
+
+    [HttpPost("{id:guid}/verify-phone")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> VerifyPhone(Guid id, AdminPhoneActionBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new VerifyUserPhoneRequest(id, body.Reason), ct));
+
+    [HttpPost("{id:guid}/clear-phone")]
+    [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ClearPhone(Guid id, AdminPhoneActionBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new ClearUserPhoneRequest(id, body.Reason), ct));
+
+    /// <summary>Deletes an account for someone who asked support to. Same effects as self-service deletion.</summary>
+    [HttpPost("{id:guid}/delete-account")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteAccount(Guid id, DeleteUserAccountBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new DeleteUserAccountRequest(id, body.Reason), ct));
 
     [HttpPost("{id:guid}/ban")]
     [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]

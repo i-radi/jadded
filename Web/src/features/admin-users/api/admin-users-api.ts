@@ -193,6 +193,15 @@ export const adminUsersApi = {
     return apiClient.post<AdminUser>(`/admin/users/${id}/unban`, body ?? {});
   },
 
+  /** `POST /admin/users/{id}/delete-account` (R57): deletion on request. */
+  deleteAccount: async (id: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoStore = demoStore.filter((u) => u.id !== id);
+      return;
+    }
+    await apiClient.post(`/admin/users/${id}/delete-account`, { reason });
+  },
+
   setListingLimit: async (
     id: string,
     body: SetListingLimitBody
@@ -238,6 +247,24 @@ export const adminUsersApi = {
       `/admin/users/${id}/reclassify-individual`,
       { reason }
     );
+  },
+
+  verifyPhone: async (id: string, reason: string): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, { isPhoneVerified: true });
+    }
+    return apiClient.post<AdminUser>(`/admin/users/${id}/verify-phone`, {
+      reason,
+    });
+  },
+
+  clearPhone: async (id: string, reason: string): Promise<AdminUser> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      return updateDemoUser(id, { phoneNumber: null, isPhoneVerified: false });
+    }
+    return apiClient.post<AdminUser>(`/admin/users/${id}/clear-phone`, {
+      reason,
+    });
   },
 
   updateUserRole: async (

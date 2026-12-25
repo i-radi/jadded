@@ -1,5 +1,7 @@
 import type { ApiResponse } from '@/lib/types/api.types'
-import { clearSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+import { expireSession, getSession, loadSession, saveSession, type AuthSession } from '@/lib/api/session'
+import { ar } from '@/lib/i18n/ar'
+import { en } from '@/lib/i18n/en'
 import { getCurrentLanguage } from '@/lib/i18n/language'
 
 export const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '')
@@ -19,7 +21,12 @@ export interface ApiFetchOptions {
 }
 
 export class ApiRequestError extends Error {
-  constructor(public readonly code: string, message: string, public readonly details?: unknown) {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown,
+    public readonly retryAfterSeconds?: number,
+  ) {
     super(message)
     this.name = 'ApiRequestError'
   }
@@ -39,6 +46,16 @@ const failure = <T>(code: string, message: string, requestId?: string): ApiRespo
   error: { code, message },
   ...(requestId ? { requestId } : {}),
 })
+
+/** `Retry-After` is either delta-seconds or an HTTP date. */
+function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined
+  const seconds = /^\s*\d+\s*$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000)
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined
+}
+
+const networkFailure = <T>(requestId?: string) =>
+  failure<T>('NETWORK_ERROR', (getCurrentLanguage() === 'ar' ? ar : en)['auth.err.network'], requestId)
 
 async function send<T>(path: string, options: ApiFetchOptions, token: string | null): Promise<{ response: ApiResponse<T>; status: number }> {
   const controller = new AbortController()
@@ -69,24 +86,26 @@ async function send<T>(path: string, options: ApiFetchOptions, token: string | n
     const isGatewayOutage = res.status === 502 || res.status === 503 || res.status === 504
     if (!text) {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
+        return { status: res.status, response: networkFailure(requestId) }
       }
       return { status: res.status, response: res.ok ? { success: true, data: null as T, ...(requestId ? { requestId } : {}) } : failure(`HTTP_${res.status}`, `Request failed (${res.status})`, requestId) }
     }
     try {
       const body = JSON.parse(text) as ApiResponse<T>
+      const retryAfter = parseRetryAfter(res.headers.get('retry-after'))
+      if (retryAfter !== undefined && !body.success && body.error) body.error.retryAfterSeconds = retryAfter
       if (requestId && !body.requestId) {
         return { status: res.status, response: { ...body, requestId } }
       }
       return { status: res.status, response: body }
     } catch {
       if (isGatewayOutage) {
-        return { status: res.status, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', requestId) }
+        return { status: res.status, response: networkFailure(requestId) }
       }
       return { status: res.status, response: failure('INTERNAL_ERROR', `Unreadable answer (${res.status})`, requestId) }
     }
   } catch {
-    return { status: 0, response: failure('NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.') }
+    return { status: 0, response: networkFailure() }
   } finally {
     clearTimeout(timer)
   }
@@ -99,12 +118,17 @@ function renewSession(): Promise<boolean> {
     const session = getSession()
     if (!session) return false
     const { response, status } = await send<AuthSession>('/api/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } }, null)
+    // The session may have been replaced (password change) or dropped (sign-out) meanwhile:
+    // the answer to the old token must neither overwrite nor clear it.
+    const current = getSession()
+    if (current?.refreshToken !== session.refreshToken) return current !== null
     if (response.success) {
       await saveSession(response.data)
       return true
     }
+    // Anything else (notably 409 REFRESH_ALREADY_ROTATED) keeps the session.
     if (status === 401 || status === 403) {
-      await clearSession()
+      await expireSession()
     }
     return false
   })().finally(() => { renewing = null })
@@ -131,5 +155,10 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 export async function callApi<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const response = await apiFetch<T>(path, options)
   if (response.success) return response.data
-  throw new ApiRequestError(response.error.code, response.error.message, response.error.details)
+  throw new ApiRequestError(
+    response.error.code,
+    response.error.message,
+    response.error.details,
+    response.error.retryAfterSeconds,
+  )
 }

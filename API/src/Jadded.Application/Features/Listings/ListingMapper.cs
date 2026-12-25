@@ -60,12 +60,13 @@ internal static class ListingMapper
                 p.SortOrder,
                 p.IsCover,
                 p.ContentType,
-                p.SizeBytes))
+                p.SizeBytes,
+                p.ThumbnailUrl))
             .ToListAsync(ct);
 
         var isFeatured = listing.IsFeatured && await LaunchSettings.IsPaidPlansEnabledAsync(db, ct);
 
-        return new ListingDetailDto(
+        var detail = new ListingDetailDto(
             listing.Id,
             listing.SellerId,
             seller?.FullName ?? string.Empty,
@@ -102,6 +103,8 @@ internal static class ListingMapper
             ListingLifecycle.CanRenew(listing.Status, listing.ExpiresAt, now),
             ListingLifecycle.CanReactivate(listing.Status, listing.SoldAt, now),
             ListingLifecycle.CanResubmit(listing.Status, listing.RejectionSource));
+
+        return await ListingVideos.DescribeAsync(db, detail, ct);
     }
 
     public static ListingDetailDto ToDetailDto(
@@ -261,6 +264,14 @@ internal static class ListingMapper
                     ApiErrorCodes.InvalidFileType);
             }
 
+            // The column sizes of listing_photos; longer values would fail in the database.
+            if (photo.StorageKey.Trim().Length > 512
+                || photo.Url?.Trim().Length > 1024
+                || photo.ContentType?.Trim().Length > 64)
+            {
+                return responses.UnprocessableEntity<T>("A photo value is too long.", ApiErrorCodes.InvalidFileType);
+            }
+
             if (!seenStorageKeys.Add(photo.StorageKey.Trim()))
             {
                 return responses.UnprocessableEntity<T>(
@@ -271,6 +282,9 @@ internal static class ListingMapper
 
         return null;
     }
+
+    public static List<ListingPhotoDto> WithThumbnails(List<ListingPhotoDto> dtos, List<ListingPhoto> entities) =>
+        [.. dtos.Select(d => d with { ThumbnailUrl = entities.Find(e => e.Id == d.Id)?.ThumbnailUrl })];
 
     public static (List<ListingPhoto> Entities, List<ListingPhotoDto> Dtos) BuildNormalizedPhotos(
         Guid listingId,
@@ -310,7 +324,8 @@ internal static class ListingMapper
                 photo.SortOrder,
                 photo.IsCover,
                 photo.ContentType,
-                photo.SizeBytes));
+                photo.SizeBytes,
+                photo.ThumbnailUrl));
         }
 
         return (entities, dtos);

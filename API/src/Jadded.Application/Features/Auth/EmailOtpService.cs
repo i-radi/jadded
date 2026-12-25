@@ -98,12 +98,14 @@ public sealed class EmailOtpService(
         return code;
     }
 
-    public Task SendOtpEmailAsync(User user, string purpose, string code, CancellationToken cancellationToken)
+    public Task SendOtpEmailAsync(User user, string purpose, string code, CancellationToken cancellationToken) =>
+        // The user asked for this code from a screen, so that screen's language wins over the stored one.
+        SendOtpEmailAsync(user, purpose, code, headerAccessor.GetHeader("Accept-Language"), cancellationToken);
+
+    public Task SendOtpEmailAsync(User user, string purpose, string code, string? acceptLanguage, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        // The user asked for this code from a screen, so that screen's language wins over the stored one.
-        var acceptLanguage = headerAccessor.GetHeader("Accept-Language");
         var language = string.IsNullOrWhiteSpace(acceptLanguage) ? user.PreferredLanguage : acceptLanguage;
         var emailPurpose = purpose == OtpPurposes.ResetPassword
             ? EmailCodePurpose.PasswordReset

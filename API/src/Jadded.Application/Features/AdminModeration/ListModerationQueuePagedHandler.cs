@@ -123,5 +123,11 @@ public sealed class ListModerationQueuePagedHandler(
                     .Select(p => p.Url)
                     .FirstOrDefault(),
                 l.CreatedAt,
-                l.ReviewEnteredAt));
+                l.ReviewEnteredAt,
+                db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id)
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.ThumbnailUrl)
+                    .FirstOrDefault()));
 }

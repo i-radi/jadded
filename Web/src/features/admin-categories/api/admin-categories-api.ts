@@ -143,6 +143,7 @@ export const adminCategoriesApi = {
         minAllowedPriceEgp: body.minAllowedPriceEgp,
         autoApproveMaxPriceEgp: body.autoApproveMaxPriceEgp,
         forceAdminReview: body.forceAdminReview,
+        allowsVideo: body.allowsVideo,
         isActive: body.isActive ?? true,
         displayOrder: body.displayOrder,
         childCount: 0,
@@ -185,6 +186,7 @@ export const adminCategoriesApi = {
         minAllowedPriceEgp: body.minAllowedPriceEgp,
         autoApproveMaxPriceEgp: body.autoApproveMaxPriceEgp,
         forceAdminReview: body.forceAdminReview,
+        allowsVideo: body.allowsVideo,
         isActive: body.isActive ?? existing.isActive,
         displayOrder: body.displayOrder,
       };

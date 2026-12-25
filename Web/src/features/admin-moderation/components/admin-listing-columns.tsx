@@ -1,17 +1,20 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { TranslateFn, WebTranslationKey } from "@/lib/i18n";
+import type { TranslateFn, WebLang, WebTranslationKey } from "@/lib/i18n";
 import type {
   AdminListing,
   ModerationListingStatus,
 } from "@/features/admin-moderation/types";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 
 export const LISTING_STATUS_LABELS: Record<
-  ModerationListingStatus,
+  ModerationListingStatus | "Deleted",
   WebTranslationKey
 > = {
+  Deleted: "adminListings.statusDeleted",
   Draft: "listings.statusDraft",
   PendingReview: "listings.statusPendingReview",
   NeedsRevision: "listings.statusNeedsRevision",
@@ -24,9 +27,13 @@ export const LISTING_STATUS_LABELS: Record<
 
 export function getAdminListingColumns(actions: {
   t: TranslateFn;
+  lang: WebLang;
   onTakedown: (listing: AdminListing) => void;
+  onView: (listing: AdminListing) => void;
+  /** Deleted rows keep their old status, but there is nothing left to take down. */
+  showingDeleted?: boolean;
 }): ColumnDef<AdminListing>[] {
-  const { t } = actions;
+  const { t, lang } = actions;
   return [
     {
       accessorKey: "title",
@@ -69,7 +76,7 @@ export function getAdminListingColumns(actions: {
       meta: { label: t("adminModeration.colPrice"), filterVariant: "numberRange" },
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs font-semibold">
-          {row.original.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+          {formatNumber(row.original.priceEgp, lang)} {t("adminCategories.egp")}
         </span>
       ),
     },
@@ -108,7 +115,7 @@ export function getAdminListingColumns(actions: {
       header: t("adminListings.colCreatedAt"),
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleDateString()}
+          {formatDate(row.original.createdAt, lang)}
         </span>
       ),
     },
@@ -116,16 +123,30 @@ export function getAdminListingColumns(actions: {
       id: "actions",
       header: t("adminModeration.colActions"),
       enableSorting: false,
-      // Every listed status can be taken down; a sale older than the 7-day
-      // window is refused by the API, which the row has no date to predict.
       cell: ({ row }) => (
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => actions.onTakedown(row.original)}
-        >
-          {t("takedown.action")}
-        </Button>
+        <div className="flex min-w-56 flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
+            onClick={() => actions.onView(row.original)}
+          >
+            <Eye className="size-4" />
+            {t("adminListings.view")}
+          </Button>
+          {!actions.showingDeleted &&
+          (row.original.status === "Approved" ||
+            row.original.status === "SuspendedByReports") ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              className="min-h-11 sm:min-h-9"
+              onClick={() => actions.onTakedown(row.original)}
+            >
+              {t("takedown.action")}
+            </Button>
+          ) : null}
+        </div>
       ),
     },
   ];

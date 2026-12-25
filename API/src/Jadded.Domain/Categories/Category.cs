@@ -13,6 +13,7 @@ public sealed class Category : BaseSoftDeleteAuditableEntity<Guid>
     public decimal MinAllowedPriceEgp { get; set; }
     public decimal AutoApproveMaxPriceEgp { get; set; }
     public bool ForceAdminReview { get; set; }
+    public bool AllowsVideo { get; set; }
     public bool IsActive { get; set; } = true;
     public int DisplayOrder { get; set; } = 100;
 }

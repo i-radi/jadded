@@ -37,7 +37,8 @@ public sealed class ListCategoriesTreeHandler(IApplicationDBContext db)
                         c.MinAllowedPriceEgp,
                         c.AutoApproveMaxPriceEgp,
                         c.ForceAdminReview,
-                        c.DisplayOrder))
+                        c.DisplayOrder,
+                        c.AllowsVideo))
                     .ToList());
 
         var tree = activeCategories
@@ -54,7 +55,8 @@ public sealed class ListCategoriesTreeHandler(IApplicationDBContext db)
                 p.AutoApproveMaxPriceEgp,
                 p.ForceAdminReview,
                 p.DisplayOrder,
-                childrenByParent.GetValueOrDefault(p.Id, [])))
+                childrenByParent.GetValueOrDefault(p.Id, []),
+                p.AllowsVideo))
             .ToList();
 
         return Success(tree);

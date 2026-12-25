@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Integrations;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
@@ -22,21 +23,24 @@ public sealed class SocialLoginService(
     public Task<Response<SocialAuthResponse>> LoginWithGoogleAsync(
         string idToken,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, acceptedTermsVersion, cancellationToken);
 
     public Task<Response<SocialAuthResponse>> LoginWithAppleAsync(
         string idToken,
         string? fullName,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, acceptedTermsVersion, cancellationToken);
 
     private async Task<Response<SocialAuthResponse>> LoginAsync(
         string provider,
         string idToken,
         string? requestFullName,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken)
     {
         var providerOptions = provider == ExternalAuthProviders.Google
@@ -158,6 +162,9 @@ public sealed class SocialLoginService(
                 {
                     existingUser.IsEmailVerified = true;
                     existingUser.PasswordHash = string.Empty;
+                    // Whoever registered the unverified account may have been a stranger.
+                    existingUser.PhoneNumber = null;
+                    existingUser.IsPhoneVerified = false;
                     existingUser.UpdatedAt = now;
 
                     var unconsumedOtps = await db.OtpCodes
@@ -228,6 +235,12 @@ public sealed class SocialLoginService(
             }
         }
 
+        // Sign-in is never refused over the terms: without the current version the client asks afterwards.
+        if (acceptedTermsVersion == LegalDocuments.CurrentVersion && user.TermsAcceptedVersion != acceptedTermsVersion)
+        {
+            TermsAcceptance.Record(db, user, now);
+        }
+
         var sessionId = Guid.NewGuid();
         var tokens = tokenService.GenerateTokenPair(user, sessionId);
 
@@ -252,7 +265,7 @@ public sealed class SocialLoginService(
                 ApiErrorCodes.Conflict);
         }
 
-        var userDto = AuthMapper.ToDto(user);
+        var userDto = await AuthMapper.ToDtoAsync(db, user, cancellationToken);
         return _responses.Success(new SocialAuthResponse(
             tokens.AccessToken,
             tokens.RefreshToken,

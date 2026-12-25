@@ -6,6 +6,7 @@ export { ResetPasswordForm } from "@/features/auth/components/reset-password-for
 export { CompleteProfileForm } from "@/features/auth/components/complete-profile-form";
 export { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 export { AuthNavActions } from "@/features/auth/components/auth-nav-actions";
+export { TermsGate } from "@/features/auth/components/terms-gate";
 export { LanguageSync } from "@/features/auth/components/language-sync";
 export {
   useCurrentUser,

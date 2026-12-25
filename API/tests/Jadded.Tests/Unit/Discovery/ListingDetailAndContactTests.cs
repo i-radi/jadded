@@ -21,7 +21,7 @@ public sealed class ListingDetailAndContactTests
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
     private static Task<Response<PublicListingDetailDto>> DetailAsync(DiscoveryWorld world, Guid listingId, ICurrentUser user) =>
-        new GetPublicListingHandler(world.Db, user, new EfPersistenceOperations(world.Db), Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), world.Clock)
+        DetailHandlers.Create(world.Db, user, world.Clock)
             .Handle(new GetPublicListingRequest(listingId), CancellationToken.None);
 
     private static Task<Response<ListingContactDto>> RevealAsync(
@@ -85,18 +85,18 @@ public sealed class ListingDetailAndContactTests
         Assert.DoesNotContain("phone", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("1022222222", json, StringComparison.Ordinal);
 
-        // Signed-in buyer open -> +1 again (no dedupe), and their favorite shows.
+        // Signed-in buyer open -> +1, once a day, and their favorite shows.
         var buyer = await DetailAsync(world, listing.Id, new DiscoveryTestUser(world.Buyer.Id));
         Assert.Equal(2, buyer.Data!.ViewCount);
         Assert.True(buyer.Data.IsFavorite);
         var buyerAgain = await DetailAsync(world, listing.Id, new DiscoveryTestUser(world.Buyer.Id));
-        Assert.Equal(3, buyerAgain.Data!.ViewCount);
+        Assert.Equal(2, buyerAgain.Data!.ViewCount);
 
         // The seller opening their own listing does not count.
         var owner = await DetailAsync(world, listing.Id, new DiscoveryTestUser(world.Merchant.Id));
         Assert.True(owner.Data!.IsOwner);
-        Assert.Equal(3, owner.Data.ViewCount);
-        Assert.Equal(3, (await db.Listings.AsNoTracking().SingleAsync(l => l.Id == listing.Id)).ViewCount);
+        Assert.Equal(2, owner.Data.ViewCount);
+        Assert.Equal(2, (await db.Listings.AsNoTracking().SingleAsync(l => l.Id == listing.Id)).ViewCount);
     }
 
     [Fact]

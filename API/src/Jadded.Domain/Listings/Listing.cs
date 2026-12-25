@@ -24,6 +24,12 @@ public sealed class Listing : BaseSoftDeleteAuditableEntity<Guid>
     public string Status { get; set; } = ListingStatuses.PendingReview;
     public string? ModerationNote { get; set; }
     public DateTime? ApprovedAt { get; set; }
+
+    /// <summary>When the listing first became Approved; set once and never cleared.</summary>
+    public DateTime? FirstPublishedAt { get; set; }
+
+    /// <summary>Normalised text the feed searches; written only by database triggers.</summary>
+    public string SearchText { get; private set; } = string.Empty;
     public DateTime? ExpiresAt { get; set; }
     public DateTime? SoldAt { get; set; }
 

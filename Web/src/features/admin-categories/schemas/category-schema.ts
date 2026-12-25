@@ -34,6 +34,7 @@ export function createCategorySchema(t: TranslateFn) {
       minAllowedPriceEgp: z.number().min(0, t("val.categoryMinPrice")),
       autoApproveMaxPriceEgp: z.number().min(0, t("val.categoryMinPrice")),
       forceAdminReview: z.boolean(),
+      allowsVideo: z.boolean().optional(),
       displayOrder: z.number().int().min(0),
     })
     .superRefine((data, ctx) => {

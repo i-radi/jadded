@@ -58,7 +58,7 @@ export function UpholdReportsModal({
       aria-modal="true"
       aria-labelledby="uphold-modal-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle
@@ -107,7 +107,7 @@ export function UpholdReportsModal({
             </div>
 
             <div className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm max-md:min-h-11">
                 <input
                   type="checkbox"
                   checked={banSeller}
@@ -117,7 +117,7 @@ export function UpholdReportsModal({
                 <span>{t("adminReports.banSellerLabel")}</span>
               </label>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm max-md:min-h-11">
                 <input
                   type="checkbox"
                   checked={reclassifyMerchant}

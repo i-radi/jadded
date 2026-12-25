@@ -15,6 +15,8 @@ import { getAdminCategoryColumns } from "@/features/admin-categories/components/
 import { AdminCategoryModal } from "@/features/admin-categories/components/admin-category-modal";
 import type { AdminCategory } from "@/features/admin-categories/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 export function AdminCategoriesTable() {
   const { queryState, setQueryState } = useUrlDataTableState({ pageSize: 20 });
@@ -77,6 +79,13 @@ export function AdminCategoriesTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminCategories.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/categories/export"
+            name="categories"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {modalState ? (

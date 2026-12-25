@@ -102,6 +102,7 @@ public sealed class ToggleCategoryStatusHandler(
             category.ForceAdminReview,
             category.IsActive,
             category.DisplayOrder,
-            childCount));
+            childCount,
+            category.AllowsVideo));
     }
 }

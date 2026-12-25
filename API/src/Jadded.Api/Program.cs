@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Sentry.Extensibility;
 using Jadded.Api.Authentication;
 using Jadded.Api.Http;
 using Jadded.Application;
@@ -27,9 +28,22 @@ LoggingSetup.Configure(builder.Logging, builder.Environment);
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = MaxRequestBodyBytes);
 
+var writesSwaggerFile = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
+// Error reporting is optional: no DSN means the SDK is not loaded at all.
+var sentryDsn = builder.Configuration["Sentry:Dsn"]?.Trim();
+if (!writesSwaggerFile && SentryScrubbing.IsUsableDsn(sentryDsn))
+{
+    builder.Services.AddSingleton<ISentryEventProcessor, SentryRequestTags>();
+    builder.WebHost.UseSentry(sentry =>
+    {
+        sentry.Dsn = sentryDsn;
+        SentryScrubbing.Configure(sentry, builder.Configuration["Deployment:Environment"]);
+    });
+}
+
 builder.Services.AddApplication();
 
-var writesSwaggerFile = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 builder.Services.AddPersistence(provider => DatabaseConnection.From(provider.GetRequiredService<IConfiguration>()));
 builder.Services.AddInfrastructure();
 var jobsEnabled = builder.Configuration.GetValue("Jobs:Enabled", true);
@@ -84,32 +98,8 @@ builder.Services.AddOptions<DeploymentOptions>()
         "Deployment:Environment must be 'development', 'qa', 'sit', 'staging', 'uat', or 'production'.")
     .ValidateOnStart();
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(cors =>
-{
-    cors.AddDefaultPolicy(policy =>
-    {
-        if (allowedOrigins.Length > 0)
-        {
-            policy.WithOrigins(allowedOrigins)
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials()
-                .WithExposedHeaders(
-                    RequestContextLoggingMiddleware.RequestIdHeader,
-                    RequestContextLoggingMiddleware.CorrelationIdHeader);
-        }
-        else
-        {
-            policy.AllowAnyOrigin()
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .WithExposedHeaders(
-                    RequestContextLoggingMiddleware.RequestIdHeader,
-                    RequestContextLoggingMiddleware.CorrelationIdHeader);
-        }
-    });
-});
+builder.Services.AddAppCors(writesSwaggerFile);
+builder.Services.Configure<BffOptions>(builder.Configuration.GetSection(BffOptions.SectionName));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRequestHeaderAccessor, HttpContextRequestHeaderAccessor>();
@@ -127,6 +117,7 @@ builder.Services
     .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = InvalidRequestResponse.Create);
 
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSingleton<VideoUploadSlots>();
 builder.Services.AddResponseCompression(compression => compression.EnableForHttps = true);
 
 builder.Services.AddHealthChecks()
@@ -145,8 +136,15 @@ builder.Services.Configure<ForwardedHeadersOptions>(forwarded =>
 
 var app = builder.Build();
 
+if (!string.IsNullOrEmpty(sentryDsn) && !SentryScrubbing.IsUsableDsn(sentryDsn))
+{
+    SentryScrubbing.LogUnusableDsn(app.Logger);
+}
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<AllowedHostsMiddleware>();
 app.UseForwardedHeaders();
+app.UseMiddleware<ForwardedClientIpMiddleware>();
 app.UseMiddleware<RequestContextLoggingMiddleware>();
 app.UseExceptionHandler(_ => { });
 app.UseResponseCompression();

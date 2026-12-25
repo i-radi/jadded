@@ -1,3 +1,4 @@
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import type { ColumnDef } from "@tanstack/react-table";
 import { BadgeCheck, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import type {
   ModerationListingCondition,
   ModerationQueueItem,
 } from "@/features/admin-moderation/types";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/i18n/format";
 
 interface AdminModerationColumnActions {
   lang: WebLang;
@@ -15,7 +17,7 @@ interface AdminModerationColumnActions {
   onReview: (item: ModerationQueueItem) => void;
 }
 
-function getConditionLabelKey(
+export function getConditionLabelKey(
   condition: ModerationListingCondition
 ):
   | "listings.condNewSealed"
@@ -53,8 +55,12 @@ export function getAdminModerationColumns(
           <div className="flex min-w-[220px] items-center gap-3 text-start">
             <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
               {item.coverPhotoUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy image */
-                <img
+                <ThumbnailImage
+                  thumbnailSrc={
+                    item.coverThumbnailUrl
+                      ? resolveModerationMediaUrl(item.coverThumbnailUrl)
+                      : null
+                  }
                   src={resolveModerationMediaUrl(item.coverPhotoUrl)}
                   alt={item.title}
                   className="size-full object-cover"
@@ -102,7 +108,7 @@ export function getAdminModerationColumns(
       enableColumnFilter: false,
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs font-semibold text-foreground">
-          {row.original.priceEgp.toLocaleString()} {actions.t("adminCategories.egp")}
+          {formatNumber(row.original.priceEgp, actions.lang)} {actions.t("adminCategories.egp")}
         </span>
       ),
     },
@@ -175,7 +181,7 @@ export function getAdminModerationColumns(
       enableColumnFilter: false,
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleDateString()}
+          {formatDate(row.original.createdAt, actions.lang)}
         </span>
       ),
     },
@@ -186,7 +192,7 @@ export function getAdminModerationColumns(
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
           {row.original.reviewEnteredAt
-            ? new Date(row.original.reviewEnteredAt).toLocaleString()
+            ? formatDateTime(row.original.reviewEnteredAt, actions.lang)
             : "—"}
         </span>
       ),

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -92,7 +93,7 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
               onClick={() => goTo(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label={t("listingDetail.prevPhoto")}
-              className="absolute start-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
+              className="absolute start-2 top-1/2 flex size-9 max-md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
             >
               <ChevronLeft className="size-5 rtl:rotate-180" />
             </button>
@@ -101,7 +102,7 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
               onClick={() => goTo(activeIndex + 1)}
               disabled={activeIndex === sorted.length - 1}
               aria-label={t("listingDetail.nextPhoto")}
-              className="absolute end-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
+              className="absolute end-2 top-1/2 flex size-9 max-md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-xs backdrop-blur-xs transition-opacity hover:bg-background disabled:opacity-40"
             >
               <ChevronRight className="size-5 rtl:rotate-180" />
             </button>
@@ -134,11 +135,14 @@ export function ListingGallery({ photos, title }: ListingGalleryProps) {
                   : "border-transparent opacity-70 hover:opacity-100"
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy listing image */}
-              <img
+              <ThumbnailImage
+                thumbnailSrc={
+                  photo.thumbnailUrl
+                    ? resolveListingMediaUrl(photo.thumbnailUrl)
+                    : null
+                }
                 src={resolveListingMediaUrl(photo.url)}
                 alt=""
-                loading="lazy"
                 className="size-full object-cover"
               />
             </button>

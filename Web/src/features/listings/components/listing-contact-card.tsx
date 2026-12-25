@@ -146,7 +146,7 @@ export function ListingContactCard({
         </Alert>
       ) : null}
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {renderCall(t("listingDetail.callBtn"))}
         {renderWhatsApp(t("listingDetail.whatsappBtn"))}
       </div>

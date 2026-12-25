@@ -17,6 +17,10 @@ export function SiteFooter() {
     { label: t("footer.safety"), href: "/safety" },
     { label: t("footer.terms"), href: "/terms" },
     { label: t("footer.privacy"), href: "/privacy" },
+    { label: t("footer.prohibited"), href: "/prohibited-items" },
+    { label: t("footer.faq"), href: "/faq" },
+    { label: t("footer.about"), href: "/about" },
+    { label: t("footer.contact"), href: "/contact" },
     { label: t("footer.deleteAccount"), href: "/delete-account" },
   ];
 
@@ -27,14 +31,14 @@ export function SiteFooter() {
           {t("brand.name")} — {t("brand.tagline")}
         </p>
         <nav
-          aria-label="Footer navigation"
-          className="flex flex-wrap items-center justify-center gap-4"
+          aria-label={t("footer.navLabel")}
+          className="flex flex-wrap items-center justify-center gap-x-4"
         >
           {footerItems.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="transition-colors hover:text-primary"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-primary"
             >
               {link.label}
             </Link>
@@ -43,7 +47,7 @@ export function SiteFooter() {
             <button
               type="button"
               onClick={openPrivacyChoices}
-              className="cursor-pointer transition-colors hover:text-primary"
+              className="min-h-11 cursor-pointer transition-colors hover:text-primary"
             >
               {t("footer.privacyChoices")}
             </button>

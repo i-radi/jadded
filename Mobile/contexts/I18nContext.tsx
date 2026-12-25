@@ -1,7 +1,15 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { ar } from '@/lib/i18n/ar'
 import { en, type TranslationKey } from '@/lib/i18n/en'
-import { loadLanguageChoice, saveLanguageChoice, setCurrentLanguage, type Language } from '@/lib/i18n/language'
+import { applyDirection, clearReloadGuard } from '@/lib/i18n/direction'
+import {
+  loadAppliedLanguage,
+  loadLanguageChoice,
+  saveAppliedLanguage,
+  saveLanguageChoice,
+  setCurrentLanguage,
+  type Language,
+} from '@/lib/i18n/language'
 
 export type { Language }
 
@@ -36,6 +44,12 @@ export function I18nProvider({ children, initialLang }: { children: React.ReactN
   const [ready, setReady] = useState(initialLang !== undefined)
   const isRTL = lang === 'ar'
 
+  // Storage writes of an explicit pick; they must land before any reload.
+  const pendingRef = useRef<Promise<unknown>>(Promise.resolve())
+  const directionRef = useRef<Promise<unknown>>(Promise.resolve())
+  const langRef = useRef(lang)
+  langRef.current = lang
+
   const adoptLang = useCallback((next: Language) => {
     setCurrentLanguage(next)
     setLangState(next)
@@ -45,21 +59,31 @@ export function I18nProvider({ children, initialLang }: { children: React.ReactN
     (next: Language) => {
       adoptLang(next)
       setChoice(next)
-      void saveLanguageChoice(next)
+      pendingRef.current = Promise.all([saveLanguageChoice(next), clearReloadGuard()])
     },
     [adoptLang],
   )
 
   useEffect(() => {
     if (initialLang !== undefined) return
-    void loadLanguageChoice().then((stored) => {
-      if (stored) {
-        adoptLang(stored)
-        setChoice(stored)
-      }
+    void Promise.all([loadAppliedLanguage(), loadLanguageChoice()]).then(([applied, stored]) => {
+      const next = applied ?? stored
+      if (next) adoptLang(next)
+      if (stored) setChoice(stored)
       setReady(true)
     })
   }, [initialLang, adoptLang])
+
+  useEffect(() => {
+    if (!ready) return
+    directionRef.current = directionRef.current
+      .then(async () => {
+        await pendingRef.current
+        if (langRef.current !== lang) return
+        if (await saveAppliedLanguage(lang)) await applyDirection(lang)
+      })
+      .catch(() => {})
+  }, [lang, ready])
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) => {

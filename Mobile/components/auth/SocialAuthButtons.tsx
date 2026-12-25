@@ -3,17 +3,22 @@ import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 import * as AppleAuthentication from 'expo-apple-authentication'
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin'
 import { useRouter, type Href } from 'expo-router'
+import { TermsNotice } from '@/components/legal/TermsNotice'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { loginWithApple, loginWithGoogle, type SocialAuthResponse } from '@/lib/services/social-auth.service'
+import { describeApiError } from '@/lib/utils/auth-errors'
+import { rememberAppleSignIn } from '@/lib/storage/apple-link'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
 export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {}) {
   const router = useRouter()
   const { signIn } = useAuth()
   const { t, isRTL } = useI18n()
+  const { termsVersion } = usePublicConfig()
 
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? ''
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? ''
@@ -66,10 +71,10 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
         case 'USER_BANNED':
           return t('auth.userBanned')
         default:
-          return err.message || t('common.errorGeneric')
+          return describeApiError(err, t)
       }
     }
-    return err instanceof Error ? err.message : t('common.errorGeneric')
+    return t('common.errorGeneric')
   }
 
   const completeSocialSignIn = async (session: SocialAuthResponse) => {
@@ -98,7 +103,7 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
         setErrorMsg(t('auth.oauthTokenInvalid'))
         return
       }
-      const session = await loginWithGoogle(idToken)
+      const session = await loginWithGoogle(idToken, termsVersion)
       await completeSocialSignIn(session)
     } catch (err) {
       if (isErrorWithCode(err) && (err.code === statusCodes.SIGN_IN_CANCELLED || err.code === statusCodes.IN_PROGRESS)) {
@@ -127,7 +132,8 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
       }
       const fullName =
         [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ').trim() || null
-      const session = await loginWithApple(credential.identityToken, fullName)
+      const session = await loginWithApple(credential.identityToken, fullName, termsVersion)
+      if (session.user?.id) await rememberAppleSignIn(session.user.id)
       await completeSocialSignIn(session)
     } catch (err) {
       const code = typeof err === 'object' && err !== null && 'code' in err ? (err as { code?: string }).code : undefined
@@ -165,6 +171,8 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
           <Text style={s.googleBtnTxt}>{t('auth.continueWithGoogle')}</Text>
         </TouchableOpacity>
       ) : null}
+
+      <TermsNotice />
 
       <View style={s.dividerRow}>
         <View style={s.dividerLine} />

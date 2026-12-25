@@ -23,7 +23,8 @@ public sealed record UpdateCategoryRequest(
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
     bool? IsActive = null,
-    int DisplayOrder = 100) : IRequest<Response<AdminCategorySummaryDto>>, ITransactionalRequest;
+    int DisplayOrder = 100,
+    bool? AllowsVideo = null) : IRequest<Response<AdminCategorySummaryDto>>, ITransactionalRequest;
 
 public sealed class UpdateCategoryRequestValidator : AbstractValidator<UpdateCategoryRequest>
 {
@@ -132,7 +133,9 @@ public sealed class UpdateCategoryHandler(
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var oldSummary = $"min={category.MinAllowedPriceEgp}|autoMax={category.AutoApproveMaxPriceEgp}|forceReview={category.ForceAdminReview}|active={category.IsActive}";
+        var oldSummary = $"min={category.MinAllowedPriceEgp}|autoMax={category.AutoApproveMaxPriceEgp}|forceReview={category.ForceAdminReview}|video={category.AllowsVideo}|active={category.IsActive}";
+
+        await SlugRedirects.RecordAsync(db, SlugRedirect.Category, category.Id, category.Slug, normalizedSlug, now, cancellationToken);
 
         category.ParentId = request.ParentId;
         category.NameAr = request.NameAr.Trim();
@@ -145,11 +148,12 @@ public sealed class UpdateCategoryHandler(
         category.MinAllowedPriceEgp = request.MinAllowedPriceEgp;
         category.AutoApproveMaxPriceEgp = request.AutoApproveMaxPriceEgp;
         category.ForceAdminReview = request.ForceAdminReview;
+        category.AllowsVideo = request.AllowsVideo ?? category.AllowsVideo;
         category.IsActive = targetIsActive;
         category.DisplayOrder = request.DisplayOrder;
         category.UpdatedAt = now;
 
-        var newSummary = $"min={category.MinAllowedPriceEgp}|autoMax={category.AutoApproveMaxPriceEgp}|forceReview={category.ForceAdminReview}|active={category.IsActive}";
+        var newSummary = $"min={category.MinAllowedPriceEgp}|autoMax={category.AutoApproveMaxPriceEgp}|forceReview={category.ForceAdminReview}|video={category.AllowsVideo}|active={category.IsActive}";
 
         db.AuditLogs.Add(new AuditLogRecord
         {
@@ -190,6 +194,7 @@ public sealed class UpdateCategoryHandler(
             category.ForceAdminReview,
             category.IsActive,
             category.DisplayOrder,
-            childCount));
+            childCount,
+            category.AllowsVideo));
     }
 }

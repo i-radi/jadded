@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
 using Jadded.Application.Common;
@@ -12,6 +13,17 @@ namespace Jadded.Api.Controllers;
 [Authorize(Roles = UserRoles.Admin)]
 public sealed class AdminPaymentsController : AppControllerBase
 {
+    [HttpGet("payments/manual/export")]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ExportManual(
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        CancellationToken ct = default) =>
+        CsvResult(await Mediator.Send(new ExportManualPaymentProofsRequest(new ListManualPaymentProofsPagedRequest(1, 1, status, search)), ct));
+
     /// <summary>Manual transfer proofs; those still Pending come first, oldest on top.</summary>
     [HttpGet("payments/manual")]
     [ProducesResponseType<ApiResponse<PagedResult<AdminManualPaymentProofDto>>>(StatusCodes.Status200OK)]

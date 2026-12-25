@@ -129,3 +129,22 @@ body {
     );
   }
 }
+
+/* Toast close buttons are 20px: widen the touch area on phones only. */
+@media (width < 48rem) {
+  [data-sonner-toast] [data-close-button]::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+/* iOS Safari zooms the page when a focused field has text smaller than 16px.
+   Unlayered on purpose so it wins over the text-sm utility on phones. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

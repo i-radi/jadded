@@ -8,6 +8,7 @@ import {
 import type { PaginatedResponse } from "@/types/common";
 import type {
   AdminListing,
+  AdminListingDetail,
   AdminListingStatus,
   ModerationActionBody,
   ModerationListingDetail,
@@ -77,6 +78,41 @@ let demoListings: AdminListing[] = [
   },
 ];
 
+function demoListingDetail(id: string): AdminListingDetail {
+  const item = demoListings.find((listing) => listing.id === id);
+  return {
+    id,
+    title: item?.title ?? "Demo Listing",
+    description: "جهاز بحالة جيدة، متاح للمعاينة في سموحة.",
+    priceEgp: item?.priceEgp ?? 7500,
+    isNegotiable: true,
+    hasDelivery: false,
+    condition: "UsedGood",
+    attributesJson: "{}",
+    status: item?.status ?? "Approved",
+    photos: [],
+    categoryNameAr: "غسالات أطباق",
+    categoryNameEn: "Dishwashers",
+    governorateNameAr: "الإسكندرية",
+    governorateNameEn: "Alexandria",
+    districtNameAr: "سموحة",
+    districtNameEn: "Smouha",
+    sellerId: item?.sellerId ?? "seller-demo-99",
+    sellerName: item?.sellerName ?? "كريم حسن",
+    sellerEmail: item?.sellerEmail ?? "karim@jadded.eg",
+    createdAt: item?.createdAt ?? "2026-12-14T09:00:00Z",
+    approvedAt: item?.approvedAt ?? null,
+    firstPublishedAt: item?.approvedAt ?? null,
+    expiresAt: item?.expiresAt ?? null,
+    isDeleted: false,
+    viewCount: 42,
+    phoneClickCount: 3,
+    whatsAppClickCount: 5,
+    reports: [],
+    history: [],
+  };
+}
+
 export const adminModerationApi = {
   /** `status` is its own query parameter here, not a table filter. */
   listListingsPaged: async (
@@ -105,6 +141,11 @@ export const adminModerationApi = {
     );
   },
 
+  getListingDetail: async (id: string): Promise<AdminListingDetail> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) return demoListingDetail(id);
+    return apiClient.get<AdminListingDetail>(`/admin/listings/${id}`);
+  },
+
   takedownListing: async (id: string, reason: string): Promise<void> => {
     if (env.NEXT_PUBLIC_DEMO_MODE) {
       demoListings = demoListings.filter((item) => item.id !== id);
@@ -112,6 +153,13 @@ export const adminModerationApi = {
     }
 
     await apiClient.post<void>(`/admin/listings/${id}/takedown`, { reason });
+  },
+
+  removeListingVideo: async (id: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) return;
+    await apiClient.delete<void>(`/admin/listings/${id}/video`, {
+      body: { reason },
+    });
   },
 
   listModerationQueuePaged: async (

@@ -8,7 +8,8 @@ namespace Jadded.Application.Features.Auth;
 
 public sealed record GoogleOAuthLoginRequest(
     string IdToken,
-    SignupAttribution? Attribution = null) : IRequest<Response<SocialAuthResponse>>, ITransactionalRequest;
+    SignupAttribution? Attribution = null,
+    string? AcceptedTermsVersion = null) : IRequest<Response<SocialAuthResponse>>, ITransactionalRequest;
 
 public sealed class GoogleOAuthLoginRequestValidator : AbstractValidator<GoogleOAuthLoginRequest>
 {
@@ -24,5 +25,5 @@ public sealed class GoogleOAuthLoginHandler(SocialLoginService socialLoginServic
     : IRequestHandler<GoogleOAuthLoginRequest, Response<SocialAuthResponse>>
 {
     public Task<Response<SocialAuthResponse>> Handle(GoogleOAuthLoginRequest request, CancellationToken cancellationToken) =>
-        socialLoginService.LoginWithGoogleAsync(request.IdToken, request.Attribution, cancellationToken);
+        socialLoginService.LoginWithGoogleAsync(request.IdToken, request.Attribution, request.AcceptedTermsVersion, cancellationToken);
 }

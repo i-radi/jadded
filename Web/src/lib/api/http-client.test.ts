@@ -1,19 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api/http-client";
-import { useUiStore } from "@/stores/ui-store";
 
 describe("http client language header", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it.each([
-    ["rtl", "ar"],
-    ["ltr", "en"],
-  ] as const)("sends the UI language for %s", async (dir, language) => {
+  it.each(["ar", "en"] as const)("sends the page language %s", async (language) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
-    useUiStore.setState({ dir });
+    document.documentElement.lang = language;
 
     await apiClient.get("/anything");
 

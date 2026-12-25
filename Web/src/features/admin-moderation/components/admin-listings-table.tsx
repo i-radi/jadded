@@ -5,10 +5,13 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 import { DataTable, useUrlDataTableState } from "@/components/shared/data-table";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
 import { TakedownDialog } from "@/components/shared/takedown-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
+import { AdminListingDetailDrawer } from "@/features/admin-moderation/components/admin-listing-detail-drawer";
 import {
   getAdminListingColumns,
   LISTING_STATUS_LABELS,
@@ -33,12 +36,20 @@ export function AdminListingsTable() {
   const { data, isLoading, isFetching, isError, refetch } =
     useAdminListingsPaged(queryState, status);
   const takedownMutation = useTakedownListing();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [target, setTarget] = useState<AdminListing | null>(null);
+  const [viewId, setViewId] = useState<string | null>(null);
 
   const columns = useMemo(
-    () => getAdminListingColumns({ t, onTakedown: setTarget }),
-    [t]
+    () =>
+      getAdminListingColumns({
+        t,
+        lang,
+        onTakedown: setTarget,
+        onView: (listing) => setViewId(listing.id),
+        showingDeleted: status === "Deleted",
+      }),
+    [lang, status, t]
   );
 
   return (
@@ -76,7 +87,10 @@ export function AdminListingsTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminListings.searchPlaceholder")}
         getRowId={(row) => row.id}
+        extraActiveFilterCount={status ? 1 : 0}
+        onResetExtraFilters={() => void setStatus(null)}
         toolbarActions={
+          <>
           <div className="w-44">
             <Select
               aria-label={t("adminModeration.colStatus")}
@@ -96,8 +110,21 @@ export function AdminListingsTable() {
               ))}
             </Select>
           </div>
+          <ExportCsvButton
+            path="/admin/listings/export"
+            name="listings"
+            query={{
+              ...serializeTableQueryParams(queryState),
+              status: status ?? undefined,
+            }}
+          />
+          </>
         }
       />
+
+      {viewId ? (
+        <AdminListingDetailDrawer id={viewId} onClose={() => setViewId(null)} />
+      ) : null}
 
       {target ? (
         <TakedownDialog

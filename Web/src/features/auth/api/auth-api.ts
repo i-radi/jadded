@@ -1,5 +1,7 @@
+import { LEGAL_VERSION } from "@/content/legal/meta";
 import { getAttribution } from "@/lib/analytics";
 import { apiClient, authHttpClient } from "@/lib/api/http-client";
+import { fetchPublicConfig } from "@/lib/config/public-config";
 import type {
   AuthUser,
   GoogleOAuthResponse,
@@ -30,6 +32,11 @@ export interface ForgotPasswordResponse {
   cooldownSeconds: number;
 }
 
+/** Proof of identity for account deletion. */
+export type DeleteAccountProof =
+  | { password: string }
+  | { provider: "google"; idToken: string };
+
 export interface AuthResponse {
   user: AuthUser | null;
 }
@@ -39,18 +46,27 @@ const inLanguage = (lang: WebLang) => ({
   headers: { "Accept-Language": lang },
 });
 
+/** The API's current terms version; the built-in one if the config is unavailable. */
+const termsVersion = () =>
+  fetchPublicConfig().then(
+    (config) => config.termsVersion ?? LEGAL_VERSION,
+    () => LEGAL_VERSION
+  );
+
 export const authApi = {
   me: () => authHttpClient.get<AuthResponse>("/me"),
   login: (payload: LoginFormValues) =>
     authHttpClient.post<AuthResponse>("/login", payload),
-  googleLogin: (idToken: string) =>
+  googleLogin: async (idToken: string) =>
     authHttpClient.post<GoogleOAuthResponse>("/oauth-google", {
       idToken,
+      acceptedTermsVersion: await termsVersion(),
       attribution: getAttribution(),
     }),
-  register: (payload: Omit<RegisterFormValues, "confirmPassword">) =>
+  register: async (payload: Omit<RegisterFormValues, "confirmPassword">) =>
     authHttpClient.post<RegisterResponse>("/register", {
       ...payload,
+      acceptedTermsVersion: await termsVersion(),
       attribution: getAttribution(),
     }),
   verifyEmailOtp: (payload: VerifyEmailFormValues) =>
@@ -102,7 +118,16 @@ export const authApi = {
   },
   /** `DELETE /auth/me/avatar` — idempotent; returns the updated user. */
   removeAvatar: () => apiClient.delete<AuthUser>("/auth/me/avatar"),
+  /** `POST /auth/terms/accept` — idempotent; returns the updated user. */
+  acceptTerms: async () =>
+    apiClient.post<AuthUser>("/auth/terms/accept", {
+      version: await termsVersion(),
+    }),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
-  deleteAccount: () =>
-    authHttpClient.post<{ success: boolean }>("/delete-account"),
+  deleteAccount: (proof: DeleteAccountProof, lang: WebLang) =>
+    authHttpClient.post<{ success: boolean }>(
+      "/delete-account",
+      proof,
+      inLanguage(lang)
+    ),
 };

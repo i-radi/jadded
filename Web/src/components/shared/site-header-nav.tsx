@@ -18,7 +18,7 @@ export function SiteHeaderNav() {
         className={buttonVariants({ variant: "ghost", size: "sm" })}
       >
         <LayoutGrid className="size-4" aria-hidden="true" />
-        <span>{t("nav.browse")}</span>
+        <span className="group-has-data-signed-in/header:sr-only group-has-data-signed-in/header:2xl:not-sr-only">{t("nav.browse")}</span>
       </Link>
       {paidPlansEnabled ? (
         <Link
@@ -26,7 +26,7 @@ export function SiteHeaderNav() {
           className={buttonVariants({ variant: "ghost", size: "sm" })}
         >
           <Tags className="size-4" aria-hidden="true" />
-          <span>{t("nav.pricing")}</span>
+          <span className="group-has-data-signed-in/header:sr-only group-has-data-signed-in/header:2xl:not-sr-only">{t("nav.pricing")}</span>
         </Link>
       ) : null}
     </nav>

@@ -46,6 +46,6 @@ public sealed class UpdateLanguageHandler(
         user.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

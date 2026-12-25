@@ -24,6 +24,15 @@ export const LISTING_CONDITIONS = [
 export const FEED_RADIUS_PARAM_VALUES = ["0", "10", "25", "all"] as const;
 export type FeedRadiusParam = (typeof FEED_RADIUS_PARAM_VALUES)[number];
 
+/** `nearest` is the API's default and is never sent or kept in the URL. */
+export const FEED_SORT_VALUES = [
+  "nearest",
+  "newest",
+  "price_asc",
+  "price_desc",
+] as const;
+export type FeedSort = (typeof FEED_SORT_VALUES)[number];
+
 /**
  * nuqs parsers for the discovery feed URL state (`/?individuals=true&category=...`).
  * Invalid values parse to `null` (or the default) instead of reaching the API.
@@ -36,6 +45,8 @@ export const feedSearchParams = {
   minPrice: parseAsInteger,
   maxPrice: parseAsInteger,
   radius: parseAsStringLiteral(FEED_RADIUS_PARAM_VALUES),
+  sort: parseAsStringLiteral(FEED_SORT_VALUES),
+  hasVideo: parseAsBoolean,
   q: parseAsString.withDefault(""),
   page: parseAsInteger.withDefault(1),
 };
@@ -47,6 +58,8 @@ export interface FeedFilterState {
   minPrice: number | null;
   maxPrice: number | null;
   radius: FeedRadiusParam | null;
+  sort: FeedSort | null;
+  hasVideo: boolean | null;
   q: string;
   page: number;
 }
@@ -121,6 +134,8 @@ export function buildFeedQuery(
     maxPrice,
     individualsOnly: filters.individuals ? true : undefined,
     search: search || undefined,
+    hasVideo: filters.hasVideo ? true : undefined,
+    sort: filters.sort && filters.sort !== "nearest" ? filters.sort : undefined,
     page: Number.isFinite(filters.page) && filters.page >= 1 ? filters.page : 1,
     pageSize: FEED_PAGE_SIZE,
   };
@@ -134,6 +149,7 @@ export function countActiveFeedFilters(filters: FeedFilterState): number {
     filters.minPrice !== null,
     filters.maxPrice !== null,
     filters.radius !== null,
+    filters.hasVideo === true,
     filters.q.trim().length > 0,
   ].filter(Boolean).length;
 }

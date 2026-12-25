@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
+  Ban,
   ClipboardList,
   Eye,
   Flag,
@@ -15,8 +16,10 @@ import {
   Store,
   Truck,
   User,
+  Video,
 } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
+import { ListingVideoPlayer } from "@/components/shared/listing-video-player";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +28,7 @@ import { isAppError } from "@/lib/errors/app-error";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { useI18n } from "@/hooks/use-i18n";
 import { usePublicConfig } from "@/hooks/use-public-config";
+import { BlockSellerDialog } from "@/features/listings/components/block-seller-dialog";
 import { FavoriteButton } from "@/features/listings/components/favorite-button";
 import { ListingContactCard } from "@/features/listings/components/listing-contact-card";
 import { ListingGallery } from "@/features/listings/components/listing-gallery";
@@ -35,6 +39,7 @@ import {
   redirectToLogin,
   usePublicListing,
 } from "@/features/listings/hooks/use-discovery";
+import { useUnblockUser } from "@/features/listings/hooks/use-blocks";
 import { useListingCategories } from "@/features/listings/hooks/use-listings";
 import {
   findCategoryById,
@@ -49,6 +54,7 @@ import type {
   PublicListingDetail,
 } from "@/features/listings/types";
 import type { WebTranslationKey } from "@/lib/i18n";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 
 const CONDITION_DESC_KEYS: Record<ListingCondition, WebTranslationKey> = {
   NewSealed: "listings.condNewSealedDesc",
@@ -81,13 +87,7 @@ export function ListingDetailSkeleton() {
 }
 
 function formatMonthYear(iso: string, lang: "ar" | "en"): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", {
-    year: "numeric",
-    month: "long",
-    timeZone: "Africa/Cairo",
-  });
+  return formatDate(iso, lang, { year: "numeric", month: "long" });
 }
 
 /**
@@ -102,6 +102,8 @@ export function ListingDetailView({
   const { lang, t } = useI18n();
   const { paidPlansEnabled } = usePublicConfig();
   const [reportOpen, setReportOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const unblockMutation = useUnblockUser();
   const { data: listing, isPending, isError, error, refetch } = usePublicListing(
     listingId,
     initialListing
@@ -143,7 +145,7 @@ export function ListingDetailView({
     lang === "ar" ? listing.categoryNameAr : listing.categoryNameEn;
   const locationName =
     lang === "ar"
-      ? `${listing.districtNameAr}، ${listing.governorateNameAr}`
+      ? `${listing.districtNameAr}${t("common.listSeparator")} ${listing.governorateNameAr}`
       : `${listing.districtNameEn}, ${listing.governorateNameEn}`;
   const memberSince = formatMonthYear(listing.seller.memberSince, lang);
   const needsMaintenance = listing.condition === "NeedsMaintenance";
@@ -152,7 +154,7 @@ export function ListingDetailView({
     <div className="space-y-5">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary max-md:min-h-11"
       >
         <ArrowRight className="size-4 rotate-180 rtl:rotate-0" aria-hidden="true" />
         {t("listingDetail.backToFeed")}
@@ -161,6 +163,13 @@ export function ListingDetailView({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="min-w-0 space-y-5 lg:col-span-3">
           <ListingGallery photos={listing.photos} title={listing.title} />
+          {listing.hasVideo ? (
+            <ListingVideoPlayer
+              key={listing.id}
+              listingId={listing.id}
+              title={listing.title}
+            />
+          ) : null}
 
           <section
             aria-labelledby="condition-card-title"
@@ -192,7 +201,7 @@ export function ListingDetailView({
                   className="mt-0.5 size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <AlertDescription className="space-y-1 opacity-100">
+                <AlertDescription className="min-w-0 space-y-1 opacity-100">
                   <p className="font-semibold">
                     {t("listingDetail.defectTitle")}
                   </p>
@@ -251,6 +260,12 @@ export function ListingDetailView({
                 </Badge>
               ) : null}
               <Badge variant="secondary">{categoryName}</Badge>
+              {listing.hasVideo ? (
+                <Badge variant="outline" className="gap-1">
+                  <Video className="size-3" aria-hidden="true" />
+                  {t("video.badge")}
+                </Badge>
+              ) : null}
             </div>
 
             <h1 className="break-words text-xl leading-snug font-bold tracking-tight sm:text-2xl">
@@ -287,7 +302,7 @@ export function ListingDetailView({
                 <Eye className="size-4 shrink-0" aria-hidden="true" />
                 {t("listingDetail.viewCount").replace(
                   "{count}",
-                  listing.viewCount.toLocaleString("en-US")
+                  formatNumber(listing.viewCount, lang)
                 )}
               </li>
             </ul>
@@ -364,26 +379,62 @@ export function ListingDetailView({
             </Alert>
           ) : (
             <>
-              <ListingContactCard
-                listingId={listing.id}
-                categoryId={listing.categoryId}
-                isAuthenticated={isAuthenticated}
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    redirectToLogin();
-                    return;
-                  }
-                  setReportOpen(true);
-                }}
-              >
-                <Flag className="size-3.5" aria-hidden="true" />
-                {t("listings.report.title")}
-              </Button>
+              {listing.isSellerBlocked ? (
+                <Alert
+                  variant="warning"
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <AlertDescription className="opacity-100">
+                    {t("blocks.banner")}
+                  </AlertDescription>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={unblockMutation.isPending}
+                    onClick={() => unblockMutation.mutate(listing.seller.id)}
+                  >
+                    {t("blocks.unblockBtn")}
+                  </Button>
+                </Alert>
+              ) : (
+                <ListingContactCard
+                  listingId={listing.id}
+                  categoryId={listing.categoryId}
+                  isAuthenticated={isAuthenticated}
+                />
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="ghost"
+                  className="min-h-11 text-muted-foreground hover:text-destructive"
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      redirectToLogin();
+                      return;
+                    }
+                    setReportOpen(true);
+                  }}
+                >
+                  <Flag className="size-3.5" aria-hidden="true" />
+                  {t("listings.report.title")}
+                </Button>
+                {!listing.isSellerBlocked ? (
+                  <Button
+                    variant="ghost"
+                    className="min-h-11 text-muted-foreground hover:text-destructive"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        redirectToLogin();
+                        return;
+                      }
+                      setBlockOpen(true);
+                    }}
+                  >
+                    <Ban className="size-3.5" aria-hidden="true" />
+                    {t("blocks.blockBtn")}
+                  </Button>
+                ) : null}
+              </div>
             </>
           )}
         </div>
@@ -394,6 +445,17 @@ export function ListingDetailView({
         open={reportOpen}
         onOpenChange={setReportOpen}
       />
+      {blockOpen ? (
+        <BlockSellerDialog
+          sellerId={listing.seller.id}
+          sellerName={sellerName}
+          onClose={() => setBlockOpen(false)}
+          onReport={() => {
+            setBlockOpen(false);
+            setReportOpen(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

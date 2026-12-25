@@ -15,6 +15,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   DUPLICATE_PAYMENT_REFERENCE: 'subscription.err.duplicateReference',
   PAYMENT_PROOF_ALREADY_PENDING: 'subscription.err.proofAlreadyPending',
   MANUAL_PAYMENT_UNAVAILABLE: 'subscription.err.manualUnavailable',
+  PRIVATE_STORAGE_UNCONFIGURED: 'subscription.err.privateStorageUnavailable',
   FILE_TOO_LARGE: 'listings.photos.fileTooLarge',
   INVALID_FILE_TYPE: 'listings.photos.invalidFileType',
   STORAGE_QUOTA_EXCEEDED: 'listings.photos.storageQuotaExceeded',

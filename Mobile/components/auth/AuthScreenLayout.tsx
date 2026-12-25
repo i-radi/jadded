@@ -4,19 +4,21 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
 import { Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { colors, fonts, spacing } from '@/lib/theme'
 
 /** Language switch, brand header and card shared by the password recovery screens. */
 export function AuthScreenLayout({ title, children }: { title: string; children: React.ReactNode }) {
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <KeyboardSafeView hasBottomSafeArea>
         <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
           <View style={s.topBar}>
-            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+            <TouchableOpacity onPress={() => void switchLanguage()}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
           </View>

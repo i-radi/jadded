@@ -40,7 +40,7 @@ public sealed class SoftDeleteInterceptor(TimeProvider dateTime, IActorContext a
         var now = dateTime.GetUtcNow().UtcDateTime;
 
         var nonSoftDeletableEntries = context.ChangeTracker.Entries()
-            .Where(entry => entry.State is EntityState.Deleted && entry.Entity is not ISoftDeleteEntity)
+            .Where(entry => entry.State is EntityState.Deleted && entry.Entity is not (ISoftDeleteEntity or IEphemeralEntity))
             .ToList();
 
         if (nonSoftDeletableEntries.Count > 0)

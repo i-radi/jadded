@@ -27,6 +27,12 @@ public sealed class GetFeatureFlagsHandler(IAppSettingsStore settings)
             launch.IndividualsOnlyDefault,
             launch.FreeLimitIndividual,
             launch.FreeLimitMerchant,
-            launch.FreeDurationDays);
+            launch.FreeDurationDays,
+            launch.MinVersionIos,
+            launch.MinVersionAndroid,
+            launch.StoreUrlIos,
+            launch.StoreUrlAndroid,
+            launch.VideoMaxSeconds,
+            launch.VideoMaxMb);
     }
 }

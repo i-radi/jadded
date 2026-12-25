@@ -9,7 +9,8 @@ namespace Jadded.Application.Features.Auth;
 public sealed record AppleOAuthLoginRequest(
     string IdToken,
     string? FullName = null,
-    SignupAttribution? Attribution = null) : IRequest<Response<SocialAuthResponse>>, ITransactionalRequest;
+    SignupAttribution? Attribution = null,
+    string? AcceptedTermsVersion = null) : IRequest<Response<SocialAuthResponse>>, ITransactionalRequest;
 
 public sealed class AppleOAuthLoginRequestValidator : AbstractValidator<AppleOAuthLoginRequest>
 {
@@ -28,5 +29,5 @@ public sealed class AppleOAuthLoginHandler(SocialLoginService socialLoginService
     : IRequestHandler<AppleOAuthLoginRequest, Response<SocialAuthResponse>>
 {
     public Task<Response<SocialAuthResponse>> Handle(AppleOAuthLoginRequest request, CancellationToken cancellationToken) =>
-        socialLoginService.LoginWithAppleAsync(request.IdToken, request.FullName, request.Attribution, cancellationToken);
+        socialLoginService.LoginWithAppleAsync(request.IdToken, request.FullName, request.Attribution, request.AcceptedTermsVersion, cancellationToken);
 }

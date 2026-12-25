@@ -1,3 +1,4 @@
+import { getDocumentLang } from "@/lib/i18n/lang";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { isAppError } from "@/lib/errors/app-error";
 import {
@@ -5,6 +6,7 @@ import {
   type WebLang,
   type WebTranslationKey,
 } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
 
 /** Sprint 7 API error codes (subscriptions, payments, boosts, WhatsApp OTP). */
 const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
@@ -29,6 +31,39 @@ const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
   PAID_PLANS_DISABLED: "err.paidPlansDisabled",
 };
 
+/** Security hardening codes (STORY-056). */
+const STORY056_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  PHONE_ALREADY_IN_USE: "err.phoneAlreadyInUse",
+  REAUTH_REQUIRED: "err.reauthRequired",
+  REAUTH_FAILED: "err.reauthFailed",
+  ADMIN_SELF_DELETE_NOT_ALLOWED: "err.adminSelfDelete",
+  PRIVATE_STORAGE_UNCONFIGURED: "err.privateStorageUnconfigured",
+};
+
+/** Listing video codes (STORY-038). */
+const STORY038_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  VIDEO_TOO_LARGE: "err.videoTooLarge",
+  VIDEO_TYPE_NOT_ALLOWED: "err.videoTypeNotAllowed",
+  VIDEO_UNREADABLE: "err.videoUnreadable",
+  VIDEO_TOO_LONG: "err.videoTooLong",
+  VIDEO_NOT_FOUND: "err.videoNotFound",
+  VIDEO_UPLOAD_LIMIT: "err.videoUploadLimit",
+  VIDEO_UPLOAD_BUSY: "err.videoUploadBusy",
+  VIDEO_NOT_ALLOWED_FOR_CATEGORY: "err.videoNotAllowedForCategory",
+  STORAGE_QUOTA_EXCEEDED: "err.storageQuotaExceeded",
+};
+
+/** Blocking and admin phone codes (STORY-060). */
+const STORY060_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  USER_BLOCKED: "err.userBlocked",
+  SELLER_BLOCKED_BY_YOU: "err.sellerBlockedByYou",
+  CANNOT_BLOCK_SELF: "err.cannotBlockSelf",
+  CANNOT_BLOCK_ADMIN: "err.cannotBlockAdmin",
+  BLOCK_LIMIT_REACHED: "err.blockLimitReached",
+  USER_NOT_FOUND: "err.userNotFound",
+  PHONE_NOT_SET: "err.phoneNotSet",
+};
+
 /** Admin listing-limit, reclassification and takedown codes (STORY-052). */
 const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_LIMIT_NOT_ALLOWED: "err.listingLimitNotAllowed",
@@ -38,12 +73,15 @@ const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_NOT_TAKEDOWNABLE: "err.listingNotTakedownable",
 };
 
+/** Terms acceptance codes (STORY-058). */
+const STORY058_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  TERMS_ACCEPTANCE_REQUIRED: "err.termsRequired",
+  TERMS_VERSION_OUTDATED: "err.termsOutdated",
+};
+
 function resolveLang(explicitLang?: WebLang): WebLang {
   if (explicitLang) return explicitLang;
-  if (typeof document !== "undefined") {
-    return document.documentElement.dir === "ltr" ? "en" : "ar";
-  }
-  return "ar";
+  return getDocumentLang();
 }
 
 /**
@@ -102,14 +140,29 @@ export function getUserFriendlyErrorMessage(
     if (error.apiCode === "SELLER_CONTACT_UNAVAILABLE") {
       return t("err.sellerContactUnavailable");
     }
-    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
-      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
-        return t("err.otpRateLimited").replace(
-          "{seconds}",
-          String(error.retryAfterSeconds)
-        );
-      }
-      return t("err.otpRateLimitedGeneric");
+    if (error.apiCode === "EXPORT_TOO_LARGE") {
+      const count = (key: string) => {
+        const value = Number(error.fieldErrors?.[key]?.[0]);
+        return Number.isFinite(value) && value > 0
+          ? formatNumber(value, activeLang)
+          : null;
+      };
+      const total = count("total");
+      const limit = count("limit");
+      return total && limit
+        ? t("err.exportTooLarge")
+            .replace("{total}", total)
+            .replace("{limit}", limit)
+        : t("err.exportTooLargeGeneric");
+    }
+    // Before the generic 429: this lock is measured in minutes.
+    if (error.apiCode === "TOO_MANY_ATTEMPTS") {
+      return error.retryAfterSeconds && error.retryAfterSeconds > 0
+        ? t("err.tooManyAttempts").replace(
+            "{minutes}",
+            String(Math.ceil(error.retryAfterSeconds / 60))
+          )
+        : t("err.tooManyAttemptsGeneric");
     }
     if (error.apiCode === "OAUTH_TOKEN_INVALID") {
       return t("err.oauthTokenInvalid");
@@ -248,10 +301,24 @@ export function getUserFriendlyErrorMessage(
     }
     const sprint7Key = error.apiCode
       ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
-        STORY052_ERROR_KEYS[error.apiCode])
+        STORY052_ERROR_KEYS[error.apiCode] ??
+        STORY056_ERROR_KEYS[error.apiCode] ??
+        STORY038_ERROR_KEYS[error.apiCode] ??
+        STORY060_ERROR_KEYS[error.apiCode] ??
+        STORY058_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);
+    }
+    // After the specific codes: several of them are also sent with 429.
+    if (error.apiCode === "OTP_RATE_LIMITED" || error.code === "RATE_LIMITED") {
+      if (typeof error.retryAfterSeconds === "number" && error.retryAfterSeconds > 0) {
+        return t("err.otpRateLimited").replace(
+          "{seconds}",
+          String(error.retryAfterSeconds)
+        );
+      }
+      return t("err.otpRateLimitedGeneric");
     }
 
     const lower = error.message.toLowerCase();

@@ -7,6 +7,15 @@ export interface PublicConfig {
   freeLimitIndividual: number
   freeLimitMerchant: number
   freeDurationDays: number
+  minVersionIos?: string | null
+  minVersionAndroid?: string | null
+  storeUrlIos?: string | null
+  storeUrlAndroid?: string | null
+  /** Version of the Terms and Privacy Policy now in force. */
+  termsVersion?: string | null
+  /** Limits for the working-proof video. */
+  videoMaxSeconds?: number
+  videoMaxMb?: number
 }
 
 export async function getPublicConfig(): Promise<PublicConfig> {

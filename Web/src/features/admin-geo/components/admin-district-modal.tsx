@@ -126,7 +126,7 @@ export function AdminDistrictModal({
       aria-modal="true"
       aria-labelledby="district-modal-title"
     >
-      <Card className="my-8 w-full max-w-lg border-border shadow-lg">
+      <Card className="my-auto w-full max-w-lg border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <CardTitle id="district-modal-title" className="text-xl font-bold">
             {isEdit
@@ -251,7 +251,7 @@ export function AdminDistrictModal({
                 className="size-4 rounded border-input accent-primary"
                 {...form.register("isActive")}
               />
-              <Label htmlFor="district-isActive" className="cursor-pointer">
+              <Label htmlFor="district-isActive" className="cursor-pointer max-md:flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
                 {t("adminGeo.activeLabel")}
               </Label>
             </div>

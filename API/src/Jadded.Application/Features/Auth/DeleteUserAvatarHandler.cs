@@ -29,7 +29,7 @@ public sealed class DeleteUserAvatarHandler(
         var previousKey = user.AvatarStorageKey;
         if (previousKey is null && user.AvatarUrl is null)
         {
-            return Success(AuthMapper.ToDto(user));
+            return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
         }
 
         user.AvatarStorageKey = null;
@@ -39,6 +39,6 @@ public sealed class DeleteUserAvatarHandler(
 
         await UserAvatarStorage.TryDeleteAsync(fileStorage, previousKey, logger);
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

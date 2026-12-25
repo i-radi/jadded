@@ -64,7 +64,6 @@ export default function PricingScreen() {
     }, [load]),
   )
 
-  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
   const promoLive = isPromoLive(data?.launchPromo)
   const promoPlanCode = promoLive ? data?.launchPromo.planCode ?? null : null
   const promoPlan = promoPlanCode ? data?.plans.find((p) => p.code === promoPlanCode) ?? null : null
@@ -112,7 +111,7 @@ export default function PricingScreen() {
             </Text>
             {data?.launchPromo.endsAt ? (
               <Text style={[s.muted, rtlText(isRTL)]}>
-                {t('pricing.promoUntil', { date: formatShortDate(data.launchPromo.endsAt, dateLocale) })}
+                {t('pricing.promoUntil', { date: formatShortDate(data.launchPromo.endsAt, lang) })}
               </Text>
             ) : null}
           </Card>

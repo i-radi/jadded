@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/hooks/use-i18n";
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -26,13 +27,14 @@ export function DataTableToolbar<TData>({
   globalSearch,
   onGlobalSearchChange,
   enableGlobalSearch = true,
-  globalSearchPlaceholder = "Search across columns...",
+  globalSearchPlaceholder,
   enableColumnVisibility = true,
   activeFilterCount,
   onResetFilters,
   debounceMs = 350,
   toolbarActions,
 }: DataTableToolbarProps<TData>) {
+  const { t } = useI18n();
   const [prevSearch, setPrevSearch] = useState(globalSearch);
   const [localSearch, setLocalSearch] = useState(globalSearch);
   const [columnsOpen, setColumnsOpen] = useState(false);
@@ -108,15 +110,17 @@ export function DataTableToolbar<TData>({
               type="search"
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder={globalSearchPlaceholder}
-              aria-label="Global table search"
+              placeholder={
+                globalSearchPlaceholder ?? t("table.searchPlaceholder")
+              }
+              aria-label={t("table.searchLabel")}
               className="h-9 ps-9 pe-8"
             />
             {localSearch ? (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                aria-label="Clear search"
+                aria-label={t("table.clearSearch")}
                 className="absolute end-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
               >
                 <X className="size-3.5" />
@@ -137,7 +141,7 @@ export function DataTableToolbar<TData>({
             className="h-9 px-2.5"
           >
             <RotateCcw className="size-3.5" />
-            <span>Reset filters</span>
+            <span>{t("table.resetFilters")}</span>
             <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[10px]">
               {activeFilterCount}
             </Badge>
@@ -159,7 +163,7 @@ export function DataTableToolbar<TData>({
               aria-haspopup="menu"
             >
               <SlidersHorizontal className="size-4" />
-              <span>Columns</span>
+              <span>{t("table.columns")}</span>
             </Button>
 
             {columnsOpen ? (
@@ -168,7 +172,7 @@ export function DataTableToolbar<TData>({
                 className="absolute end-0 z-30 mt-2 w-52 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-md"
               >
                 <p className="px-2 py-1 text-start text-xs font-semibold text-muted-foreground">
-                  Toggle columns
+                  {t("table.toggleColumns")}
                 </p>
                 <div className="mt-1 space-y-1">
                   {hideableColumns.map((column) => {
@@ -181,7 +185,7 @@ export function DataTableToolbar<TData>({
                     return (
                       <label
                         key={column.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent max-md:min-h-11"
                       >
                         <Checkbox
                           checked={column.getIsVisible()}

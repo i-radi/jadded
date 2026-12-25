@@ -13,6 +13,7 @@ using Jadded.Application.Integrations;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
 using Jadded.Tests.Unit.Discovery;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Subscriptions;
 
@@ -285,8 +286,8 @@ public sealed class WhatsappOtpAndPushTokenTests
         db.Users.Add(admin);
         await db.SaveChangesAsync();
 
-        var deleted = await new DeleteMyAccountHandler(db, new DiscoveryTestUser(world.Individual.Id), new NoOpTokenState(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), world.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance)
-            .Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var deleted = await SecurityHandlers.DeleteAccount(db, world.Individual.Id, world.Clock)
+            .Handle(new DeleteMyAccountRequest("Password123!"), CancellationToken.None);
         Assert.True(deleted.Succeeded);
 
         var banned = await new BanUserHandler(

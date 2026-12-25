@@ -13,6 +13,8 @@ import { UpholdReportsModal } from "@/features/admin-reports/components/uphold-r
 import type { AdminReportSummary } from "@/features/admin-reports/types";
 import { TakedownDialog } from "@/components/shared/takedown-dialog";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 export function AdminReportsTable() {
   const { queryState, setQueryState } = useUrlDataTableState({
@@ -25,7 +27,7 @@ export function AdminReportsTable() {
   const upholdMutation = useUpholdReports();
   const dismissMutation = useDismissReports();
   const takedownMutation = useTakedownReportedListing();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [takedownTarget, setTakedownTarget] =
     useState<AdminReportSummary | null>(null);
 
@@ -39,6 +41,7 @@ export function AdminReportsTable() {
     () =>
       getAdminReportColumns({
         t,
+        lang,
         isBusy,
         onUphold: (report) => setUpholdTarget(report),
         onTakedown: (report) => setTakedownTarget(report),
@@ -46,7 +49,7 @@ export function AdminReportsTable() {
           dismissMutation.mutate({ listingId: report.listingId });
         },
       }),
-    [dismissMutation, isBusy, t]
+    [dismissMutation, isBusy, t, lang]
   );
 
   return (
@@ -66,6 +69,13 @@ export function AdminReportsTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminReports.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/reports/export"
+            name="reports"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {takedownTarget ? (

@@ -23,6 +23,18 @@ jobs:
   api:
     name: API (.NET 10 Build & Test)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      # Turns the real-database integration tests on; each test class creates and drops its own database.
+      JADDED_TEST_DB: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=postgres
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,6 +52,10 @@ jobs:
 
       - name: Run API tests
         run: dotnet test API/Jadded.slnx --no-build -c Release
+
+      - name: Run smoke script guard tests
+        run: node --test
+        working-directory: scripts/smoke
 
   web:
     name: Web (Typecheck, Lint, Test, Build)
@@ -86,6 +102,18 @@ jobs:
           NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || '' }}
           NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID || '' }}
           NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CLARITY_PROJECT_ID || '' }}
+          # Error reporting is off while the DSN is unset.
+          NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          # Contact details on the legal pages; hidden while unset.
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
+          # Prerendered pages take their canonical URLs from this at build time.
+          SITE_URL: ${{ vars.SITE_URL || '' }}
+          # Source maps are uploaded only when the token is set.
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN || '' }}
         run: pnpm build
 
   mobile:
@@ -122,6 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       api_url: ${{ steps.deploy_api.outputs.api_url }}
+      bff_secret: ${{ steps.deploy_api.outputs.bff_secret }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -160,8 +189,13 @@ jobs:
           SERVICE_NAME: ${{ vars.CLOUDRUN_API_SERVICE || 'jadded-api' }}
           API_SECRETS: ${{ vars.CLOUDRUN_API_SECRETS || 'DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,Auth__SigningKey=AUTH_SIGNING_KEY:latest,Secrets__EncryptionKey=SECRETS_ENCRYPTION_KEY:latest' }}
           EXTRA_API_ENV_VARS: ${{ vars.CLOUDRUN_API_ENV_VARS || '' }}
+          # Optional error reporting; nothing is set while the variable is empty.
+          SENTRY_DSN_API: ${{ vars.SENTRY_DSN_API || '' }}
           BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL || vars.BOOTSTRAP_ADMIN_EMAIL }}
           SITE_URL: ${{ vars.SITE_URL || '' }}
+          # Optional further CORS origins (e.g. https://www.jadded.eg), comma or space separated.
+          CORS_EXTRA_ORIGINS: ${{ vars.CORS_EXTRA_ORIGINS || '' }}
+          WEB_SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'jadded-web' }}
           BOOTSTRAP_ADMIN_FULLNAME: ${{ secrets.BOOTSTRAP_ADMIN_FULLNAME || vars.BOOTSTRAP_ADMIN_FULLNAME || 'Jadded Admin' }}
         run: |
           trap 'rm -f Dockerfile' EXIT
@@ -170,10 +204,54 @@ jobs:
           if [ -n "${EXTRA_API_ENV_VARS}" ]; then
             API_ENV_VARS="${API_ENV_VARS}|${EXTRA_API_ENV_VARS}"
           fi
+          if [ -n "${SENTRY_DSN_API}" ] && [[ "${SENTRY_DSN_API}" != *"|"* && "${EXTRA_API_ENV_VARS}" != *"Sentry__Dsn="* ]]; then
+            API_ENV_VARS="${API_ENV_VARS}|Sentry__Dsn=${SENTRY_DSN_API}|Sentry__Release=${GITHUB_SHA}"
+          fi
           # Public origin used by the API in share links and emails (defaults to https://jadded.eg).
           if [[ "${SITE_URL}" == https://* && "${SITE_URL}" != *"|"* && "${EXTRA_API_ENV_VARS}" != *"PublicWeb__BaseUrl="* ]]; then
             API_ENV_VARS="${API_ENV_VARS}|PublicWeb__BaseUrl=${SITE_URL%/}"
           fi
+          # The API refuses to start in Production without https CORS origins.
+          # A value given in CLOUDRUN_API_ENV_VARS wins over everything derived here.
+          if [[ "${EXTRA_API_ENV_VARS}" != *"Cors__AllowedOrigins"* ]]; then
+            ORIGIN_PATTERN='^https://[^]/,|?#@*[:space:]]+$'
+            ORIGIN="${SITE_URL%/}"
+            if [[ ! "${ORIGIN}" =~ ${ORIGIN_PATTERN} ]]; then
+              ORIGIN="$(gcloud run services describe "${WEB_SERVICE_NAME}" \
+                --project="${GCP_PROJECT_ID}" \
+                --region="${GCP_REGION}" \
+                --format="value(status.url)" \
+                --quiet 2>/dev/null || true)"
+            fi
+            if [[ ! "${ORIGIN}" =~ ${ORIGIN_PATTERN} ]]; then
+              echo "::error title=No CORS origin for the API::Set the repository variable SITE_URL to the website origin (e.g. https://jadded.eg). It is not a valid https origin and the Cloud Run web service ${WEB_SERVICE_NAME} has no URL yet."
+              exit 1
+            fi
+            API_ENV_VARS="${API_ENV_VARS}|Cors__AllowedOrigins__0=${ORIGIN}"
+            INDEX=1
+            read -r -a EXTRA_ORIGINS <<< "$(echo "${CORS_EXTRA_ORIGINS}" | tr ',\n' '  ')"
+            for EXTRA in "${EXTRA_ORIGINS[@]}"; do
+              EXTRA="${EXTRA%/}"
+              if [[ ! "${EXTRA}" =~ ${ORIGIN_PATTERN} ]]; then
+                echo "::error title=Invalid CORS origin::CORS_EXTRA_ORIGINS contains '${EXTRA}', which is not an https origin."
+                exit 1
+              fi
+              API_ENV_VARS="${API_ENV_VARS}|Cors__AllowedOrigins__${INDEX}=${EXTRA}"
+              INDEX=$((INDEX + 1))
+            done
+          fi
+          # Lets the API believe the client IP forwarded by the Web server. Optional until the secret exists.
+          BFF_SECRET=false
+          if gcloud secrets describe BFF_CLIENT_IP_SECRET --project="${GCP_PROJECT_ID}" >/dev/null 2>&1 \
+            || gcloud secrets versions access latest --secret=BFF_CLIENT_IP_SECRET --project="${GCP_PROJECT_ID}" >/dev/null 2>&1; then
+            BFF_SECRET=true
+            if [[ ",${API_SECRETS}" != *",Bff__ClientIpSecret="* ]]; then
+              API_SECRETS="${API_SECRETS},Bff__ClientIpSecret=BFF_CLIENT_IP_SECRET:latest"
+            fi
+          else
+            echo "::warning title=Client IP forwarding is off::Secret BFF_CLIENT_IP_SECRET was not found, so rate limits see the Web server's address. Create it with: openssl rand -hex 32 | tr -d '\n' | gcloud secrets create BFF_CLIENT_IP_SECRET --data-file=-"
+          fi
+          echo "bff_secret=${BFF_SECRET}" >> "${GITHUB_OUTPUT}"
           # The job trigger secret is required even when CLOUDRUN_API_SECRETS overrides the default list.
           if [[ ",${API_SECRETS}" != *",Jobs__TriggerSecret="* ]]; then
             API_SECRETS="${API_SECRETS},Jobs__TriggerSecret=JOBS_TRIGGER_SECRET:latest"
@@ -320,6 +398,18 @@ jobs:
           NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || '' }}
           NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID || '' }}
           NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CLARITY_PROJECT_ID || '' }}
+          # Error reporting is off while the DSN is unset.
+          NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          # Contact details on the legal pages; hidden while unset.
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
+          # Prerendered pages take their canonical URLs from this at build time.
+          SITE_URL: ${{ vars.SITE_URL || '' }}
+          # Source maps are uploaded only when the token is set.
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN || '' }}
         run: pnpm build
 
       - name: Prepare Cloud Run standalone bundle
@@ -338,7 +428,7 @@ jobs:
         if: steps.gcp_config.outputs.configured == 'true'
         uses: google-github-actions/setup-gcloud@v2
         with:
-          install_components: "alpha"
+          install_components: "alpha,beta"
 
       - name: Deploy Web to Cloud Run
         if: steps.gcp_config.outputs.configured == 'true'
@@ -352,23 +442,57 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || '' }}
           EXPLICIT_API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
           DEPLOYED_API_URL: ${{ needs.deploy-api.outputs.api_url }}
+          MEDIA_PUBLIC_ORIGINS: ${{ vars.MEDIA_PUBLIC_ORIGINS || vars.MEDIA_PUBLIC_ORIGIN || '' }}
+          # Host of the signed video URLs (private bucket): https://<account id>.r2.cloudflarestorage.com
+          MEDIA_PRIVATE_ORIGINS: ${{ vars.MEDIA_PRIVATE_ORIGINS || '' }}
+          HAS_BFF_SECRET: ${{ needs.deploy-api.outputs.bff_secret }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN_WEB || vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
+          # Universal / app links: each /.well-known file answers 404 until its pair is set.
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || '' }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || '' }}
+          ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME || '' }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || '' }}
         run: |
           RESOLVED_API_BASE_URL="${EXPLICIT_API_BASE_URL}"
           if [ -z "${RESOLVED_API_BASE_URL}" ] && [ -n "${DEPLOYED_API_URL}" ]; then
             RESOLVED_API_BASE_URL="${DEPLOYED_API_URL%/}/api"
           fi
 
-          ENV_VARS="HOSTNAME=0.0.0.0,NODE_ENV=production,AUTH_COOKIE_SECURE=true,NEXT_PUBLIC_APP_ENV=production,NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME},NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
+          # "|" separates the variables because some values are lists with commas.
+          ENV_VARS="^|^HOSTNAME=0.0.0.0|NODE_ENV=production|AUTH_COOKIE_SECURE=true|NEXT_PUBLIC_APP_ENV=production|NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME}|NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}"
           if [ -n "${RESOLVED_API_BASE_URL}" ]; then
-            ENV_VARS="${ENV_VARS},API_BASE_URL=${RESOLVED_API_BASE_URL}"
+            ENV_VARS="${ENV_VARS}|API_BASE_URL=${RESOLVED_API_BASE_URL}"
           fi
           # Read by the Web server at runtime (share links, OpenGraph). An invalid URL would fail
           # env validation and break every page, so it is left out instead.
-          SITE_URL_PATTERN='^https://[^/,[:space:]]+/?$'
+          SITE_URL_PATTERN='^https://[^/,|[:space:]]+/?$'
           if [[ "${SITE_URL}" =~ ${SITE_URL_PATTERN} ]]; then
-            ENV_VARS="${ENV_VARS},SITE_URL=${SITE_URL%/}"
+            ENV_VARS="${ENV_VARS}|SITE_URL=${SITE_URL%/}"
           else
             echo "::warning::Repository variable SITE_URL is missing or is not an https origin (e.g. https://jadded.eg). The Web app will derive its origin from the request host."
+          fi
+
+          # Public media hosts allowed by the Content-Security-Policy.
+          if [ -n "${MEDIA_PUBLIC_ORIGINS}" ] && [[ "${MEDIA_PUBLIC_ORIGINS}" != *"|"* ]]; then
+            ENV_VARS="${ENV_VARS}|MEDIA_PUBLIC_ORIGINS=${MEDIA_PUBLIC_ORIGINS}"
+          fi
+          if [ -n "${MEDIA_PRIVATE_ORIGINS}" ] && [[ "${MEDIA_PRIVATE_ORIGINS}" != *"|"* ]]; then
+            ENV_VARS="${ENV_VARS}|MEDIA_PRIVATE_ORIGINS=${MEDIA_PRIVATE_ORIGINS}"
+          else
+            echo "::warning::Repository variable MEDIA_PRIVATE_ORIGINS is not set: the Content-Security-Policy allows video from any https origin."
+          fi
+          for NAME in APPLE_TEAM_ID IOS_BUNDLE_ID ANDROID_PACKAGE_NAME ANDROID_CERT_SHA256; do
+            VALUE="${!NAME}"
+            if [ -n "${VALUE}" ] && [[ "${VALUE}" != *"|"* ]]; then
+              ENV_VARS="${ENV_VARS}|${NAME}=${VALUE}"
+            fi
+          done
+          if [ -n "${SENTRY_DSN}" ] && [[ "${SENTRY_DSN}" != *"|"* ]]; then
+            ENV_VARS="${ENV_VARS}|SENTRY_DSN=${SENTRY_DSN}"
+          fi
+          SECRET_FLAGS=()
+          if [ "${HAS_BFF_SECRET}" = "true" ]; then
+            SECRET_FLAGS+=(--update-secrets=BFF_CLIENT_IP_SECRET=BFF_CLIENT_IP_SECRET:latest)
           fi
 
           CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy "${SERVICE_NAME}" \
@@ -383,5 +507,126 @@ jobs:
             --max-instances=2 \
             --no-cpu-boost \
             --set-env-vars="${ENV_VARS}" \
+            "${SECRET_FLAGS[@]}" \
             --labels=managed-by=antigravity \
             --quiet
+
+      # Uptime checks and e-mail alerts (STORY-062). Warns instead of failing: both services are already deployed.
+      - name: Configure uptime checks and alerts
+        if: steps.gcp_config.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          CLOUDSDK_CORE_DISABLE_PROMPTS: "1"
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID || vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-east1' }}
+          WEB_SERVICE_NAME: ${{ vars.CLOUDRUN_WEB_SERVICE || 'jadded-web' }}
+          API_URL: ${{ needs.deploy-api.outputs.api_url }}
+          SITE_URL: ${{ vars.SITE_URL || '' }}
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL || '' }}
+          READY_PERIOD: ${{ vars.UPTIME_READY_PERIOD_MINUTES || '5' }}
+        run: |
+          set +e
+          DOC=docs/playbook/uptime-and-alerts.md
+          warn() { echo "::warning title=Uptime monitoring incomplete::$1 Manual commands are in ${DOC}."; }
+          gc() { gcloud "$@" --project="${GCP_PROJECT_ID}" --quiet; }
+
+          case "${READY_PERIOD}" in
+            1|5|10|15) ;;
+            *) warn "UPTIME_READY_PERIOD_MINUTES must be 1, 5, 10 or 15; using 5."; READY_PERIOD=5 ;;
+          esac
+          gc monitoring uptime list-configs >/dev/null 2>&1 || {
+            warn "Cannot read uptime checks (enable monitoring.googleapis.com and grant the deploy service account roles/monitoring.editor)."
+            exit 0
+          }
+
+          WEB_URL="${SITE_URL}"
+          if [[ "${WEB_URL}" != https://* ]]; then
+            WEB_URL="$(gc run services describe "${WEB_SERVICE_NAME}" --region="${GCP_REGION}" --format='value(status.url)' 2>/dev/null)"
+          fi
+          host_of() { local h="${1#https://}"; echo "${h%%/*}"; }
+          API_HOST="$(host_of "${API_URL}")"
+          WEB_HOST="$(host_of "${WEB_URL}")"
+
+          CHANNEL=""
+          if [ -z "${ALERT_EMAIL}" ]; then
+            warn "Repository variable ALERT_EMAIL is not set, so no alert e-mail is configured."
+          else
+            CHANNEL="$(gc beta monitoring channels list --filter="type=\"email\" AND labels.email_address=\"${ALERT_EMAIL}\"" --format='value(name)' | head -n 1)"
+            if [ -z "${CHANNEL}" ]; then
+              CHANNEL="$(gc beta monitoring channels create --display-name="Jadded alerts" --type=email \
+                --channel-labels="email_address=${ALERT_EMAIL}" --format='value(name)')"
+            fi
+            [ -n "${CHANNEL}" ] || warn "The e-mail notification channel could not be created."
+          fi
+
+          # check <display name> <host> <path> <period in minutes> [text the body must contain]
+          check() {
+            local name="$1" host="$2" path="$3" period="$4" text="$5"
+            if [ -z "${host}" ]; then warn "No URL is known for ${name}."; return; fi
+            local matcher=()
+            [ -n "${text}" ] && matcher=(--matcher-content="${text}" --matcher-type=contains-string)
+
+            local id
+            id="$(gc monitoring uptime list-configs --filter="displayName=\"${name}\"" --format='value(name)' | head -n 1)"
+            id="${id##*/}"
+            # The host of a check cannot be changed, so a moved service needs a new check.
+            if [ -n "${id}" ] && [ "$(gc monitoring uptime describe "${id}" --format='value(monitoredResource.labels.host)')" != "${host}" ]; then
+              gc monitoring uptime delete "${id}" >/dev/null && id=""
+            fi
+
+            if [ -z "${id}" ]; then
+              gc monitoring uptime create "${name}" --resource-type=uptime-url \
+                --resource-labels="host=${host},project_id=${GCP_PROJECT_ID}" --protocol=https --path="${path}" \
+                --validate-ssl --period="${period}" --timeout=10 "${matcher[@]}" >/dev/null \
+                || { warn "Could not create the check ${name}."; return; }
+              id="$(gc monitoring uptime list-configs --filter="displayName=\"${name}\"" --format='value(name)' | head -n 1)"
+              id="${id##*/}"
+            else
+              gc monitoring uptime update "${id}" --path="${path}" --validate-ssl --period="${period}" --timeout=10 \
+                "${matcher[@]}" >/dev/null || warn "Could not update the check ${name}."
+            fi
+            [ -n "${CHANNEL}" ] && [ -n "${id}" ] || return
+
+            # A 1-minute check alerts after 2 failing minutes; a slower one on its first failing result.
+            local duration="120s"
+            [ "${period}" -gt 1 ] && duration="0s"
+            local file policy
+            file="$(mktemp)"
+            cat > "${file}" <<JSON
+          {
+            "displayName": "Uptime: ${name}",
+            "combiner": "OR",
+            "notificationChannels": ["${CHANNEL}"],
+            "conditions": [{
+              "displayName": "${name} is failing",
+              "conditionThreshold": {
+                "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"${id}\"",
+                "aggregations": [{
+                  "alignmentPeriod": "$((period * 60))s",
+                  "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                  "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+                  "groupByFields": ["resource.label.*"]
+                }],
+                "comparison": "COMPARISON_GT",
+                "thresholdValue": 1,
+                "duration": "${duration}",
+                "trigger": { "count": 1 }
+              }
+            }]
+          }
+          JSON
+            policy="$(gc monitoring policies list --filter="displayName=\"Uptime: ${name}\"" --format='value(name)' | head -n 1)"
+            if [ -z "${policy}" ]; then
+              gc monitoring policies create --policy-from-file="${file}" >/dev/null || warn "Could not create the alert for ${name}."
+            else
+              gc monitoring policies update "${policy}" --policy-from-file="${file}" >/dev/null || warn "Could not update the alert for ${name}."
+            fi
+            rm -f "${file}"
+          }
+
+          check jadded-api-live "${API_HOST}" /health/live 1
+          check jadded-web-home "${WEB_HOST}" / 1
+          # These two query the database. Frequent checks would keep Neon from suspending.
+          check jadded-api-ready "${API_HOST}" /health/ready "${READY_PERIOD}"
+          check jadded-api-jobs "${API_HOST}" /health/jobs "${READY_PERIOD}" Healthy
+          echo "Uptime monitoring step finished."

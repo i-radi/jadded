@@ -1,8 +1,21 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import { env } from "@/config/env";
+import {
+  LANG_PARAM,
+  getDocumentLang,
+  readLangCookie,
+  switchLanguage,
+  writeLangCookie,
+} from "@/lib/i18n/lang";
 import { useUiStore } from "@/stores/ui-store";
 import type { AuthUser, PreferredLanguage } from "@/types/common";
+
+/** Cookies can be blocked; reloading then would loop. */
+function canStore(language: PreferredLanguage): boolean {
+  writeLangCookie(language);
+  return readLangCookie() === language;
+}
 
 /**
  * Keeps this browser's language and the signed-in account's `preferredLanguage`
@@ -41,12 +54,17 @@ export function startLanguageSync(queryClient: QueryClient): () => void {
     }
     if (!user.preferredLanguage) return;
 
-    const { dir, languageChosen, adoptDir } = useUiStore.getState();
-    const language: PreferredLanguage = dir === "rtl" ? "ar" : "en";
+    const language: PreferredLanguage = readLangCookie() ?? getDocumentLang();
 
-    if (!languageChosen) {
-      if (language !== user.preferredLanguage) {
-        adoptDir(user.preferredLanguage === "ar" ? "rtl" : "ltr");
+    if (!useUiStore.getState().languageChosen) {
+      // Adopting is not a visitor choice. A `?lang=` link is left as it is.
+      if (
+        language !== user.preferredLanguage &&
+        !new URLSearchParams(window.location.search).has(LANG_PARAM)
+      ) {
+        if (canStore(user.preferredLanguage)) {
+          switchLanguage(user.preferredLanguage);
+        }
       }
       return;
     }

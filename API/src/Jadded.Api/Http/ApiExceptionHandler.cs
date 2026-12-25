@@ -40,6 +40,10 @@ internal sealed partial class ApiExceptionHandler(
         return true;
     }
 
+    /// <summary>True for an exception the API answers with a 4xx; these are not reported as errors.</summary>
+    internal static bool IsExpected(Exception exception) =>
+        Map(exception, string.Empty).Status < StatusCodes.Status500InternalServerError;
+
     private static (int Status, ApiErrorResponse Body) Map(Exception exception, string requestId) => exception switch
     {
         ValidationException e => (400, ApiErrorResponse.Create(ApiErrorCodes.ValidationError, "Request validation failed", e.Details, e.FieldCodes, requestId)),

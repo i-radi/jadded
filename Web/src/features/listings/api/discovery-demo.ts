@@ -161,17 +161,24 @@ export const discoveryDemo = {
         (item) => query.maxPrice === undefined || item.priceEgp <= query.maxPrice
       )
       .filter((item) => !search || item.title.toLowerCase().includes(search))
+      .filter((item) => !query.hasVideo || item.hasVideo === true)
       .filter(
         (item) =>
           query.radiusKm === undefined ||
           item.distanceKm === null ||
           item.distanceKm <= query.radiusKm
       )
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (query.sort === "newest") {
+          return b.createdAt.localeCompare(a.createdAt);
+        }
+        if (query.sort === "price_asc") return a.priceEgp - b.priceEgp;
+        if (query.sort === "price_desc") return b.priceEgp - a.priceEgp;
+        return (
           Number(b.isFeatured) - Number(a.isFeatured) ||
           (a.distanceKm ?? 0) - (b.distanceKm ?? 0)
-      );
+        );
+      });
     return paginate(items, query.page, query.pageSize);
   },
 

@@ -10,6 +10,7 @@ import { useI18n } from '@/contexts/I18nContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { useLoginRedirect } from '@/hooks/useLoginRedirect'
 import { usePagedList } from '@/hooks/usePagedList'
+import { subscribeBlockChanged } from '@/lib/blocks-events'
 import { subscribeFavoriteChanged } from '@/lib/favorites-events'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { listFavorites } from '@/lib/services/favorites.service'
@@ -54,6 +55,14 @@ export default function FavoritesScreen() {
         }
       }),
     [refresh, setItems],
+  )
+
+  useEffect(
+    () =>
+      subscribeBlockChanged(() => {
+        if (signedIn && settled) void refresh()
+      }),
+    [refresh, settled, signedIn],
   )
 
   useEffect(() => {

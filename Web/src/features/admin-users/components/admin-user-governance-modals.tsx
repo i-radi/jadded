@@ -79,7 +79,7 @@ export function BanUserModal({
       aria-modal="true"
       aria-labelledby="ban-modal-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle
@@ -195,7 +195,7 @@ export function UnbanUserModal({
       aria-modal="true"
       aria-labelledby="unban-modal-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle
@@ -316,7 +316,7 @@ export function UpdateRoleModal({
       aria-modal="true"
       aria-labelledby="role-modal-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle id="role-modal-title" className="flex items-center gap-2">

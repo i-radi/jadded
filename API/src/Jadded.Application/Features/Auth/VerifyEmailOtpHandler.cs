@@ -113,6 +113,6 @@ public sealed class VerifyEmailOtpHandler(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        return Success(AuthMapper.ToResponse(user, tokens));
+        return Success(await AuthMapper.ToResponseAsync(db, user, tokens, cancellationToken));
     }
 }

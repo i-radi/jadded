@@ -81,6 +81,9 @@ public interface IFileStorage
     Files.UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime);
     string? CreatePresignedDownload(string key, TimeSpan lifetime);
     string? GetPublicUrl(string key);
+
+    /// <summary>Every stored key starting with <paramref name="prefix"/>, which must not be empty.</summary>
+    Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default);
 }
 
 public interface IDocumentNumberSequence

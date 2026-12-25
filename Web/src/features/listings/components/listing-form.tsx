@@ -26,6 +26,7 @@ import {
 import { useI18n } from "@/hooks/use-i18n";
 import { ListingReasonAlert } from "@/features/listings/components/listing-reason-alert";
 import { PhotoDropzone } from "@/features/listings/components/photo-dropzone";
+import { VideoField } from "@/features/listings/components/video-field";
 import {
   useCreateListing,
   useListingActiveGeo,
@@ -37,6 +38,7 @@ import {
   type ListingFormValues,
 } from "@/features/listings/schemas/listing-schema";
 import { isQuotaExhausted as isQuotaFull } from "@/features/listings/utils/seller-utils";
+import { resolveVideoForm } from "@/features/listings/utils/video-form";
 import type {
   CategoryAttributeField,
   CategoryOption,
@@ -129,7 +131,7 @@ function parseInitialAttributes(
 }
 
 const SELECT_CLASSES =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-10 w-full max-md:min-h-11 rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export function ListingForm({
   mode = "create",
@@ -157,6 +159,9 @@ export function ListingForm({
   );
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isPreparingPhotos, setIsPreparingPhotos] = useState(false);
+  /** `undefined` = leave the saved video as it is. */
+  const [videoId, setVideoId] = useState<string | null | undefined>(undefined);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [requiresPhoneCompletion, setRequiresPhoneCompletion] = useState(false);
   const [attributesMap, setAttributesMap] = useState<
     Record<string, string | number | boolean>
@@ -238,6 +243,15 @@ export function ListingForm({
     [selectedLeafCategory?.attributeSchemaJson]
   );
 
+  const hasSavedVideo = initialListing?.hasVideo === true;
+  const video = resolveVideoForm({
+    videoId,
+    mode,
+    hasSavedVideo,
+    category: selectedLeafCategory,
+    savedCategoryId: initialListing?.categoryId,
+  });
+
   const effectiveGovId =
     selectedGovId || initialListing?.governorateId || activeGeo[0]?.id || "";
 
@@ -268,6 +282,8 @@ export function ListingForm({
     setRequiresPhoneCompletion(false);
     setRequiresPhoneVerification(false);
 
+    if (isUploadingVideo) return;
+
     if (photos.length < 3) {
       setPhotoError(t("err.listingMinPhotosRequired"));
       return;
@@ -288,6 +304,7 @@ export function ListingForm({
           : null,
       attributesJson: JSON.stringify(attributesMap),
       photos,
+      ...video.payload,
     };
 
     try {
@@ -302,6 +319,11 @@ export function ListingForm({
     } catch (error) {
       if (isAppError(error) && error.apiCode === "PROFILE_PHONE_REQUIRED") {
         setRequiresPhoneCompletion(true);
+      }
+      if (isAppError(error) && error.apiCode === "VIDEO_NOT_FOUND") {
+        // Forget the dead upload; the changed payload needs a new idempotency key.
+        setVideoId(undefined);
+        setIdempotencyKey(crypto.randomUUID());
       }
       if (
         isAppError(error) &&
@@ -600,7 +622,7 @@ export function ListingForm({
                           />
                           <Label
                             htmlFor={`attr-${field.key}`}
-                            className="cursor-pointer"
+                            className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center"
                           >
                             {label}
                           </Label>
@@ -759,7 +781,7 @@ export function ListingForm({
                     className="size-4 rounded border-input accent-primary"
                     {...form.register("isNegotiable")}
                   />
-                  <Label htmlFor="listing-negotiable" className="cursor-pointer">
+                  <Label htmlFor="listing-negotiable" className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center">
                     {t("listings.negotiableLabel")}
                   </Label>
                 </div>
@@ -770,7 +792,7 @@ export function ListingForm({
                     className="size-4 rounded border-input accent-primary"
                     {...form.register("hasDelivery")}
                   />
-                  <Label htmlFor="listing-has-delivery" className="cursor-pointer">
+                  <Label htmlFor="listing-has-delivery" className="cursor-pointer max-md:flex max-md:min-h-11 max-md:items-center">
                     {t("listings.hasDeliveryLabel")}
                   </Label>
                 </div>
@@ -793,6 +815,34 @@ export function ListingForm({
                 error={photoError ?? undefined}
               />
             </div>
+
+            {initialListing?.videoRemovedReason && videoId === undefined ? (
+              <Alert variant="warning">
+                <AlertDescription className="opacity-100">
+                  {t("video.removedByAdmin").replace(
+                    "{reason}",
+                    initialListing.videoRemovedReason
+                  )}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {video.clears ? (
+              <Alert variant="warning">
+                <AlertDescription className="opacity-100">
+                  {t("video.categoryCleared")}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <VideoField
+              value={videoId}
+              onChange={setVideoId}
+              savedListingId={hasSavedVideo ? initialListing.id : null}
+              title={initialListing?.title ?? t("video.badge")}
+              canUpload={video.canUpload}
+              hidden={!video.visible}
+              disabled={isBusy || isEditLocked}
+              onBusyChange={setIsUploadingVideo}
+            />
           </CardContent>
 
           <CardFooter className="flex flex-wrap justify-end gap-3 border-t border-border pt-6">
@@ -800,7 +850,11 @@ export function ListingForm({
               type="submit"
               variant={canResubmitEdit ? "outline" : "default"}
               disabled={
-                isBusy || isPreparingPhotos || isQuotaExhausted || isEditLocked
+                isBusy ||
+                isPreparingPhotos ||
+                isUploadingVideo ||
+                isQuotaExhausted ||
+                isEditLocked
               }
               className="w-full sm:w-auto"
             >
@@ -819,7 +873,7 @@ export function ListingForm({
             {canResubmitEdit ? (
               <Button
                 type="button"
-                disabled={isBusy || isPreparingPhotos}
+                disabled={isBusy || isPreparingPhotos || isUploadingVideo}
                 onClick={() => void onSaveAndResubmit()}
                 className="w-full sm:w-auto"
               >

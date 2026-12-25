@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isAppError } from "@/lib/errors/app-error";
 import {
   applyServerValidationErrors,
   getUserFriendlyErrorMessage,
@@ -84,6 +85,14 @@ export function CompleteProfileForm({
     form.clearErrors("root");
     updateProfileMutation.mutate(values, {
       onError: (error) => {
+        if (isAppError(error) && error.apiCode === "PHONE_ALREADY_IN_USE") {
+          form.setError(
+            "phoneNumber",
+            { type: "server", message: getUserFriendlyErrorMessage(error, lang) },
+            { shouldFocus: true }
+          );
+          return;
+        }
         const mappedToFields = applyServerValidationErrors(error, form.setError);
         if (!mappedToFields) {
           form.setError("root", {
@@ -165,8 +174,10 @@ export function CompleteProfileForm({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                // A merchant cannot go back to being an individual.
+                disabled={currentUser?.accountType === "Merchant"}
                 onClick={() => form.setValue("accountType", "Individual")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   accountType === "Individual"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -177,7 +188,7 @@ export function CompleteProfileForm({
               <button
                 type="button"
                 onClick={() => form.setValue("accountType", "Merchant")}
-                className={`rounded-md border px-3 py-2 text-start text-xs font-medium transition-colors ${
+                className={`rounded-md border px-3 py-2 max-md:min-h-11 text-start text-xs font-medium transition-colors ${
                   accountType === "Merchant"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground hover:bg-muted"

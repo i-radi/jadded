@@ -54,6 +54,7 @@ public sealed partial class ApproveListingHandler(
 
         listing.Status = ListingStatuses.Approved;
         listing.ApprovedAt = now;
+        listing.FirstPublishedAt ??= now;
         listing.ExpiresAt = now.AddDays(quota.ListingDurationDays);
         listing.ModerationNote = trimmedNote;
         listing.RejectionSource = null;

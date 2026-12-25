@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
@@ -141,7 +142,13 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.SignupLandingPath).HasColumnName("signup_landing_path").HasMaxLength(300);
         builder.Property(x => x.ListingLimitOverride).HasColumnName("listing_limit_override");
         builder.Property(x => x.ListingLimitOverrideUntil).HasColumnName("listing_limit_override_until");
+        builder.Property(x => x.TermsAcceptedVersion).HasColumnName("terms_accepted_version").HasMaxLength(20);
+        builder.Property(x => x.TermsAcceptedAt).HasColumnName("terms_accepted_at");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
+        builder.HasIndex(x => x.PhoneNumber)
+            .IsUnique()
+            .HasDatabaseName("ux_users_phone_active")
+            .HasFilter("is_deleted = false AND phone_number IS NOT NULL");
     }
 }
 
@@ -300,6 +307,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(x => x.MinAllowedPriceEgp).HasColumnName("min_allowed_price_egp").HasPrecision(12, 2);
         builder.Property(x => x.AutoApproveMaxPriceEgp).HasColumnName("auto_approve_max_price_egp").HasPrecision(12, 2);
         builder.Property(x => x.ForceAdminReview).HasColumnName("force_admin_review");
+        builder.Property(x => x.AllowsVideo).HasColumnName("allows_video");
         builder.Property(x => x.IsActive).HasColumnName("is_active");
         builder.Property(x => x.DisplayOrder).HasColumnName("display_order");
         builder.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
@@ -337,6 +345,10 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsConcurrencyToken();
         builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
         builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+        builder.Property(x => x.FirstPublishedAt).HasColumnName("first_published_at");
+        var searchText = builder.Property(x => x.SearchText).HasColumnName("search_text").ValueGeneratedOnAddOrUpdate();
+        searchText.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+        searchText.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsConcurrencyToken();
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
         builder.Property(x => x.RejectionSource).HasColumnName("rejection_source").HasMaxLength(16);
@@ -369,7 +381,31 @@ internal sealed class ListingPhotoConfiguration : IEntityTypeConfiguration<Listi
         builder.Property(x => x.IsCover).HasColumnName("is_cover");
         builder.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(64);
         builder.Property(x => x.SizeBytes).HasColumnName("size_bytes");
+        builder.Property(x => x.ThumbnailStorageKey).HasColumnName("thumbnail_storage_key").HasMaxLength(512);
+        builder.Property(x => x.ThumbnailUrl).HasColumnName("thumbnail_url").HasMaxLength(1024);
+        builder.Property(x => x.ThumbnailSizeBytes).HasColumnName("thumbnail_size_bytes");
         builder.HasIndex(x => new { x.ListingId, x.SortOrder }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingVideoConfiguration : IEntityTypeConfiguration<ListingVideo>
+{
+    public void Configure(EntityTypeBuilder<ListingVideo> builder)
+    {
+        builder.ToTable("listing_videos", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.OwnerId).HasColumnName("owner_id");
+        builder.Property(x => x.ListingId).HasColumnName("listing_id");
+        builder.Property(x => x.StorageKey).HasColumnName("storage_key").HasMaxLength(512);
+        builder.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(64);
+        builder.Property(x => x.SizeBytes).HasColumnName("size_bytes");
+        builder.Property(x => x.DurationSeconds).HasColumnName("duration_seconds").HasPrecision(6, 2);
+        builder.Property(x => x.RemovedAt).HasColumnName("removed_at");
+        builder.Property(x => x.RemovedReason).HasColumnName("removed_reason").HasMaxLength(500);
+        builder.HasIndex(x => x.StorageKey).IsUnique();
+        builder.HasIndex(x => x.ListingId).IsUnique().HasFilter("removed_at IS NULL AND is_deleted = false");
+        builder.HasIndex(x => new { x.OwnerId, x.CreatedAt });
     }
 }
 
@@ -394,6 +430,64 @@ internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<List
         builder.HasIndex(x => new { x.ListingId, x.ReporterId }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ListingId, x.Status }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingContactRevealConfiguration : IEntityTypeConfiguration<ListingContactReveal>
+{
+    public void Configure(EntityTypeBuilder<ListingContactReveal> builder)
+    {
+        builder.ToTable("listing_contact_reveals", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Channel).HasMaxLength(16);
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.CreatedAt);
+        builder.HasIndex(x => new { x.ListingId, x.CreatedAt });
+    }
+}
+
+internal sealed class SlugRedirectConfiguration : IEntityTypeConfiguration<Jadded.Domain.Commons.SlugRedirect>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Commons.SlugRedirect> builder)
+    {
+        builder.ToTable("slug_redirects", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.EntityType).HasMaxLength(16);
+        builder.Property(x => x.OldSlug).HasMaxLength(120);
+    }
+}
+
+internal sealed class ViewSaltConfiguration : IEntityTypeConfiguration<ViewSalt>
+{
+    public void Configure(EntityTypeBuilder<ViewSalt> builder)
+    {
+        builder.ToTable("view_salts", "public");
+        builder.HasKey(x => x.Day);
+    }
+}
+
+internal sealed class ListingViewMarkConfiguration : IEntityTypeConfiguration<ListingViewMark>
+{
+    public void Configure(EntityTypeBuilder<ListingViewMark> builder)
+    {
+        builder.ToTable("listing_view_marks", "public");
+        builder.HasKey(x => new { x.ListingId, x.ViewerHash });
+        builder.Property(x => x.ViewerHash).HasMaxLength(64);
+    }
+}
+
+internal sealed class UserBlockConfiguration : IEntityTypeConfiguration<Jadded.Domain.Users.UserBlock>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Users.UserBlock> builder)
+    {
+        builder.ToTable("user_blocks", "public");
+        builder.HasKey(x => new { x.BlockerId, x.BlockedId });
+        builder.Property(x => x.BlockerId).HasColumnName("blocker_id");
+        builder.Property(x => x.BlockedId).HasColumnName("blocked_id");
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.BlockerId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.BlockedId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => x.BlockedId);
     }
 }
 
@@ -520,5 +614,31 @@ internal sealed class DevicePushTokenConfiguration : IEntityTypeConfiguration<Ja
         builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(x => x.Token).IsUnique();
         builder.HasIndex(x => x.UserId);
+    }
+}
+
+internal sealed class AuthThrottleConfiguration : IEntityTypeConfiguration<Jadded.Domain.Security.AuthThrottle>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Security.AuthThrottle> builder)
+    {
+        builder.ToTable("auth_throttles", "public");
+        builder.HasKey(x => x.KeyHash);
+        builder.Property(x => x.KeyHash).HasColumnName("key_hash").HasMaxLength(64);
+        builder.Property(x => x.Scope).HasColumnName("scope").HasMaxLength(32);
+        builder.Property(x => x.FailedCount).HasColumnName("failed_count");
+        builder.Property(x => x.LastFailedAt).HasColumnName("last_failed_at");
+        builder.Property(x => x.BlockedUntil).HasColumnName("blocked_until");
+    }
+}
+
+internal sealed class PendingFileDeletionConfiguration : IEntityTypeConfiguration<Jadded.Domain.Files.PendingFileDeletion>
+{
+    public void Configure(EntityTypeBuilder<Jadded.Domain.Files.PendingFileDeletion> builder)
+    {
+        builder.ToTable("pending_file_deletions", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.StorageKey).HasColumnName("storage_key").HasMaxLength(512);
+        builder.Property(x => x.LastError).HasColumnName("last_error").HasMaxLength(500);
+        builder.HasIndex(x => x.StorageKey).IsUnique().HasDatabaseName("ux_pending_file_deletions_storage_key");
     }
 }

@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
@@ -93,7 +94,7 @@ public sealed class SignupAttributionTests
         var register = new RegisterHandler(
             db, new PasswordHasherService(), new EmailOtpService(db, new RecordingEmailSender(), header, clock), header, clock);
         Task Register(string source) => register.Handle(
-            new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "01012345678", Attribution: new SignupAttribution(source)),
+            new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "01012345678", Attribution: new SignupAttribution(source), AcceptedTermsVersion: LegalDocuments.CurrentVersion),
             CancellationToken.None);
 
         await Register("facebook");

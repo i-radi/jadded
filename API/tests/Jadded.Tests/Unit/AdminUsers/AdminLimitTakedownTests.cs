@@ -277,7 +277,7 @@ public sealed class AdminLimitTakedownTests
                 .Handle(new ListAdminListingsPagedRequest(1, 10, term, null, null, null), CancellationToken.None))
             .Data!.Items.Select(x => x.Id).Order().ToArray();
 
-        Assert.Equal(new[] { live.Id, suspended.Id }.Order().ToArray(), await Search(null));
+        Assert.Equal(new[] { live.Id, suspended.Id, soldLongAgo.Id }.Order().ToArray(), await Search(null));
         Assert.Equal([suspended.Id], await Search("SOFA"));
         Assert.Equal([live.Id], await Search(live.Id.ToString()));
         Assert.Equal([suspended.Id], await Search(world.Merchant.Email.ToUpperInvariant()));

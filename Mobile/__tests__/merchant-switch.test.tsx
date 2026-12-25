@@ -32,9 +32,9 @@ const open = async (lang: 'en' | 'ar' = 'en') => {
       <CompleteProfileScreen />
     </I18nProvider>,
   )
-  await fireEvent.changeText(screen.getByDisplayValue(''), '01012345678')
+  await fireEvent.changeText(screen.getByLabelText(dict['auth.phone']), '01012345678')
   await fireEvent.press(screen.getByText(dict['auth.merchant']))
-  await fireEvent.changeText(screen.getByDisplayValue(''), 'Mona Store')
+  await fireEvent.changeText(screen.getByLabelText(dict['auth.showroomName']), 'Mona Store')
   await fireEvent.press(screen.getByTestId('save-profile-button'))
   return screen
 }

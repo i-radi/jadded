@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Listings;
+using Jadded.Application.Files;
 using Jadded.Domain.Commons;
 
 namespace Jadded.Application.Features.Auth;
@@ -51,6 +52,7 @@ public sealed class UploadUserAvatarHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IFileStorage fileStorage,
+    IImageProcessor images,
     TimeProvider timeProvider,
     ILogger<UploadUserAvatarHandler> logger)
     : ResponseHandler, IRequestHandler<UploadUserAvatarRequest, Response<AuthUserDto>>
@@ -105,10 +107,24 @@ public sealed class UploadUserAvatarHandler(
         }
 
         var (contentType, extension) = detected.Value;
+        // Re-encoded before storing, so no camera or location data is ever kept.
+        var image = await images.SanitizeAsync(buffered.ToArray(), contentType, withThumbnail: false, cancellationToken);
+        if (image.Status != ImageProcessStatus.Ok)
+        {
+            return UnprocessableEntity<AuthUserDto>(
+                image.Status == ImageProcessStatus.DimensionsTooLarge
+                    ? $"Images may be at most {IImageProcessor.MaxSide} pixels on a side."
+                    : "The image could not be read.",
+                image.Status == ImageProcessStatus.DimensionsTooLarge ? ApiErrorCodes.FileTooLarge : ApiErrorCodes.InvalidFileType);
+        }
+
         var fileName = $"{Guid.NewGuid():N}.{extension}";
         var storageKey = UserAvatarStorage.KeyFor(UserAvatarStorage.OwnerFolder(user.Id), fileName);
 
-        await fileStorage.SaveAsync(storageKey, buffered, contentType, cancellationToken);
+        using (var content = new MemoryStream(image.Content))
+        {
+            await fileStorage.SaveAsync(storageKey, content, contentType, cancellationToken);
+        }
 
         var previousKey = user.AvatarStorageKey;
         user.AvatarStorageKey = storageKey;
@@ -128,6 +144,6 @@ public sealed class UploadUserAvatarHandler(
 
         await UserAvatarStorage.TryDeleteAsync(fileStorage, previousKey, logger);
 
-        return Success(AuthMapper.ToDto(user));
+        return Success(await AuthMapper.ToDtoAsync(db, user, cancellationToken));
     }
 }

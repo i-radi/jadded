@@ -1,13 +1,13 @@
 # Jadded (جَدِّد) — Integrations Master Report (EN)
 
-- **Audit date:** 25 December 2026 — after Sprints 1–8.
+- **Audit date:** 25 December 2026 — after Sprints 1–9. Includes the video story (`STORY-038`).
 - **Arabic twin:** [integrations-master-report-ar.md](./integrations-master-report-ar.md) (same sections, same numbering).
-- **Scope:** `API/`, `db/`, `Web/`, `Mobile/`, `.github/workflows/`, `docker-compose.yml`, `Business/docs/integrations/sprint-2…8-integrations.md`.
+- **Scope:** `API/`, `db/`, `Web/`, `Mobile/`, `.github/workflows/`, `docker-compose.yml`, `Business/docs/integrations/sprint-2…9-integrations.md`.
 - **Security rule:** this file contains **no secret values** — names only. Never paste a real key into git, a PR, an issue or this document.
 - **How to read "Status":** it describes what the **code and the committed deployment config** do. Whether a value is already set in GitHub, Google Cloud, Expo or a provider dashboard **cannot be seen from the repository** — the "Verify" step of each section is how you confirm it.
 
 - **Launch decisions (`@i-radi`, 24 Dec 2026) reflected below:** launch is **fully free with listing limits**, so no payment integration is needed to go live. When payments open there will be **one gateway only — Paymob first, Kashier only if Paymob cannot be obtained** — and every other payment adapter is removed (`STORY-069`, Sprint 12). Payment rows are therefore `P2 Growth`.
-- **Companion documents:** [production go-live checklist (AR)](./production-go-live-checklist-ar.md) · [store publishing guide (AR)](./store-publishing-guide-ar.md) · [Sprints 8–12 stories](../04-jadded-sprints-8-12-roadmap-and-stories.md). Sprint 8 values are detailed in [sprint-8-integrations.md](./sprint-8-integrations.md). This report will be revised again when Sprint 9 is delivered. **Nothing from Sprint 8 has run on a real device, browser, PostgreSQL, GCP project or tracking account.**
+- **Companion documents:** [production go-live checklist (AR)](./production-go-live-checklist-ar.md) · [store publishing guide (AR)](./store-publishing-guide-ar.md) · [Sprints 8–12 stories](../04-jadded-sprints-8-12-roadmap-and-stories.md). Sprint 8 values are detailed in [sprint-8-integrations.md](./sprint-8-integrations.md), Sprint 9 values in [sprint-9-integrations.md](./sprint-9-integrations.md). **Nothing from Sprints 8 and 9 has run on a real device, browser, production-like PostgreSQL, GCP project or provider account.**
 
 | Status | Meaning |
 | :--- | :--- |
@@ -29,13 +29,13 @@
 | 4 | **Bootstrap admin** | Not Configured | API / CI | none | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_FULLNAME`, secret `BOOTSTRAP_ADMIN_PASSWORD` | GitHub variable or secret; password in Secret Manager | **P0 Blocker** |
 | 5 | **Google Cloud Run + Workload Identity** | Not Configured | CI/CD | Billed GCP project, WIF pool, deploy service account | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGION`, `CLOUDRUN_API_SERVICE`, `CLOUDRUN_WEB_SERVICE`, `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `API_BASE_URL` | GitHub Secrets / Variables | **P0 Blocker** |
 | 6 | **GitHub Actions (CI + CD)** | Working | CI/CD | GitHub `production` environment with required reviewer | `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_DEMO_MODE` | GitHub Variables | P0 Blocker |
-| 7 | **Cloudflare R2 storage** | Not Configured | API | Cloudflare account, R2 bucket, API token | `FileStorage__Provider`, `FileStorage__R2__AccountId`, `__Bucket`, `__AccessKeyId`, `__SecretAccessKey`, `FileStorage__PublicBaseUrl` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | **P0 Blocker** |
+| 7 | **Cloudflare R2 storage** | Not Configured | API, Web | Cloudflare account, **public and private** buckets, API token | `FileStorage__Provider`, `FileStorage__R2__AccountId`, `__Bucket`, `__PrivateBucket`, `__AccessKeyId`, `__SecretAccessKey`, `FileStorage__PublicBaseUrl`, `MEDIA_PUBLIC_ORIGINS`, `MEDIA_PRIVATE_ORIGINS` (= `https://<account id>.r2.cloudflarestorage.com`) | Secret Manager + `CLOUDRUN_API_ENV_VARS`; GitHub Variables | **P0 Blocker** |
 | 8 | **AWS S3 storage (alternative)** | Not Configured | API | AWS account (only if you prefer S3) | `FileStorage__S3__Bucket`, `__Region`, `__AccessKeyId`, `__SecretAccessKey` | same as R2 | P2 Growth |
 | 9 | **Local disk storage** | Working (dev only) | API | none | `FileStorage__Provider=local`, `FileStorage__LocalRoot` | local | — |
 | 10 | **Email — Resend** | Not Configured | API | Resend account + verified sending domain | `Email__Provider=resend`, `Email__ResendApiKey`, `Email__From`, `Email__TeamInbox` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | **P0 Blocker** |
 | 11 | **Email — SMTP (alternative)** | Not Configured | API | any SMTP mailbox | `Email__Provider=smtp`, `Email__Smtp__Host`, `__Port`, `__Username`, `__Password`, `__EnableSsl` | same | P0 (one of 10/11) |
 | 12 | **Google Sign-In** | Not Configured | API, Web, Mobile | Google Cloud OAuth clients (Web, Android, iOS) | API `OAuth__Google__ClientIds__0..n`; Web `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; Mobile `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` | `CLOUDRUN_API_ENV_VARS`; GitHub Variable; EAS env | **P0 Blocker** |
-| 13 | **Sign in with Apple** | Not Configured (iOS only; none on Web) | API, Mobile | Apple Developer Program | `OAuth__Apple__ClientIds__0` (= `com.jadded.app`) | `CLOUDRUN_API_ENV_VARS` | P1 Launch (required once iOS ships) |
+| 13 | **Sign in with Apple** | Not Configured (iOS only; none on Web) | API, Mobile | Apple Developer Program + Sign in with Apple key | `OAuth__Apple__ClientIds__0` (= `com.jadded.app`); for revocation on deletion `__TeamId`, `__KeyId`, `__PrivateKey` | `CLOUDRUN_API_ENV_VARS`; private key in Secret Manager | P1 Launch (required once iOS ships) |
 | 14 | **Public URLs** | Not Configured | API, Web, Mobile | — (custom domain recommended) | `SITE_URL`, `PublicWeb__BaseUrl`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL` | GitHub Variable `SITE_URL` (passed to Web and API by the workflow); EAS env | **P0 Blocker** |
 | 15 | **Manual payments (InstaPay / Vodafone Cash)** | Working — needs data entry | API, Web, Mobile | your own InstaPay address + wallet | `app_settings`: `Payment.InstaPayAddress`, `Payment.InstaPayBeneficiary`, `Payment.VodafoneCashNumber`, `Payment.ManualReviewSlaTextAr/En` | Admin Portal `/admin/payments` | P2 Growth (deferred — launch is free) |
 | 16 | **Paymob (Egypt)** | Not Configured — never run against sandbox | API | Paymob merchant account | `PaymentProviders__PaymobEg__SecretKey`, `__PublicKey`, `__HmacSecret`, `__IntegrationId`, `__BaseUrl` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | P2 Growth — **first choice** for the single gateway |
@@ -47,23 +47,27 @@
 | 22 | **Meta WhatsApp OTP** | Not Configured — feature flag off | API | Meta Business + WhatsApp Business Account + approved template | `Whatsapp__PhoneNumberId`, `Whatsapp__AccessToken`, `Whatsapp__OtpTemplateName`, `Whatsapp__OtpTemplateLanguage`, `Whatsapp__ApiVersion` | Secret Manager + `CLOUDRUN_API_ENV_VARS`; flag in Admin Portal | P1 Launch |
 | 23 | **Scheduled jobs (Cloud Scheduler)** | Not Configured — code and workflow ready | API / CI | Cloud Scheduler + Secret Manager | `JOBS_TRIGGER_SECRET` (→ `Jobs__TriggerSecret`), `GCP_SCHEDULER_REGION`; `Jobs__Enabled` stays `false` | Secret Manager; GitHub Variable | **P0 Blocker** |
 | 24 | **Expo EAS Build** | Partial | CI/CD, Mobile | Expo account (`radialprofs-team`), Play Console, Apple Developer | `EXPO_TOKEN`; EAS env (rows 12, 14, 21) | GitHub Secret; expo.dev | P1 Launch |
-| 25 | **EAS Submit / OTA updates** | Missing | Mobile | — | — (`submit.production` is empty; `expo-updates` not installed) | — | P2 Growth |
-| 26 | **Deep links** | Partial (custom scheme `jadded://` only) | Mobile, Web | custom domain | — (no `associatedDomains` / `intentFilters`, no AASA / assetlinks) | — | P1 Launch |
+| 25 | **EAS Submit / OTA updates** | Submit: Not Configured; OTA: Missing | Mobile | Play service account, App Store Connect API key | — (credentials kept in EAS; `submit.production`: Android internal track, draft) | EAS | P1 Launch |
+| 26 | **Universal / app links** | Not Configured — code ready | Mobile, Web | Apple Developer, Play Console | `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`, `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256`; EAS `EXPO_PUBLIC_WEB_URL` | GitHub Variables; EAS | P1 Launch |
 | 27 | **Analytics (GA4 / Meta Pixel / Clarity)** | Not Configured (Web only; no mobile SDK) | Web | GA4 property, Meta Pixel, Clarity project | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID` | GitHub Variables (build-time) | **P0 for paid ads** |
-| 28 | **Error tracking (Sentry)** | Missing | API, Web, Mobile | Sentry org + 3 projects | proposed: `Sentry__Dsn`, `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Secret Manager / GitHub / EAS | P1 Launch |
-| 29 | **Logging / health** | Partial | API | Cloud Logging (automatic) | `/health/live`, `/health/ready`, `/health/jobs` | — | P1 Launch |
-| 30 | **Uptime monitoring** | Missing | DevOps | GCP Uptime Checks or UptimeRobot | — | provider dashboard | P1 Launch |
+| 28 | **Error tracking (Sentry)** | Not Configured — code ready | API, Web, Mobile | Sentry org, 3 projects recommended | `SENTRY_DSN_API`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN_WEB`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | GitHub Variables + secret; EAS | P1 Launch |
+| 29 | **Logging / health / smoke test** | Partial | API, CI | Cloud Logging (automatic) | `/health/live`, `/health/ready`, `/health/jobs`; `SMOKE_*` | GitHub environments | P1 Launch |
+| 30 | **Uptime monitoring and alerts** | Not Configured — workflow ready | DevOps | GCP Cloud Monitoring | `ALERT_EMAIL`, `UPTIME_READY_PERIOD_MINUTES`; role `roles/monitoring.editor` | GitHub Variables; IAM | P1 Launch |
 | 31 | **Database backups** | Not Configured (relies on Neon plan) | DevOps | Neon | — | Neon console | P1 Launch |
 | 32 | **Rate limiting / cache** | Partial (in-memory, per instance) | API | Redis only if scaling past 1–2 instances | `RateLimit__PermitsPerMinute`, `__AuthPermitsPerMinute`, `__ContactRevealPermitsPerHour` | `CLOUDRUN_API_ENV_VARS` | P2 Growth |
-| 33 | **CORS** | Partial (empty list = any origin) | API | — | `Cors__AllowedOrigins__0..n` | `CLOUDRUN_API_ENV_VARS` | P1 Launch |
+| 33 | **CORS** | Working — Production refuses to start without https origins | API, CI | — | `SITE_URL`, `CORS_EXTRA_ORIGINS`, `Cors__AllowedOrigins__0..n` | GitHub Variables; `CLOUDRUN_API_ENV_VARS` overrides | **P0 Blocker** |
 | 34 | **Bot protection (reCAPTCHA / Turnstile)** | Missing | Web, API | Cloudflare Turnstile | proposed: `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `Turnstile__SecretKey` | — | P2 Growth |
 | 35 | **Maps / device geolocation** | Missing (by design: seeded district coordinates) | — | — | — | — | P2 Growth |
-| 36 | **Custom domain / CDN** | Missing | DevOps | domain registrar + Cloudflare DNS | — | Cloud Run domain mapping | P1 Launch |
+| 36 | **Custom domain / CDN** | Missing | DevOps | domain registrar + Cloudflare DNS | — | Cloud Run domain mapping; R2 custom domain | P1 Launch |
 | 37 | **OpenRouter AI** | Stubbed for the product (client exists, nothing calls it) | API | OpenRouter account (Phase 2 only) | `Ai__OpenRouterApiKey`, `Ai__DefaultModel`, `Ai__VisionModel`, `Ai__BaseUrl` | Secret Manager | P2 Growth |
 | 38 | **Frankfurter FX** | Stubbed for the product (client exists, nothing calls it) | API | none | `ExchangeRates__BaseUrl` | — | Not needed (EGP only) |
 | 39 | **Twilio SMS** | Stubbed for the product (verifier registered, nothing calls it) | API | — | `Sms__TwilioAccountSid`, `__TwilioAuthToken`, `__TwilioVerifyServiceSid` | — | Not needed (BRD: no SMS OTP) |
 | 40 | **Firebase (`.firebaserc`)** | Leftover — no Firebase SDK in the repo | — | — | — | — | Clean-up |
-| 41 | **Play Console / App Store Connect** | Missing (no store listing assets or submit config) | Mobile | Google Play developer account ($25), Apple Developer ($99/yr) | — | store consoles | P1 Launch |
+| 41 | **Play Console / App Store Connect** | Not Configured (no store listing assets) | Mobile | Google Play developer account ($25), Apple Developer ($99/yr) | minimum app version and store links (Admin Portal) | store consoles; `/admin/plans` | P1 Launch |
+| 42 | **Client IP forwarding (BFF)** | Not Configured | API, Web | — | secret `BFF_CLIENT_IP_SECRET` (→ `Bff__ClientIpSecret`) | Secret Manager, readable by both services | **P0 Blocker** |
+| 43 | **Legal pages and support contacts** | Partial (drafts, no legal review) | Web, Mobile | lawyer review | `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP`; `Web/src/content/legal/meta.ts` | GitHub Variables; code | P1 Launch |
+| 44 | **Search engines (SEO)** | Not Configured — code ready | Web | Google Search Console | `SITE_URL` | GitHub Variable | P1 Launch |
+| 45 | **Arabic search (`pg_trgm`)** | Working in code, unverified on Neon | db | Neon | — (migration `0026`) | — | P1 Launch |
 
 ---
 
@@ -84,6 +88,7 @@
 - Web consent banner, GA4 / Meta Pixel / Clarity loading and first-touch UTM capture (Sprint 8).
 - Free launch mode, listing renewal, Borg El Arab neighbourhoods with district admin, client-side photo compression (Sprint 8).
 - CI (3 test jobs) and CD (Cloud Run API + Web, Workload Identity, manual approval gate).
+- Sprint 9: security headers and CSP, private payment proofs, login throttling, user blocks, edit profile, admin KPIs, audit search, CSV exports, pending-work email digest, legal pages (drafts) with recorded acceptance, sitemap, landing pages, thumbnails, Arabic-aware search and sorting, optional Sentry, uptime step, smoke workflow, real-PostgreSQL tests in CI.
 
 ### 2.2 Mocked / stubbed / dormant
 | Item | Reality | File |
@@ -96,7 +101,7 @@
 | OpenRouter, Frankfurter, Twilio, Moyasar, Paymob KSA, payouts, PDF renderer, Excel exporter | Clients exist; **no feature calls them** | `API/src/Jadded.Infrastructure/` |
 
 ### 2.3 Should be added (not in the repo)
-Error tracking · uptime checks · alert on a failed scheduled job · universal links / app links · custom domain · bot protection · EAS Submit and OTA updates · mobile install attribution · in-app notification inbox · invoices/receipts.
+Custom domain · bot protection · OTA updates · mobile install attribution · in-app notification inbox · invoices/receipts · user reports · removing metadata from photos uploaded before Sprint 9.
 
 ### 2.4 Defects found while auditing the integrations
 1. **Fixed in Sprint 8:** scheduled work runs through Cloud Scheduler (`Jobs__Enabled` stays `false`), and listings can be renewed. Unverified against real GCP.
@@ -107,7 +112,7 @@ Error tracking · uptime checks · alert on a failed scheduled job · universal 
 6. **R2 fails on first upload, not at boot.** A deploy with missing R2 values looks healthy until the first seller uploads a photo.
 7. **Production defaults to `Email:Provider=smtp` with an empty host.** Until email is configured, nobody can finish an email/password signup or reset a password, and listing emails are not delivered.
 8. **Fixed in Sprint 8:** an EAS `production` build now fails unless `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_WEB_URL` are https and not local. Preview builds are not checked.
-9. **Payment-proof screenshots are served anonymously** (`GET /api/subscriptions/manual-proof/screenshot/{owner}/{file}`), protected only by an unguessable name.
+9. **Fixed in Sprint 9:** payment-proof screenshots are served only to their owner or an Admin from a private bucket; without `FileStorage__R2__PrivateBucket` new uploads are refused.
 10. **Default region is `us-east1`** — far from Egypt. `europe-west1` or `me-central1` would cut latency.
 11. **Fixed:** the Web and Mobile env example files now list the missing variables.
 12. **Docs vs code:** `sprint-3` names `GET /api/geo/governorates` (real: `/api/geo/catalog`, `/api/geo/active`); `sprint-4` uses the domain `media.gaddid.app` and says R2 fails "at startup"; `sprint-2/3` list OpenRouter as needed in Sprint 5 (unused).
@@ -148,8 +153,8 @@ The Cloud Run runtime service account needs the role **Secret Manager Secret Acc
 1. Open <https://console.neon.tech>, create a project (region closest to your Cloud Run region), database `jadded`.
 2. Copy **two** connection strings: the **pooled** one and the **direct** one.
 3. In <https://console.cloud.google.com/security/secret-manager> create secrets `DATABASE_URL` (pooled) and `DIRECT_DATABASE_URL` (direct).
-4. **Before the production deploy**, apply the migrations on a Neon branch: run the API locally with `ConnectionStrings__Database` and `ConnectionStrings__DirectDatabase` pointing at the branch ([Sprint 8 briefing](./sprint-8-integrations.md) section 2). Then deploy; migrations `0001`–`0020` run automatically at API start.
-5. **Verify:** `GET https://<api-host>/health/ready` returns healthy; in the Neon SQL editor, `select count(*) from schema_migrations;` shows the applied files. Migrations `0011`–`0020` have never been run against a real PostgreSQL, and `0013` drops the sample `products` and `items` tables.
+4. **Before the production deploy**, apply the migrations on a Neon branch: run the API locally with `ConnectionStrings__Database` and `ConnectionStrings__DirectDatabase` pointing at the branch ([Sprint 8 briefing](./sprint-8-integrations.md) section 2). Then deploy; migrations `0001`–`0027` run automatically at API start. CI, and so the first real-PostgreSQL run of the migrations, happens when the pull request is opened, not on a branch push.
+5. **Verify:** `GET https://<api-host>/health/ready` returns healthy; in the Neon SQL editor, `select count(*) from schema_migrations;` shows the applied files. Migrations from `0011` on have never been run against production-like data; `0013` drops the sample `products` and `items` tables, and `0021`, `0022` and `0026` change existing data ([Sprint 9 briefing](./sprint-9-integrations.md) section 2).
 6. Enable point-in-time restore / branch backups in the Neon console and note the retention of your plan.
 
 ### 4.2 Signing key and encryption key
@@ -187,8 +192,9 @@ The Cloud Run runtime service account needs the role **Secret Manager Secret Acc
 2. R2 → Manage API Tokens → create a token with **Object Read & Write** limited to that bucket. Note the Account ID, Access Key ID and Secret Access Key.
 3. Create secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and append them to `CLOUDRUN_API_SECRETS` as shown in section 3.
 4. Add `FileStorage__R2__Bucket=<bucket>` to `CLOUDRUN_API_ENV_VARS`. `FileStorage__Provider` is already `r2` in Production.
-5. Optional: connect a custom domain to the bucket and set `FileStorage__PublicBaseUrl`. **Do not** do this until payment-proof screenshots are moved to a private path (defect 9).
-6. **Verify:** create a listing with three photos on the production web app; the photos display on the listing page and objects appear in the bucket.
+5. Create a **second, private** bucket (no public access) for payment proofs and videos, give the token Object Read & Write on both, and add `FileStorage__R2__PrivateBucket=<name>`.
+6. Recommended: connect a custom domain to the **public** bucket only, set `FileStorage__PublicBaseUrl` and the GitHub variable `MEDIA_PUBLIC_ORIGINS`.
+7. **Verify:** create a listing with three photos on the production web app; the photos display on the listing page and objects appear in the bucket.
 
 ### 4.6 Email (Resend recommended)
 1. <https://resend.com/domains> → add and verify your sending domain (SPF + DKIM DNS records). Without a domain you can only send to your own address.
@@ -271,24 +277,25 @@ gcloud scheduler jobs create http jadded-api-scheduled-jobs --project=<PROJECT_I
 
 ### 5.4 Sign in with Apple
 1. <https://developer.apple.com/account/resources/identifiers/list> → App ID `com.jadded.app` → enable **Sign in with Apple**.
-2. Env: `OAuth__Apple__ClientIds__0=com.jadded.app`. No `.p8` key is needed (ID-token verification only).
+2. Env: `OAuth__Apple__ClientIds__0=com.jadded.app`. To revoke Apple access when an account is deleted, also create a Sign in with Apple `.p8` key and set `OAuth__Apple__TeamId`, `__KeyId` (env) and `__PrivateKey` (Secret Manager).
 3. **Verify:** sign in on a TestFlight build. There is no Apple button on the web.
 
 ### 5.5 Expo EAS and the stores
 1. <https://expo.dev> → project `jadded` (owner `radialprofs-team`). Create an access token and store it as GitHub secret `EXPO_TOKEN`.
-2. Define every `EXPO_PUBLIC_*` variable for the `production` environment on expo.dev (rows 12 and 14). A production build fails without the two URLs. Sprint 8 added the native modules `expo-image` and `expo-image-manipulator`, so **a new store build is required**.
+2. Define every `EXPO_PUBLIC_*` variable for the `production` environment on expo.dev (rows 12 and 14). A production build fails without the two URLs. Sprints 8 and 9 added native modules (`expo-image`, `expo-image-manipulator`, `@sentry/react-native`, `react-native-compressor`, `expo-video`), so **a new store build is required**.
 3. Trigger `deploy-mobile-eas.yml` manually or push a `mobile-v*` tag. The free tier allows roughly 15 Android + 15 iOS builds a month.
 4. Google Play (<https://play.google.com/console>): a new personal account must run a closed test with 12 testers for 14 days before production access. You also need a hosted privacy-policy URL, the account-deletion URL (`https://<web-host>/delete-account`) and the Data Safety form.
 5. App Store (<https://appstoreconnect.apple.com>): digital subscriptions and boosts sold through an external browser or manual transfer conflict with App Review guideline 3.1.1 — decide before submitting (hide purchasing on iOS, or add in-app purchase).
 6. **Verify:** the installed production build reaches the production API (not `localhost`) and shows the Google button.
 
 ### 5.6 Observability
-1. **Uptime:** <https://console.cloud.google.com/monitoring/uptime> → HTTPS checks on `https://<api-host>/health/ready` and `https://<web-host>/`, with an email alert.
-2. **Error tracking (needs Sprint 9 development):** create a Sentry organisation at <https://sentry.io> with three projects (.NET, Next.js, React Native) and keep the DSNs ready.
-3. **Logs:** API logs are JSON on stdout and appear in Cloud Logging automatically; server errors are also stored in the `error_logs` table for 7 days.
+1. **Uptime:** created by the deploy (four checks, email alerts). Set `ALERT_EMAIL`, enable `monitoring.googleapis.com`, grant `roles/monitoring.editor`. Database checks every 5 minutes may keep Neon awake; `UPTIME_READY_PERIOD_MINUTES` relaxes them.
+2. **Error tracking:** create the Sentry projects and set the variables in row 28. Bodies, cookies, secret headers, emails, phones and tokens are scrubbed.
+3. **Smoke test:** run the on-demand workflow after the first deploy (`SMOKE_*` names in the [Sprint 9 briefing](./sprint-9-integrations.md) section 4).
+4. **Logs:** API logs are JSON on stdout and appear in Cloud Logging automatically; server errors are also stored in the `error_logs` table for 7 days.
 
 ### 5.7 CORS
-Add `Cors__AllowedOrigins__0=https://<web-host>` to `CLOUDRUN_API_ENV_VARS`. The web app calls the API through its own server (BFF) and the mobile app is native, so nothing legitimate needs a wildcard.
+The workflow sets the origins from `SITE_URL` (plus `CORS_EXTRA_ORIGINS`), or from the existing Web service URL. A `Cors__AllowedOrigins` value in `CLOUDRUN_API_ENV_VARS` overrides both. With no https origin the API does not start in Production.
 
 ---
 
@@ -302,8 +309,8 @@ Add `Cors__AllowedOrigins__0=https://<web-host>` to `CLOUDRUN_API_ENV_VARS`. The
 5. Tools load only after Accept (remembered 180 days, like Decline) and never on `/admin` or `/account`. UTM is stored for 90 days, first touch, e.g. `https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg_el_arab_residents&utm_content=video_ar_01`.
 6. **Verify:** no provider requests before Accept; afterwards Meta Pixel Helper shows `PageView` and `CompleteRegistration`, and GA4 Realtime shows your visit.
 
-### 6.2 Universal links / app links (Sprint 9)
-Requires a custom domain, `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` on the web host, `ios.associatedDomains` and `android.intentFilters` in `Mobile/app.config.js`, and a new build.
+### 6.2 Universal links / app links (built in Sprint 9, needs values)
+Set `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`, `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256` (Play app signing and EAS upload fingerprints), enable Associated Domains on the App ID, and build with the public `EXPO_PUBLIC_WEB_URL`. Changing the domain needs a new build.
 
 ### 6.3 In-app notification inbox (Sprint 10)
 Email and push for listing events and the stored user language were delivered in Sprint 8. The in-app inbox is still to be built.
@@ -317,7 +324,7 @@ Only when you run more than two instances: rate limits and the ban/session cache
 ### 6.6 Custom domain (recommended before paid ads)
 1. Buy the domain; put DNS on Cloudflare.
 2. Cloud Run → Manage custom domains → map `<domain>` to `jadded-web` and `api.<domain>` to `jadded-api` (domain mapping is not available in every region — check before choosing the region; otherwise use a load balancer or Firebase Hosting rewrite).
-3. Update `PublicWeb__BaseUrl`, `SITE_URL`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `Cors__AllowedOrigins__0`, the Google OAuth JavaScript origin, the Paymob callback, the Resend sending domain and the Meta domain verification.
+3. Update `PublicWeb__BaseUrl`, `SITE_URL`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL` (then a new mobile build), `Cors__AllowedOrigins__0` if set by hand, Search Console, the Google OAuth JavaScript origin, the Paymob callback, the Resend sending domain and the Meta domain verification.
 
 ---
 
@@ -334,6 +341,8 @@ Only when you run more than two instances: rate limits and the ban/session cache
 | Privacy policy / terms | `https://<web-host>/privacy`, `/terms` | stores, Google consent screen, Meta | — |
 | Scheduled jobs trigger | `https://<api-host>/api/internal/jobs/run` | Cloud Scheduler (by the workflow) | `X-Jobs-Secret` header |
 | Health checks | `https://<api-host>/health/live`, `/health/ready`, `/health/jobs` | uptime monitor | — |
+| App links | `https://<web-host>/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` | served by Web | `404` until the variables are set |
+| Sitemap | `https://<web-host>/sitemap.xml` | Google Search Console | — |
 
 ---
 
@@ -343,13 +352,17 @@ Only when you run more than two instances: rate limits and the ban/session cache
 - [ ] `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGION` set; `production` environment has a required reviewer.
 - [ ] `BOOTSTRAP_ADMIN_EMAIL` set and `BOOTSTRAP_ADMIN_PASSWORD` in Secret Manager; old GitHub secret deleted; admin login works.
 - [ ] `JOBS_TRIGGER_SECRET` exists and IAM roles are granted **before** merging to `Production`.
-- [ ] Migrations `0011`–`0020` rehearsed on a Neon branch.
+- [ ] Migrations `0011`–`0027` rehearsed on a Neon branch; a backup branch taken just before the deploy.
+- [ ] `BFF_CLIENT_IP_SECRET`, private bucket and `SITE_URL` set; API, Web and Mobile shipped together.
+- [ ] Cleared duplicate phone numbers reviewed in `audit_log` after the deploy.
+- [ ] Legal details supplied, lawyer review done, draft banner removed.
+- [ ] Smoke test passed; Search Console has the sitemap.
 - [ ] R2 secrets and bucket set; a photo upload succeeds in production.
 - [ ] Email provider set; a registration code arrives.
 - [ ] Google client IDs set in API, Web and Mobile; the button is visible and works.
 - [ ] `PublicWeb__BaseUrl`, `SITE_URL`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL` point at production.
 - [ ] `NEXT_PUBLIC_DEMO_MODE` is `false` (or unset) in the production build.
-- [ ] `Cors__AllowedOrigins__0` set.
+- [ ] CORS origins correct (from `SITE_URL`, or your own override).
 - [ ] Manual-payment details entered in `/admin/payments`.
 - [ ] The Cloud Scheduler job exists and its last attempt succeeded.
 - [ ] Free-launch limits reviewed in `/admin/plans`; neighbourhood coordinates corrected in `/admin/geo`.

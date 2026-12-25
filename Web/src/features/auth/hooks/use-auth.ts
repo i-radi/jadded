@@ -3,7 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { authApi, authKeys } from "@/features/auth/api/auth-api";
+import {
+  authApi,
+  authKeys,
+  type DeleteAccountProof,
+} from "@/features/auth/api/auth-api";
 import type {
   ChangePasswordFormValues,
   CompleteProfileFormValues,
@@ -95,6 +99,24 @@ export function useUpdateProfile(redirectTo = "/") {
       router.refresh();
     },
   });
+}
+
+/** Edit profile: stays on the page and re-reads the account. */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  // /api/auth/me re-reads the profile and refreshes the session cookie.
+  const refreshUser = () =>
+    void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+  const mutation = useMutation({
+    mutationFn: (values: CompleteProfileFormValues) =>
+      authApi.updateProfile(values),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      refreshUser();
+    },
+  });
+  return { ...mutation, refreshUser };
 }
 
 function useAvatarMutation<TVariables>(
@@ -240,6 +262,20 @@ export function useChangePassword() {
   });
 }
 
+export function useAcceptTerms() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => authApi.acceptTerms(),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      // /api/auth/me re-reads the profile and refreshes the session cookie.
+      void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+    },
+  });
+}
+
 export function useLogout() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -260,10 +296,12 @@ export function useLogout() {
 export function useDeleteAccount() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   return useMutation({
-    mutationFn: () => authApi.deleteAccount(),
+    mutationFn: (proof: DeleteAccountProof) =>
+      authApi.deleteAccount(proof, lang),
+    meta: { skipGlobalErrorToast: true },
     onSuccess: () => {
       queryClient.setQueryData(authKeys.me(), null);
       queryClient.clear();

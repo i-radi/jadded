@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -54,6 +55,7 @@ import {
   resolveDisplayStatus,
   resolveFeaturedUntil,
 } from "@/features/listings/utils/seller-utils";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 
 const STATUS_FILTERS: {
   value: ListingStatus | "ALL";
@@ -194,7 +196,7 @@ export function MyListingsView() {
           t("toast.listingBoosted")
             .replace(
               "{date}",
-              new Date(result.featuredUntil).toLocaleDateString()
+              formatDate(result.featuredUntil, lang)
             )
             .replace("{count}", String(result.boostsRemaining))
         );
@@ -289,7 +291,7 @@ export function MyListingsView() {
                   setStatusFilter(chip.value);
                   setPage(1);
                 }}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-full border px-3 py-1 max-md:min-h-11 max-md:min-w-11 text-xs font-medium transition-colors ${
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground hover:bg-muted"
@@ -363,8 +365,10 @@ export function MyListingsView() {
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                     {item.coverPhotoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy listing image */
-                      <img
+                      <ThumbnailImage
+              thumbnailSrc={
+                item.coverThumbnailUrl ? resolveListingMediaUrl(item.coverThumbnailUrl) : null
+              }
                         src={resolveListingMediaUrl(item.coverPhotoUrl)}
                         alt={item.title}
                         className="size-full object-cover"
@@ -402,7 +406,7 @@ export function MyListingsView() {
 
                   <CardContent className="flex-1 space-y-2 text-start text-sm">
                     <p dir="ltr" className="font-mono text-base font-bold text-primary">
-                      {item.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+                      {formatNumber(item.priceEgp, lang)} {t("adminCategories.egp")}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {lang === "ar" ? item.categoryNameAr : item.categoryNameEn}{" "}
@@ -418,7 +422,7 @@ export function MyListingsView() {
                           ? t("listings.expiredOn")
                           : t("listings.expiresOn")}{" "}
                         <span dir="ltr">
-                          {new Date(item.expiresAt).toLocaleDateString()}
+                          {formatDate(item.expiresAt, lang)}
                         </span>
                       </p>
                     ) : null}
@@ -426,7 +430,7 @@ export function MyListingsView() {
                       <p className="text-xs font-medium text-primary">
                         {t("listings.featuredUntil")}{" "}
                         <span dir="ltr">
-                          {new Date(featuredUntil).toLocaleDateString()}
+                          {formatDate(featuredUntil, lang)}
                         </span>
                       </p>
                     ) : null}
@@ -434,7 +438,7 @@ export function MyListingsView() {
                       <p className="text-xs text-muted-foreground">
                         {t("listings.soldOn")}{" "}
                         <span dir="ltr">
-                          {new Date(item.soldAt).toLocaleDateString()}
+                          {formatDate(item.soldAt, lang)}
                         </span>
                       </p>
                     ) : null}
@@ -567,7 +571,7 @@ export function MyListingsView() {
           role="dialog"
           aria-modal="true"
         >
-          <Card className="w-full max-w-md border-border shadow-lg">
+          <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
             <CardHeader>
               <CardTitle>
                 {confirmAction.type === "sold"

@@ -127,6 +127,9 @@ internal sealed class FakeFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
     public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
     public string? CreatePresignedDownload(string key, TimeSpan lifetime) => null;
     public string? GetPublicUrl(string key) => PublicBaseUrl is null ? null : $"{PublicBaseUrl}/{key}";

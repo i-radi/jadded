@@ -125,7 +125,7 @@ export function AdminPlanModal({
       aria-modal="true"
       aria-labelledby="admin-plan-modal-title"
     >
-      <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-lg overflow-y-auto border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle id="admin-plan-modal-title">
@@ -201,7 +201,7 @@ export function AdminPlanModal({
                 aria-invalid={!!errors.maxActiveListings}
                 {...form.register("maxActiveListings")}
               />
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm max-md:min-h-11">
                 <input
                   type="checkbox"
                   className="size-4 rounded border-input accent-primary"
@@ -244,7 +244,7 @@ export function AdminPlanModal({
             </div>
 
             <div className="space-y-1">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm max-md:min-h-11">
                 <input
                   type="checkbox"
                   className="size-4 rounded border-input accent-primary"

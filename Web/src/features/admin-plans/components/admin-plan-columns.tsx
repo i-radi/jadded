@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TranslateFn, WebLang } from "@/lib/i18n";
 import type { AdminPlan } from "@/features/admin-plans/types";
+import { formatNumber } from "@/lib/i18n/format";
 
 interface AdminPlanColumnActions {
   t: TranslateFn;
@@ -64,7 +65,7 @@ export function getAdminPlanColumns(
       meta: { label: t("adminPlans.colPrice") },
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-sm font-semibold">
-          {row.original.monthlyPriceEgp.toLocaleString("en-US")}{" "}
+          {formatNumber(row.original.monthlyPriceEgp, lang)}{" "}
           {t("adminCategories.egp")}
         </span>
       ),

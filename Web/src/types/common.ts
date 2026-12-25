@@ -37,10 +37,14 @@ export interface AuthUser {
   isVerifiedMerchant?: boolean;
   /** `false` for social-only accounts that never set a password. */
   hasPassword?: boolean;
+  /** Social providers linked to the account, e.g. `google`, `apple`. */
+  linkedProviders?: string[];
   /** Absolute URL, or an API-relative `/api/auth/avatars/...` path. */
   avatarUrl?: string | null;
   /** Language the account receives messages in. */
   preferredLanguage?: PreferredLanguage;
+  /** The stored terms acceptance is missing or out of date (R55). */
+  requiresTermsAcceptance?: boolean;
 }
 
 export interface AuthTokenResponse {

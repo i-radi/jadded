@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Subscriptions;
 using Jadded.Domain.Subscriptions;
 
 namespace Jadded.Application.Features.AdminPayments;
@@ -92,7 +93,7 @@ public sealed class ListManualPaymentProofsPagedHandler(IApplicationDBContext db
                 p.Method,
                 p.AmountEgp,
                 p.ReferenceNumber,
-                p.ScreenshotUrl,
+                PaymentProofStorage.ApiUrlForKey(p.ScreenshotStorageKey),
                 p.Status,
                 p.AdminNote,
                 p.ReviewedAt,

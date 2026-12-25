@@ -19,6 +19,8 @@ export interface RegisterPayload {
   phoneNumber: string
   accountType: UserAccountType
   showroomName?: string
+  /** The Terms version shown to the person; the server refuses a registration without the current one. */
+  acceptedTermsVersion?: string
 }
 
 export interface RegisterResponse {
@@ -52,6 +54,8 @@ export interface AuthUserProfile {
   isPhoneVerified?: boolean
   isEmailVerified?: boolean
   hasPassword?: boolean
+  /** Social providers linked to the account; absent on older API versions. */
+  linkedProviders?: Array<'google' | 'apple'>
   requiresProfileCompletion?: boolean
   accountType?: UserAccountType
   showroomName?: string | null
@@ -59,6 +63,7 @@ export interface AuthUserProfile {
   /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
   avatarUrl?: string | null
   preferredLanguage?: Language
+  requiresTermsAcceptance?: boolean
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -74,6 +79,14 @@ export async function register(payload: RegisterPayload): Promise<RegisterRespon
     method: 'POST',
     auth: false,
     body: payload,
+  })
+}
+
+/** Records that the signed-in user accepted this version. Idempotent; `TERMS_VERSION_OUTDATED` when stale. */
+export async function acceptTerms(version: string): Promise<AuthUser> {
+  return callApi<AuthUser>('/api/auth/terms/accept', {
+    method: 'POST',
+    body: { version },
   })
 }
 
@@ -165,9 +178,17 @@ export async function updateLanguage(language: Language): Promise<AuthUser> {
   })
 }
 
-export async function deleteMyAccount(): Promise<void> {
+/** Proof that the person deleting the account is its owner. */
+export type DeleteAccountProof =
+  | { password: string }
+  | { provider: 'google'; idToken: string }
+  /** The code lets the server revoke "Sign in with Apple" for this app. */
+  | { provider: 'apple'; idToken: string; appleAuthorizationCode?: string }
+
+export async function deleteMyAccount(proof: DeleteAccountProof): Promise<void> {
   await callApi('/api/auth/me', {
     method: 'DELETE',
+    body: proof,
   })
 }
 

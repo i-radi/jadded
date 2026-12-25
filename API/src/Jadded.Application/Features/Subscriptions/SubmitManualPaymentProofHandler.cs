@@ -20,7 +20,6 @@ public sealed class SubmitManualPaymentProofHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     PaymentOptionsReader paymentOptions,
-    IFileStorage fileStorage,
     IAppSettingsStore settings,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<SubmitManualPaymentProofRequest, Response<ManualPaymentProofResponse>>
@@ -132,7 +131,7 @@ public sealed class SubmitManualPaymentProofHandler(
             ScreenshotStorageKey = storageKey,
 
             // Built from the verified key, so a client cannot point reviewers at an arbitrary URL.
-            ScreenshotUrl = fileStorage.GetPublicUrl(storageKey) ?? PaymentProofStorage.FallbackUrl(userId, fileName),
+            ScreenshotUrl = PaymentProofStorage.ApiUrl(userId, fileName),
             Status = ManualPaymentProofStatuses.Pending,
             CreatedAt = now,
             UpdatedAt = now,

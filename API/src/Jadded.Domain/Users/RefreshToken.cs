@@ -2,7 +2,7 @@ using Jadded.Domain.Commons;
 
 namespace Jadded.Domain.Users;
 
-public sealed class RefreshToken : BaseSoftDeleteAuditableEntity<Guid>
+public sealed class RefreshToken : BaseSoftDeleteAuditableEntity<Guid>, IEphemeralEntity
 {
     public Guid UserId { get; set; }
     public string TokenHash { get; set; } = string.Empty;

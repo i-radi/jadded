@@ -8,12 +8,14 @@ import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/Keyboa
 import { Card } from '@/components/ui/Primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
-import { rtlText } from '@/lib/i18n/rtl-style'
+import { ApiRequestError } from '@/lib/api/http'
+import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
+import { ltrText, rtlText } from '@/lib/i18n/rtl-style'
 import { getMe, updateProfile, type UserAccountType } from '@/lib/services/auth.service'
 import { colors, fonts, spacing } from '@/lib/theme'
+import { describeApiError } from '@/lib/utils/auth-errors'
+import { EGYPTIAN_MOBILE_REGEX } from '@/lib/utils/phone'
 import { sanitizeReturnTo } from '@/lib/utils/listing-display'
-
-const EGYPTIAN_MOBILE_REGEX = /^(\+20|0)?1[0125]\d{8}$/
 
 const MERCHANT_WARNINGS = [
   'auth.merchantConfirm.badge',
@@ -30,7 +32,8 @@ export default function CompleteProfileScreen() {
     else router.replace('/(tabs)')
   }
   const { user, updateUser } = useAuth()
-  const { t, lang, setLang, isRTL } = useI18n()
+  const { t, isRTL } = useI18n()
+  const switchLanguage = useLanguageSwitch()
 
   const [fullName, setFullName] = useState(user?.fullName ?? '')
   const didPrefillRef = useRef(Boolean(user?.fullName))
@@ -39,7 +42,31 @@ export default function CompleteProfileScreen() {
   const [showroomName, setShowroomName] = useState('')
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // The number the server refused; the field error disappears once it is edited.
+  const [takenPhone, setTakenPhone] = useState<string | null>(null)
   const [confirmingMerchant, setConfirmingMerchant] = useState(false)
+  // A merchant cannot go back to being an individual.
+  const [isMerchant, setIsMerchant] = useState(false)
+
+  // Fills what the account already has, without overwriting anything typed meanwhile.
+  useEffect(() => {
+    let active = true
+    const prefill = async () => {
+      const me = await getMe()
+      if (!active || !me) return
+      setFullName((value) => value || me.fullName || '')
+      setPhoneNumber((value) => value || me.phoneNumber || '')
+      setShowroomName((value) => value || me.showroomName || '')
+      if (me.accountType === 'Merchant') {
+        setIsMerchant(true)
+        setAccountType('Merchant')
+      }
+    }
+    void prefill().catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!didPrefillRef.current && user?.fullName) {
@@ -49,7 +76,12 @@ export default function CompleteProfileScreen() {
   }, [user?.fullName])
 
   const phoneValid = EGYPTIAN_MOBILE_REGEX.test(phoneNumber.trim())
-  const phoneError = phoneNumber.length > 0 && !phoneValid ? t('auth.phoneInvalid') : null
+  const phoneError =
+    phoneNumber.length > 0 && !phoneValid
+      ? t('auth.phoneInvalid')
+      : takenPhone !== null && phoneNumber.trim() === takenPhone
+        ? t('auth.err.phoneInUse')
+        : null
   const showroomValid = accountType === 'Individual' || showroomName.trim().length >= 2
 
   const canSubmit = fullName.trim().length >= 2 && phoneValid && showroomValid && !busy
@@ -64,6 +96,7 @@ export default function CompleteProfileScreen() {
   const save = async () => {
     setBusy(true)
     setErrorMsg(null)
+    setTakenPhone(null)
     try {
       const updatedUser = await updateProfile({
         fullName: fullName.trim(),
@@ -74,7 +107,12 @@ export default function CompleteProfileScreen() {
       await updateUser(updatedUser)
       leave()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      if (err instanceof ApiRequestError && err.code === 'PHONE_ALREADY_IN_USE') {
+        setTakenPhone(phoneNumber.trim())
+        setConfirmingMerchant(false)
+      } else {
+        setErrorMsg(describeApiError(err, t))
+      }
     } finally {
       setBusy(false)
     }
@@ -101,7 +139,7 @@ export default function CompleteProfileScreen() {
       <KeyboardSafeView hasBottomSafeArea>
         <KeyboardSafeScrollView contentContainerStyle={s.scroll}>
           <View style={s.topBar}>
-            <TouchableOpacity onPress={() => setLang(lang === 'en' ? 'ar' : 'en')}>
+            <TouchableOpacity onPress={() => void switchLanguage()}>
               <Text style={s.langBtn}>{t('auth.switchLang')}</Text>
             </TouchableOpacity>
           </View>
@@ -123,6 +161,7 @@ export default function CompleteProfileScreen() {
               onChangeText={setPhoneNumber}
               error={phoneError}
               keyboardType="phone-pad"
+              style={ltrText}
             />
 
             <Text style={[s.label, rtlText(isRTL)]}>{t('auth.accountType')}</Text>
@@ -130,6 +169,9 @@ export default function CompleteProfileScreen() {
               <TouchableOpacity
                 style={[s.chip, accountType === 'Individual' && s.chipActive]}
                 onPress={() => selectAccountType('Individual')}
+                disabled={isMerchant}
+                accessibilityState={{ disabled: isMerchant }}
+                testID="account-type-individual"
               >
                 <Text style={[s.chipTxt, accountType === 'Individual' && s.chipTxtActive]}>
                   {t('auth.individual')}

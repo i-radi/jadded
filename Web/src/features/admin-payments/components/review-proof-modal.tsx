@@ -20,6 +20,7 @@ import {
   createRejectProofSchema,
 } from "@/features/admin-payments/schemas/payment-schemas";
 import type { AdminManualProof } from "@/features/admin-payments/types";
+import { formatNumber } from "@/lib/i18n/format";
 
 const TEXTAREA_CLASSES =
   "flex w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive";
@@ -78,7 +79,7 @@ export function ReviewProofModal({
       aria-modal="true"
       aria-labelledby="review-proof-title"
     >
-      <Card className="w-full max-w-md border-border shadow-lg">
+      <Card className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain border-border shadow-lg">
         <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
           <div className="space-y-1 text-start">
             <CardTitle
@@ -103,7 +104,7 @@ export function ReviewProofModal({
             <CardDescription>
               {proof.userName} — {planName} —{" "}
               <span dir="ltr" className="font-mono">
-                {proof.amountEgp.toLocaleString("en-US")}{" "}
+                {formatNumber(proof.amountEgp, lang)}{" "}
                 {t("adminCategories.egp")}
               </span>
             </CardDescription>

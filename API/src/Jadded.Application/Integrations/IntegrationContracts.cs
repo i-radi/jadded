@@ -88,15 +88,39 @@ public sealed class OAuthOptions
 {
     public const string SectionName = "OAuth";
     public OAuthProviderOptions Google { get; set; } = new();
-    public OAuthProviderOptions Apple { get; set; } = new();
+    public AppleOAuthOptions Apple { get; set; } = new();
 }
 
-public sealed class OAuthProviderOptions
+public class OAuthProviderOptions
 {
     public List<string> ClientIds { get; set; } = [];
 }
 
-public sealed record ExternalIdentityClaims(string Provider, string Subject, string? Email, bool EmailVerified, string? FullName);
+public sealed class AppleOAuthOptions : OAuthProviderOptions
+{
+    /// <summary>Only needed to revoke Apple tokens when an account is deleted.</summary>
+    public string TeamId { get; set; } = string.Empty;
+
+    public string KeyId { get; set; } = string.Empty;
+
+    /// <summary>The Sign in with Apple <c>.p8</c> key (PEM; line breaks may be written as <c>\n</c>).</summary>
+    public string PrivateKey { get; set; } = string.Empty;
+}
+
+public interface IAppleTokenRevoker
+{
+    /// <summary>Exchanges the authorization code and revokes the grant. Never throws; failures are logged.</summary>
+    Task RevokeAsync(string authorizationCode, string? clientId, CancellationToken ct = default);
+}
+
+public sealed record ExternalIdentityClaims(
+    string Provider,
+    string Subject,
+    string? Email,
+    bool EmailVerified,
+    string? FullName,
+    DateTimeOffset? IssuedAt = null,
+    string? Audience = null);
 
 public interface IExternalIdentityVerifier
 {

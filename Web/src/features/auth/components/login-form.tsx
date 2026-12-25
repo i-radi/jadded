@@ -139,7 +139,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
             <p className="text-end text-sm">
               <Link
                 href="/forgot-password"
-                className="inline-block py-1 font-medium text-primary underline-offset-4 hover:underline"
+                className="inline-block py-1 font-medium text-primary underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
               >
                 {t("auth.forgotPasswordLink")}
               </Link>

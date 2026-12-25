@@ -21,7 +21,9 @@ public sealed record ListPublicListingsRequest(
     bool IndividualsOnly = false,
     string? Search = null,
     int Page = 1,
-    int PageSize = 20) : IRequest<Response<PagedResult<PublicListingSummaryDto>>>;
+    int PageSize = 20,
+    string? Sort = null,
+    bool HasVideo = false) : IRequest<Response<PagedResult<PublicListingSummaryDto>>>;
 
 /// <summary>
 /// Public discovery feed (STORY-021/022). Results never leave the scope governorate, whatever the seller's plan.
@@ -79,15 +81,7 @@ public sealed class ListPublicListingsHandler(
         }
         else
         {
-            governorate = await db.Governorates
-                              .AsNoTracking()
-                              .FirstOrDefaultAsync(g => g.Slug == DefaultGovernorateSlug && g.IsActive, cancellationToken)
-                          ?? await db.Governorates
-                              .AsNoTracking()
-                              .Where(g => g.IsActive)
-                              .OrderBy(g => g.DisplayOrder)
-                              .ThenBy(g => g.NameEn)
-                              .FirstOrDefaultAsync(cancellationToken);
+            governorate = await PublicListingQueries.DefaultGovernorateAsync(db, cancellationToken);
         }
 
         if (governorate is null || !governorate.IsActive || originDistrict is { IsActive: false })
@@ -116,9 +110,15 @@ public sealed class ListPublicListingsHandler(
             request.MinPrice,
             request.MaxPrice,
             request.IndividualsOnly,
-            request.Search);
+            request.Search, request.HasVideo);
 
         var listings = PublicListingQueries.Filtered(db, now, filter);
+        if (currentUser.IsAuthenticated)
+        {
+            var viewer = currentUser.Id;
+            listings = listings.Where(l => !db.UserBlocks.Any(b => b.BlockerId == viewer && b.BlockedId == l.SellerId));
+        }
+
         var totalCount = await listings.CountAsync(cancellationToken);
         if (totalCount == 0)
         {
@@ -126,14 +126,16 @@ public sealed class ListPublicListingsHandler(
         }
 
         var paidPlansEnabled = await settings.IsPaidPlansEnabledAsync(cancellationToken);
-        var ranked = paidPlansEnabled
-            ? PublicListingQueries.RankedIds(
-                db,
-                listings,
-                now,
-                await PublicListingQueries.GetBoostWeightAsync(db, cancellationToken),
-                origin)
-            : PublicListingQueries.FreeLaunchRankedIds(db, listings, origin);
+        var ranked = !string.IsNullOrEmpty(request.Sort) && request.Sort != FeedSorts.Nearest
+            ? PublicListingQueries.SortedIds(db, listings, request.Sort)
+            : paidPlansEnabled
+                ? PublicListingQueries.RankedIds(
+                    db,
+                    listings,
+                    now,
+                    await PublicListingQueries.GetBoostWeightAsync(db, cancellationToken),
+                    origin)
+                : PublicListingQueries.FreeLaunchRankedIds(db, listings, origin);
         var pageIds = await ranked
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
@@ -213,6 +215,11 @@ public sealed class ListPublicListingsHandler(
         if (request.Search is { Length: > MaxSearchLength })
         {
             return $"Search must be at most {MaxSearchLength} characters.";
+        }
+
+        if (!string.IsNullOrEmpty(request.Sort) && !FeedSorts.IsValid(request.Sort))
+        {
+            return "Sort must be one of: nearest, newest, price_asc, price_desc.";
         }
 
         return null;

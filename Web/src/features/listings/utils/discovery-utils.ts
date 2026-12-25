@@ -6,6 +6,7 @@ import type {
   PublicListingPhoto,
   SellerAccountType,
 } from "@/features/listings/types";
+import { formatNumber } from "@/lib/i18n/format";
 
 type Lang = "ar" | "en";
 
@@ -18,7 +19,8 @@ export function getTotalPages(totalCount: number, pageSize: number): number {
 
 /** Price digits are always Latin so they read the same in AR and EN. */
 export function formatPriceEgp(priceEgp: number): string {
-  return priceEgp.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // Grouping and digits are the same in both languages (R56).
+  return formatNumber(priceEgp, "en", { maximumFractionDigits: 2 });
 }
 
 export function getConditionLabelKey(

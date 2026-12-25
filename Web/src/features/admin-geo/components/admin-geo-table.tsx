@@ -10,6 +10,8 @@ import { getAdminGeoColumns } from "@/features/admin-geo/components/admin-geo-co
 import { AdminDistrictsDrawer } from "@/features/admin-geo/components/admin-districts-drawer";
 import type { AdminGovernorate } from "@/features/admin-geo/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 export function AdminGeoTable() {
   const { queryState, setQueryState } = useUrlDataTableState({ pageSize: 20 });
@@ -54,6 +56,13 @@ export function AdminGeoTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminGeo.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/geo/governorates/export"
+            name="governorates"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {selectedGovernorate ? (

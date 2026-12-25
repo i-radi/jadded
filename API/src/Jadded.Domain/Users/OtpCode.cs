@@ -2,7 +2,7 @@ using Jadded.Domain.Commons;
 
 namespace Jadded.Domain.Users;
 
-public sealed class OtpCode : BaseSoftDeleteAuditableEntity<Guid>
+public sealed class OtpCode : BaseSoftDeleteAuditableEntity<Guid>, IEphemeralEntity
 {
     public Guid UserId { get; set; }
     public string Channel { get; set; } = string.Empty;

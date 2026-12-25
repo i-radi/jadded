@@ -18,6 +18,10 @@ internal sealed partial class ScheduledJobRunner(
             ("operation-lock-cleanup", ct => services.GetRequiredService<OperationLockCleanupJob>().RunOnceAsync(ct)),
             ("idempotency-cleanup", ct => services.GetRequiredService<IdempotencyCleanupJob>().RunOnceAsync(ct)),
             ("housekeeping-purge", ct => services.GetRequiredService<HousekeepingPurgeJob>().RunOnceAsync(ct)),
+            ("video-purge", ct => services.GetRequiredService<VideoPurgeJob>().RunOnceAsync(ct)),
+            ("file-purge", ct => services.GetRequiredService<FilePurgeJob>().RunOnceAsync(ct)),
+            ("pending-work-digest", ct => services.GetRequiredService<PendingWorkDigestJob>().RunOnceAsync(ct)),
+            ("thumbnail-backfill", ct => services.GetRequiredService<ThumbnailBackfillJob>().RunOnceAsync(ct)),
         ];
 
         var results = new List<ScheduledJobResult>(jobs.Length);
@@ -42,6 +46,6 @@ internal sealed partial class ScheduledJobRunner(
         return results;
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Triggered job {Job} failed; continuing with the remaining jobs")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Triggered job {Job} failed; continuing with the remaining jobs")]
     private static partial void LogFailed(ILogger logger, Exception exception, string job);
 }

@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,7 @@ using Jadded.Domain.Users;
 using Jadded.Infrastructure.Security;
 using Jadded.Persistence.Context;
 using Jadded.Persistence.Security;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -94,7 +96,7 @@ public sealed class SocialLoginTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        await register.Handle(new RegisterRequest("Pending User", "linkme@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        await register.Handle(new RegisterRequest("Pending User", "linkme@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
 
         var verifier = new FakeExternalIdentityVerifier
         {
@@ -115,7 +117,7 @@ public sealed class SocialLoginTests
         Assert.NotNull(otp.ConsumedAt);
 
         // Old password login now fails with 401 INVALID_CREDENTIALS
-        var loginHandler = new LoginHandler(db, hasher, tokenService, clock);
+        var loginHandler = SecurityHandlers.Login(db, hasher, tokenService, clock);
         var pwLogin = await loginHandler.Handle(new LoginRequest("linkme@jadded.eg", "StrongPass123!"), CancellationToken.None);
         Assert.False(pwLogin.Succeeded);
         Assert.Equal(HttpStatusCode.Unauthorized, pwLogin.StatusCode);
@@ -264,13 +266,17 @@ public sealed class SocialLoginTests
         await using var db = CreateInMemoryDb();
         var verifier = new FakeExternalIdentityVerifier
         {
-            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-resignup", "resignup@jadded.eg", true, "Re Signup"),
+            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-resignup", "resignup@jadded.eg", true, "Re Signup", clock.GetUtcNow()),
         };
         var googleHandler = new GoogleOAuthLoginHandler(CreateService(db, verifier, clock));
 
         var firstLogin = await googleHandler.Handle(new GoogleOAuthLoginRequest("token-1"), CancellationToken.None);
         Assert.True(firstLogin.Succeeded);
         var firstUserId = firstLogin.Data!.User.Id;
+        Assert.Equal(["google"], firstLogin.Data.User.LinkedProviders);
+        Assert.False(firstLogin.Data.User.HasPassword);
+        var me = await new GetCurrentUserHandler(db, new TestUser(firstUserId)).Handle(new GetCurrentUserRequest(), CancellationToken.None);
+        Assert.Equal(["google"], me.Data!.LinkedProviders);
 
         db.OtpCodes.Add(new OtpCode
         {
@@ -286,8 +292,8 @@ public sealed class SocialLoginTests
         });
         await db.SaveChangesAsync();
 
-        var deleteHandler = new DeleteMyAccountHandler(db, new TestCurrentUser(firstUserId, "resignup@jadded.eg"), new NoOpAccessTokenStateCheck(), new Jadded.Tests.Unit.Subscriptions.FakeFileStorage(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeleteMyAccountHandler>.Instance);
-        var deleteRes = await deleteHandler.Handle(new DeleteMyAccountRequest(), CancellationToken.None);
+        var deleteHandler = SecurityHandlers.DeleteAccount(db, firstUserId, clock, verifier: verifier);
+        var deleteRes = await deleteHandler.Handle(new DeleteMyAccountRequest(Provider: "google", IdToken: "fresh"), CancellationToken.None);
         Assert.True(deleteRes.Succeeded);
 
         var deletedExternalLogin = await db.UserExternalLogins.IgnoreQueryFilters().SingleAsync();
@@ -302,6 +308,36 @@ public sealed class SocialLoginTests
         Assert.NotEqual(firstUserId, secondLogin.Data.User.Id);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("2020-01-01", false)]
+    [InlineData(LegalDocuments.CurrentVersion, true)]
+    public async Task SocialLogin_RecordsTheTerms_OnlyWithTheCurrentVersion_ForNewAndExistingUsers(string? version, bool recorded)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+        await using var db = CreateInMemoryDb();
+        var verifier = new FakeExternalIdentityVerifier
+        {
+            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-terms", "terms@jadded.eg", true, "Terms"),
+        };
+        var handler = new GoogleOAuthLoginHandler(CreateService(db, verifier, clock));
+
+        var first = await handler.Handle(new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: version), CancellationToken.None);
+        var returning = await handler.Handle(new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: version), CancellationToken.None);
+
+        Assert.True(first.Succeeded);
+        Assert.True(returning.Succeeded);
+        Assert.Equal(!recorded, first.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(!recorded, returning.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(recorded ? 1 : 0, await db.AuditLogs.CountAsync(a => a.Action == "TERMS_ACCEPTED"));
+
+        // An account that signed in without it is recorded the next time the current version arrives.
+        var later = await handler.Handle(
+            new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
+        Assert.False(later.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(1, await db.AuditLogs.CountAsync(a => a.Action == "TERMS_ACCEPTED"));
+    }
+
     private static SocialLoginService CreateService(
         ApplicationDBContext db,
         IExternalIdentityVerifier verifier,
@@ -312,7 +348,7 @@ public sealed class SocialLoginTests
         var oauth = Options.Create(new OAuthOptions
         {
             Google = new OAuthProviderOptions { ClientIds = ["google-client-id"] },
-            Apple = new OAuthProviderOptions { ClientIds = ["com.jadded.app"] },
+            Apple = new AppleOAuthOptions { ClientIds = ["com.jadded.app"] },
         });
         return new SocialLoginService(
             db,

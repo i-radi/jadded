@@ -6,10 +6,12 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Files;
 using Jadded.Domain.Geo;
 using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Pipeline;
+using Jadded.Domain.Security;
 using Jadded.Domain.Settings;
 using Jadded.Domain.Subscriptions;
 using Jadded.Domain.Users;
@@ -39,12 +41,20 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<Listing> Listings => Set<Listing>();
     public DbSet<ListingPhoto> ListingPhotos => Set<ListingPhoto>();
     public DbSet<ListingReport> ListingReports => Set<ListingReport>();
+    public DbSet<Jadded.Domain.Commons.SlugRedirect> SlugRedirects => Set<Jadded.Domain.Commons.SlugRedirect>();
+    public DbSet<ViewSalt> ViewSalts => Set<ViewSalt>();
+    public DbSet<ListingViewMark> ListingViewMarks => Set<ListingViewMark>();
+    public DbSet<ListingVideo> ListingVideos => Set<ListingVideo>();
     public DbSet<ListingFavorite> ListingFavorites => Set<ListingFavorite>();
+    public DbSet<ListingContactReveal> ListingContactReveals => Set<ListingContactReveal>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
     public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();
     public DbSet<ListingBoost> ListingBoosts => Set<ListingBoost>();
     public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<AuthThrottle> AuthThrottles => Set<AuthThrottle>();
+    public DbSet<PendingFileDeletion> PendingFileDeletions => Set<PendingFileDeletion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

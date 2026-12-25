@@ -15,7 +15,8 @@ public sealed record AdminListingSummaryDto(
     int OpenReportsCount,
     DateTime? ApprovedAt,
     DateTime? ExpiresAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? CoverThumbnailUrl = null);
 
 public sealed record TakedownListingBody(string Reason);
 
@@ -26,5 +27,7 @@ internal static class AdminListingDataTableMap
             .AddDateTime("createdAt", x => x.CreatedAt, isDefaultDesc: true)
             .AddDecimal("priceEgp", x => x.PriceEgp)
             .AddString("title", x => x.Title)
-            .AddGuid("sellerId", x => x.SellerId);
+            .AddGuid("sellerId", x => x.SellerId)
+            .AddGuid("categoryId", x => x.CategoryId)
+            .AddGuid("districtId", x => x.DistrictId);
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Interfaces;
@@ -24,7 +25,7 @@ public sealed class UploadListingMediaTests
         var userId = Guid.NewGuid();
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(userId, "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(userId, "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var files = new List<ListingMediaFileInput>
         {
@@ -58,7 +59,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var emptyRes = await handler.Handle(new UploadListingMediaRequest([]), CancellationToken.None);
         Assert.False(emptyRes.Succeeded);
@@ -79,7 +80,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
 
         var zeroByte = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("empty.jpg", new MemoryStream([]), 0)]),
@@ -101,7 +102,7 @@ public sealed class UploadListingMediaTests
     {
         var storage = new FakeFileStorage();
         await using var db = CreateInMemoryDb();
-        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, Options.Create(new FileStorageOptions()));
+        var handler = new UploadListingMediaHandler(storage, new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"), db, new PassThroughImages(), Options.Create(new FileStorageOptions()), NullLogger<UploadListingMediaHandler>.Instance);
         var spoofBytes = Encoding.UTF8.GetBytes("<script>alert('xss')</script>");
 
         var res = await handler.Handle(
@@ -112,6 +113,36 @@ public sealed class UploadListingMediaTests
         Assert.Equal((HttpStatusCode)422, res.StatusCode);
         Assert.Equal(ApiErrorCodes.InvalidFileType, res.ErrorCode);
         Assert.Empty(storage.SavedKeys);
+    }
+
+    [Fact]
+    public async Task Handle_SupersededPhotoRows_DoNotCountAgainstTheQuota()
+    {
+        await using var db = CreateInMemoryDb();
+        db.ListingPhotos.Add(new ListingPhoto
+        {
+            Id = Guid.NewGuid(),
+            ListingId = Guid.NewGuid(),
+            StorageKey = "listings/a/old.jpg",
+            Url = "https://cdn.jadded.eg/listings/a/old.jpg",
+            SizeBytes = 1_000,
+            IsDeleted = true,
+        });
+        await db.SaveChangesAsync();
+
+        var handler = new UploadListingMediaHandler(
+            new FakeFileStorage(),
+            new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
+            db,
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
+
+        var res = await handler.Handle(
+            new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
+            CancellationToken.None);
+
+        Assert.True(res.Succeeded);
     }
 
     [Fact]
@@ -136,6 +167,16 @@ public sealed class UploadListingMediaTests
                 StorageKey = "listings/a/deleted.jpg",
                 Url = "https://cdn.jadded.eg/listings/a/deleted.jpg",
                 SizeBytes = 38,
+                IsDeleted = false,
+            },
+            // A superseded row (every listing edit leaves one) costs nothing.
+            new ListingPhoto
+            {
+                Id = Guid.NewGuid(),
+                ListingId = Guid.NewGuid(),
+                StorageKey = "listings/a/active.jpg",
+                Url = "https://cdn.jadded.eg/listings/a/active.jpg",
+                SizeBytes = 1_000,
                 IsDeleted = true,
             });
         await db.SaveChangesAsync();
@@ -144,7 +185,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
@@ -176,7 +219,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
@@ -207,7 +252,9 @@ public sealed class UploadListingMediaTests
             storage,
             new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
             db,
-            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 0 }));
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 0 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
 
         var res = await handler.Handle(
             new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
@@ -245,6 +292,9 @@ public sealed class UploadListingMediaTests
 
         public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult<Stream?>(null);
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
         public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime) => null;
         public string? CreatePresignedDownload(string key, TimeSpan lifetime) => null;
         public string? GetPublicUrl(string key) => $"https://cdn.jadded.eg/{key}";

@@ -1,6 +1,6 @@
 # جَدِّد — دليل النشر على Google Play و Apple App Store (خطوة بخطوة)
 
-- **التاريخ:** 24 ديسمبر 2026
+- **التاريخ:** 25 ديسمبر 2026 — محدّث بعد Sprint 9. التفاصيل التقنية في [تكاملات Sprint 9](./sprint-9-integrations.md).
 - **لمن:** `@i-radi`
 - **مرتبط بـ:** [قائمة فحص الإنتاج](./production-go-live-checklist-ar.md) · [التقرير الشامل للتكاملات](./integrations-master-report-ar.md)
 - **بيانات التطبيق في الكود (`Mobile/app.config.js`):** الحزمة و Bundle ID = `com.jadded.app` · مشروع Expo = `jadded` · المالك = `radialprofs-team`
@@ -14,17 +14,17 @@
 ### 0.1 شروط لازم تكون جاهزة
 | # | الشرط | ليه | الحالة |
 | :-: | :--- | :--- | :--- |
-| 1 | Sprint 8 منشور على الإنتاج | التطبيق من غيره فيه نهايات مسدودة | 🛠️ |
-| 2 | `STORY-060` (جاهزية المتاجر) من Sprint 9 | RTL، نصوص الأذونات، إعداد Submit | 🛠️ |
-| 3 | صفحة سياسة الخصوصية كاملة ومنشورة: `https://<web-host>/privacy` | المتجرين بيطلبوا رابط | 🛠️ `STORY-058` |
+| 1 | Sprint 8 و9 منشورين على الإنتاج (الـ API والويب والموبايل مع بعض) | التطبيق القديم مش هيعرف يسجّل حساب | تعمله أنت |
+| 2 | **بناء متجر جديد** (وحدات أصلية جديدة: Sentry، ضغط الفيديو، `expo-video`) | مش بتشتغل في Expo Go ولا في النسخ القديمة | تعمله أنت |
+| 3 | سياسة الخصوصية منشورة: `https://<web-host>/privacy` — **حالياً مسودة**: لازم بيانات الكيان ومراجعة محامٍ قبل الرفع | المتجرين بيطلبوا رابط | مسودة |
 | 4 | رابط حذف الحساب العام: `https://<web-host>/delete-account` | إلزامي في المتجرين | موجود |
 | 5 | حذف الحساب من جوه التطبيق | إلزامي في المتجرين | موجود |
-| 6 | صفحة دعم / اتصل بنا: `https://<web-host>/contact` | Apple بتطلب Support URL | 🛠️ `STORY-058` |
-| 7 | حساب تجريبي للمراجعين (إيميل وباسورد) عليه إعلان منشور | المراجع لازم يدخل من غير كود تحقق | تعمله أنت |
+| 6 | صفحة دعم: `https://<web-host>/contact` وفيها `NEXT_PUBLIC_SUPPORT_EMAIL` / `NEXT_PUBLIC_SUPPORT_WHATSAPP` | Apple بتطلب Support URL | مسودة |
+| 7 | حسابين للمراجعين (إيميل وباسورد) عليهم إعلانات منشورة — القسم 0.4 | المراجع لازم يدخل من غير كود تحقق | تعمله أنت |
 | 8 | متغيرات EAS لبيئة production مضبوطة | وإلا التطبيق هيكلم `localhost` | قائمة الفحص، بند 16 |
-| 9 | الإبلاغ عن المحتوى + **حظر المستخدم** + وسيلة تواصل | سياسة المحتوى اللي بينشره المستخدمون في المتجرين | ⚠️ الإبلاغ موجود، **الحظر مش موجود** (`STORY-066` في Sprint 10) |
+| 9 | الإبلاغ عن المحتوى + حظر المستخدم + وسيلة تواصل | سياسة المحتوى اللي بينشره المستخدمون في المتجرين | موجود |
 
-> **⚠️ خطر رفض:** Apple (البند 1.2) و Google (سياسة User Generated Content) بيطلبوا إن التطبيق اللي فيه محتوى من المستخدمين يتيح الإبلاغ عن المحتوى **وحظر المستخدم المسيء**. الإبلاغ عن الإعلان موجود، لكن حظر المستخدم مجدول في Sprint 10. **التوصية:** نقدّم جزء «حظر المستخدم» من `STORY-066` إلى Sprint 9 قبل الرفع على Apple.
+> **سياسة المحتوى:** Apple (البند 1.2) و Google (سياسة User Generated Content) بيطلبوا الإبلاغ عن المحتوى **وحظر المستخدم المسيء**. الاتنين بقوا موجودين في صفحة الإعلان (`STORY-060`).
 
 > **✅ خبر كويس:** بما إن الإطلاق مجاني ومفيش بيع باقات جوه التطبيق، مشكلة Apple مع بيع الاشتراكات خارج الشراء الداخلي (البند 3.1.1) مش موجودة في الإطلاق.
 
@@ -35,7 +35,7 @@
 | صورة الواجهة (Feature graphic) | 1024×500 PNG أو JPG | Google |
 | لقطات شاشة موبايل | من 2 إلى 8، طولية | Google |
 | لقطات شاشة آيفون 6.9 بوصة | مقاس الشاشة الكبيرة (مثلاً 1320×2868) — 3 على الأقل | Apple |
-| لقطات آيباد 13 بوصة | مطلوبة **فقط لو** دعم التابلت مفعّل (`supportsTablet: true` حالياً) | Apple |
+| لقطات آيباد 13 بوصة | **مش مطلوبة** (دعم التابلت مقفول: `supportsTablet: false`) | Apple |
 | اسم التطبيق | حتى 30 حرف — مقترح: «جَدِّد - مستعمل برج العرب» | الاتنين |
 | وصف قصير | حتى 80 حرف | Google |
 | وصف كامل | حتى 4000 حرف، عربي وإنجليزي | الاتنين |
@@ -64,6 +64,31 @@ eas whoami
 ```
 
 **التأكد:** الأمر الأخير بيطبع اسم حسابك، والحساب عضو في `radialprofs-team`.
+
+### 0.4 حسابات المراجعين
+حسابات عادية تماماً: مفيش باب خلفي ولا بيانات دخول ثابتة في الكود.
+
+1. سجّل **حسابين** (واحد لكل متجر، والتاني احتياطي لأن المراجع ممكن يجرّب حذف الحساب) بإيميلات أنت مالكها، وأكّدهم بكود الإيميل. كل حساب برقم تليفون حقيقي مختلف (الرقم ما ينفعش يتكرر).
+2. لو خيار `RequireWhatsAppOtpOnFirstListing` شغال: من لوحة الأدمن ← المستخدمين ← **Verify phone** (مع سبب).
+3. انشر إعلان واحد على الأقل لكل حساب ووافق عليه، وخليه حي طول المراجعة (جدّده قبل ما يخلص الـ 30 يوم). وخلي إعلان لبائع تاني منشور عشان المراجع يقدر يجرّب الحظر والإبلاغ.
+4. اكتب بيانات الدخول **في Play Console و App Store Connect بس** (مش في git ولا في أي مستند). غيّر الباسورد بعد الموافقة.
+
+> **English note for reviewers' accounts:** these are ordinary accounts with no special access or fixed credentials. Register two with mailboxes you control and unique phone numbers, verify them by email code, use Admin "Verify phone" if WhatsApp verification is required, keep at least one approved listing live on each plus one from another seller, store the credentials only in Play Console / App Store Connect, and change the passwords after approval.
+
+### 0.5 إعدادات Sprint 9
+| الإعداد | مكانه | الغرض |
+| :--- | :--- | :--- |
+| `APPLE_TEAM_ID`، `IOS_BUNDLE_ID`، `ANDROID_PACKAGE_NAME`، `ANDROID_CERT_SHA256` (مفصولة بفواصل) | GitHub variables | فتح روابط الإعلانات في التطبيق (`/.well-known`) |
+| `OAuth__Apple__TeamId`، `OAuth__Apple__KeyId` | `CLOUDRUN_API_ENV_VARS` | إلغاء ربط Apple عند حذف الحساب |
+| `OAuth__Apple__PrivateKey` (ملف `.p8` بتاع Sign in with Apple) | Secret Manager ← `CLOUDRUN_API_SECRETS` | نفس الغرض |
+| أقل إصدار ولينك المتجر لكل منصة | لوحة الأدمن ← `/admin/plans` (Feature flags) | شاشة التحديث الإجباري. فاضي = محدش يتمنع. **ما ترفعش الحد قبل ما النسخة الجديدة تبقى على المتجر** |
+| `OAuth__Apple__ClientIds__0` = `com.jadded.app` | `CLOUDRUN_API_ENV_VARS` | الدخول بـ Apple وإلغاؤه |
+| `EXPO_PUBLIC_WEB_URL` | EAS (production) | الدومين اللي التطبيق بيفتح روابطه — تغييره محتاج بناء جديد |
+| `EXPO_PUBLIC_SENTRY_DSN`، `SENTRY_ORG`، `SENTRY_PROJECT`، `SENTRY_AUTH_TOKEN` | EAS (التوكن كسر) | تتبع الأخطاء وخرائط المصدر |
+
+**مفتاح Apple للإلغاء:** <https://developer.apple.com/account/resources/authkeys/list> ← **+** ← فعّل **Sign in with Apple** ← نزّل `.p8` (مرة واحدة). قيمته في Secret Manager ومربوطة في `CLOUDRUN_API_SECRETS` بـ `OAuth__Apple__PrivateKey=<اسم السر>:latest` (مع تكرار الأربعة الافتراضية). من غيره الحذف شغال لكن ربط Apple مش بيتلغي. (تأكد من الخطوات من وثائق Apple الحالية.)
+
+**التأكد من روابط التطبيق:** `https://<web-host>/.well-known/apple-app-site-association` و`/.well-known/assetlinks.json` بيرجعوا JSON (مش `404`)، ولينك إعلان من واتساب بيفتح التطبيق على جهاز حقيقي.
 
 ---
 
@@ -132,7 +157,7 @@ eas build --platform android --profile production
 | **Financial features** | **My app doesn't provide any financial features** |
 | **Health** | مفيش |
 
-**Data safety — إيه اللي تعلنه (حسب الكود الحالي):**
+**Data safety — إيه اللي تعلنه (حسب الكود الحالي؛ راجع التصنيفات على النموذج الحالي):**
 
 | نوع البيانات | بيتجمع؟ | بيتشارك مع طرف تالت؟ | الغرض |
 | :--- | :-: | :-: | :--- |
@@ -140,10 +165,13 @@ eas build --platform android --profile production
 | البريد الإلكتروني | نعم | لا | إدارة الحساب، التواصل |
 | رقم التليفون | نعم | **نعم — بيظهر للمستخدمين المسجلين عند كشف التواصل** | وظيفة التطبيق |
 | الصور | نعم | لا (بتظهر للعامة كجزء من الإعلان) | وظيفة التطبيق |
+| الفيديو | نعم (اختياري) | لا (بيتعرض كجزء من الإعلان) | وظيفة التطبيق |
+| الصوت (صوت الفيديو) | نعم (اختياري) | لا | وظيفة التطبيق |
+| سجلات الأعطال (Sentry) | نعم | لا (مزوّد معالجة) — تأكد من تعريف «المشاركة» الحالي | التشخيص |
 | معرّف المستخدم | نعم | لا | إدارة الحساب |
 | معرّف الجهاز (توكن الإشعارات) | نعم | لا | الإشعارات |
 | الموقع الدقيق | **لا** | — | التطبيق بيستخدم الحي اللي بتختاره بس |
-| تفاعلات التطبيق / التشخيص | نعم **بعد** إضافة التحليلات وتتبع الأخطاء | حسب المزوّد | التحليلات |
+| تفاعلات التطبيق (مثل كشف رقم البائع) | نعم | لا | وظيفة التطبيق والتحليلات الداخلية |
 
 - **Is all data encrypted in transit?** Yes
 - **Do you provide a way for users to request that their data be deleted?** Yes ← الصق `https://<web-host>/delete-account`
@@ -209,6 +237,8 @@ eas credentials --platform android
 ```powershell
 eas submit --platform android --latest
 ```
+
+> إعداد `eas.json` بيرفع على مسار **Internal testing** كـ **مسودة (Draft)**. بعد الرفع ادخل Play Console وانقلها (Promote) للمسار المطلوب وابعتها.
 
 ---
 
@@ -292,9 +322,9 @@ eas submit --platform ios --latest
 1. **Privacy Policy URL:** `https://<web-host>/privacy`
 2. **Get Started** ← اختار إنك بتجمع بيانات ← علّم:
    - **Contact Info:** Name، Email Address، Phone Number
-   - **User Content:** Photos or Videos، Other User Content (نص الإعلان)
+   - **User Content:** Photos or Videos، Audio Data (صوت الفيديو)، Other User Content (نص الإعلان)
    - **Identifiers:** User ID، Device ID
-   - **Usage Data / Diagnostics:** بس بعد إضافة التحليلات وتتبع الأخطاء
+   - **Diagnostics:** Crash Data (Sentry) · **Usage Data:** Product Interaction
 3. لكل نوع: الغرض **App Functionality**، **Linked to the user: Yes**، **Used for tracking: No**.
 4. **Publish**.
 
@@ -323,7 +353,7 @@ eas submit --platform ios --latest
 
 | البند | السبب | الحل |
 | :-- | :--- | :--- |
-| 1.2 | مفيش حظر مستخدم / مفيش وسيلة تواصل | نقدّم حظر المستخدم لـ Sprint 9 + صفحة اتصل بنا |
+| 1.2 | مفيش حظر مستخدم / مفيش وسيلة تواصل | «حظر البائع» في صفحة الإعلان + صفحة اتصل بنا |
 | 2.1 | الحساب التجريبي مش شغال أو التطبيق فاضي | حساب مجرّب + إعلانات حقيقية وقت المراجعة |
 | 4.8 | مفيش «الدخول بـ Apple» مع وجود جوجل | موجود — اتأكد إنه شغال في نسخة TestFlight |
 | 5.1.1 | نص إذن الكاميرا/الصور مش واضح، أو مفيش حذف حساب | `STORY-060` + الحذف موجود |
@@ -351,8 +381,10 @@ eas submit --platform android --latest
 eas submit --platform ios --latest
 ```
 
-4. **Google:** Production ← Create new release ← اختار النسخة ← Roll-out.
+4. **Google:** النسخة بتوصل Internal كمسودة ← انقلها لـ Production ← Roll-out.
 5. **Apple:** أنشئ نسخة جديدة (**+ Version**) ← اختار البناء ← اكتب «What's New» ← Submit.
+
+6. بعد ما النسخة تبقى متاحة على المتجر **فقط**، ممكن ترفع أقل إصدار من `/admin/plans`.
 
 > التحديث الفوري من غير مراجعة (OTA) مش متاح حالياً — `expo-updates` مش مثبتة. أي تغيير محتاج نسخة جديدة ومراجعة.
 

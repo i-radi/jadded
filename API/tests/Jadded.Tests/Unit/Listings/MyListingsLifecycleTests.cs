@@ -96,7 +96,7 @@ public sealed class MyListingsLifecycleTests
         await db.SaveChangesAsync();
 
         var photos = listing.Photos.Select(p => new ListingPhotoInput(p.StorageKey, p.Url, p.ContentType, p.SizeBytes, p.IsCover)).ToList();
-        var handler = new UpdateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User), clock);
+        var handler = new UpdateListingHandler(db, new TestCurrentUser(seller.Id, seller.Email, UserRoles.User), clock, new Jadded.Tests.Unit.Subscriptions.FakeFileStorage());
 
         // Price drop (<= oldPrice, >= floor) + IsNegotiable/HasDelivery keeps Approved
         var priceDropRes = await handler.Handle(
@@ -117,7 +117,7 @@ public sealed class MyListingsLifecycleTests
         Assert.Null(substantiveRes.Data.ExpiresAt);
 
         // Foreign user -> 403 LISTING_FORBIDDEN
-        var foreignRes = await new UpdateListingHandler(db, new TestCurrentUser(otherSeller.Id, otherSeller.Email, UserRoles.User), clock)
+        var foreignRes = await new UpdateListingHandler(db, new TestCurrentUser(otherSeller.Id, otherSeller.Email, UserRoles.User), clock, new Jadded.Tests.Unit.Subscriptions.FakeFileStorage())
             .Handle(new UpdateListingRequest(listing.Id, cat.Id, dist.Id, "Hack", listing.Description, 3000m, false, listing.Condition, null, false, listing.AttributesJson, photos), CancellationToken.None);
         Assert.Equal(HttpStatusCode.Forbidden, foreignRes.StatusCode);
         Assert.Equal(ApiErrorCodes.ListingForbidden, foreignRes.ErrorCode);

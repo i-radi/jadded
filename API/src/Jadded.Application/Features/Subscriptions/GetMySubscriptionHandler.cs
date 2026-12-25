@@ -51,6 +51,12 @@ public sealed class GetMySubscriptionHandler(
                     .ThenBy(p => p.SortOrder)
                     .Select(p => p.Url)
                     .FirstOrDefault(),
+                CoverThumbnailUrl = db.ListingPhotos
+                    .Where(p => p.ListingId == l.Id)
+                    .OrderByDescending(p => p.IsCover)
+                    .ThenBy(p => p.SortOrder)
+                    .Select(p => p.ThumbnailUrl)
+                    .FirstOrDefault(),
                 l.ViewCount,
                 l.PhoneClickCount,
                 l.WhatsAppClickCount,
@@ -74,7 +80,8 @@ public sealed class GetMySubscriptionHandler(
                     analyticsEnabled ? l.WhatsAppClickCount : 0,
                     featured,
                     featured ? l.FeaturedUntil : null,
-                    l.ExpiresAt);
+                    l.ExpiresAt,
+                    l.CoverThumbnailUrl);
             })
             .ToList();
 

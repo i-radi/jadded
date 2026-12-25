@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/config/env";
+import { clientIpHeaders } from "@/lib/api/client-ip";
+import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n/lang";
 import {
   clearAuthCookies,
   getAccessToken,
@@ -31,6 +34,7 @@ type AuthAction =
   | "password-change";
 
 async function forwardToBackend(
+  request: NextRequest,
   path: string,
   init: RequestInit
 ): Promise<Response> {
@@ -43,14 +47,17 @@ async function forwardToBackend(
       "Content-Type": "application/json",
       Accept: "application/json, application/problem+json",
       ...init.headers,
+      // The site language (cookie), never the browser's own list.
+      "Accept-Language": parseLang(request.cookies.get(LANG_COOKIE)?.value),
+      ...clientIpHeaders(request.headers),
     },
     cache: "no-store",
   });
 }
 
-function requestIdHeaders(
-  upstream: Response
-): Record<string, string> | undefined {
+function requestIdHeaders(upstream: {
+  headers: Headers;
+}): Record<string, string> | undefined {
   const headers: Record<string, string> = {};
   const id =
     upstream.headers.get("x-request-id") ??
@@ -79,48 +86,125 @@ function unwrapEnvelope<T>(payload: unknown): T {
   return payload as T;
 }
 
-async function tryRefreshForMe(): Promise<AuthUser | null> {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) return null;
-
+/** Profile for freshly refreshed tokens (`user` may be absent from them). */
+async function userAfterRefresh(
+  request: NextRequest,
+  tokens: AuthTokenResponse
+): Promise<AuthUser | null> {
+  if (tokens.user) return tokens.user;
   try {
-    const refreshRes = await forwardToBackend(env.AUTH_REFRESH_PATH, {
-      method: "POST",
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!refreshRes.ok) {
-      await clearAuthCookies();
-      return null;
-    }
-
-    const payload = await refreshRes.json().catch(() => ({}));
-    const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
-    if (!tokens.accessToken) {
-      await clearAuthCookies();
-      return null;
-    }
-
-    await setAuthCookies({
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      user: tokens.user,
-      accessTokenMaxAge: tokens.expiresIn,
-    });
-
-    if (tokens.user) {
-      return tokens.user;
-    }
-
-    const meRes = await forwardToBackend(env.AUTH_ME_PATH, {
+    const response = await forwardToBackend(request, env.AUTH_ME_PATH, {
       method: "GET",
       headers: { Authorization: `Bearer ${tokens.accessToken}` },
     });
-    if (!meRes.ok) return null;
-    const raw = await meRes.json();
-    return unwrapEnvelope<AuthUser>(raw);
+    return response.ok ? unwrapEnvelope<AuthUser>(await response.json()) : null;
   } catch {
     return null;
   }
+}
+
+/** `GET me` when the access token is missing or expired. */
+async function refreshedMe(request: NextRequest) {
+  const refresh = await refreshSession(request.headers);
+  if (refresh.status === "busy") return sessionBusyResponse();
+  const user =
+    refresh.status === "ok"
+      ? await userAfterRefresh(request, refresh.tokens)
+      : null;
+  return NextResponse.json({ user }, { status: 200 });
+}
+
+/**
+ * Calls a signed-in endpoint, refreshing once when the access token is missing
+ * or expired. Returns a ready response when there is nothing to forward.
+ */
+async function sendAuthorized(
+  request: NextRequest,
+  send: (accessToken: string) => Promise<Response>
+): Promise<Response | NextResponse> {
+  const unauthorized = () =>
+    NextResponse.json({ title: "Unauthorized", status: 401 }, { status: 401 });
+
+  let accessToken = await getAccessToken();
+  let refreshed = false;
+  if (!accessToken) {
+    const refresh = await refreshSession(request.headers);
+    if (refresh.status === "busy") return sessionBusyResponse();
+    if (refresh.status !== "ok") return unauthorized();
+    accessToken = refresh.tokens.accessToken;
+    refreshed = true;
+  }
+
+  const upstream = await send(accessToken);
+  if (upstream.status !== 401 || refreshed) return upstream;
+
+  const refresh = await refreshSession(request.headers);
+  if (refresh.status === "busy") return sessionBusyResponse();
+  return refresh.status === "ok"
+    ? send(refresh.tokens.accessToken)
+    : upstream;
+}
+
+/**
+ * `delete-account`: forwards the proof of identity (R33) and clears the cookies
+ * only when the API accepted it.
+ */
+async function handleDeleteAccount(request: NextRequest) {
+  const body = (await request.json().catch(() => ({}))) as {
+    password?: unknown;
+    provider?: unknown;
+    idToken?: unknown;
+  };
+  const proof =
+    typeof body.password === "string" && body.password
+      ? { password: body.password }
+      : typeof body.idToken === "string" && body.idToken
+        ? { provider: body.provider, idToken: body.idToken }
+        : {};
+
+  if (env.NEXT_PUBLIC_DEMO_MODE) {
+    if (!("password" in proof) && !("idToken" in proof)) {
+      return errorEnvelope(
+        "REAUTH_REQUIRED",
+        "Confirm your identity to delete the account.",
+        400
+      );
+    }
+    if ("password" in proof && proof.password === "wrong") {
+      return errorEnvelope(
+        "PASSWORD_CURRENT_INVALID",
+        "The current password is incorrect.",
+        400
+      );
+    }
+    await clearAuthCookies();
+    return NextResponse.json({ success: true }, { status: 200 });
+  }
+
+  try {
+    const upstream = await sendAuthorized(request, (accessToken) =>
+      forwardToBackend(request, env.AUTH_ME_PATH, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify(proof),
+      })
+    );
+    if (upstream instanceof NextResponse) return upstream;
+    if (!upstream.ok) {
+      const payload = await upstream.json().catch(() => ({}));
+      return NextResponse.json(payload, {
+        status: upstream.status,
+        headers: requestIdHeaders(upstream),
+      });
+    }
+  } catch {
+    return backendUnreachable();
+  }
+
+  await clearAuthCookies();
+  return NextResponse.json({ success: true }, { status: 200 });
 }
 
 function errorEnvelope(code: string, message: string, status: number) {
@@ -145,11 +229,6 @@ function backendUnreachable() {
     },
     { status: 503 }
   );
-}
-
-function languageHeaders(request: NextRequest): Record<string, string> {
-  const language = request.headers.get("accept-language");
-  return language ? { "Accept-Language": language } : {};
 }
 
 /** `password-forgot` and `password-reset` (anonymous). */
@@ -184,10 +263,10 @@ async function handlePasswordRecovery(
   const isForgot = action === "password-forgot";
   try {
     const upstream = await forwardToBackend(
+      request,
       isForgot ? "/auth/password/forgot" : "/auth/password/reset",
       {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify(
           isForgot
             ? { email: body.email }
@@ -260,42 +339,20 @@ async function handlePasswordChange(request: NextRequest) {
     return NextResponse.json({ user }, { status: 200 });
   }
 
-  const send = (accessToken: string) =>
-    forwardToBackend("/auth/password/change", {
-      method: "POST",
-      headers: {
-        ...languageHeaders(request),
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        currentPassword: body.currentPassword,
-        newPassword: body.newPassword,
-      }),
-    });
-
   try {
-    let accessToken = await getAccessToken();
-    let refreshed = false;
-    if (!accessToken) {
-      await tryRefreshForMe();
-      accessToken = await getAccessToken();
-      refreshed = true;
-    }
-    if (!accessToken) {
-      return NextResponse.json(
-        { title: "Unauthorized", status: 401 },
-        { status: 401 }
-      );
-    }
-
-    let upstream = await send(accessToken);
-    if (upstream.status === 401 && !refreshed) {
-      await tryRefreshForMe();
-      const nextToken = await getAccessToken();
-      if (nextToken && nextToken !== accessToken) {
-        upstream = await send(nextToken);
-      }
-    }
+    const upstream = await sendAuthorized(request, (accessToken) =>
+      forwardToBackend(request, "/auth/password/change", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          currentPassword: body.currentPassword,
+          newPassword: body.newPassword,
+        }),
+      })
+    );
+    if (upstream instanceof NextResponse) return upstream;
     const payload = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
@@ -325,7 +382,7 @@ async function handlePasswordChange(request: NextRequest) {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ action: string }> }
 ) {
   const { action } = await context.params;
@@ -344,18 +401,16 @@ export async function GET(
   }
 
   if (!token) {
-    const refreshedUser = await tryRefreshForMe();
-    return NextResponse.json({ user: refreshedUser }, { status: 200 });
+    return refreshedMe(request);
   }
 
   try {
-    const upstream = await forwardToBackend(env.AUTH_ME_PATH, {
+    const upstream = await forwardToBackend(request, env.AUTH_ME_PATH, {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     });
     if (upstream.status === 401) {
-      const refreshedUser = await tryRefreshForMe();
-      return NextResponse.json({ user: refreshedUser }, { status: 200 });
+      return refreshedMe(request);
     }
     if (upstream.status === 403) {
       const errPayload = (await upstream.json().catch(() => ({}))) as {
@@ -398,35 +453,7 @@ export async function POST(
   }
 
   if (action === "delete-account") {
-    const accessToken = await getAccessToken();
-
-    if (!env.NEXT_PUBLIC_DEMO_MODE) {
-      if (!accessToken) {
-        return NextResponse.json(
-          { title: "Unauthorized", status: 401 },
-          { status: 401 }
-        );
-      }
-
-      try {
-        const upstream = await forwardToBackend(env.AUTH_ME_PATH, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        if (!upstream.ok) {
-          const payload = await upstream.json().catch(() => ({}));
-          return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
-        }
-      } catch {
-        return NextResponse.json(
-          { title: "Backend unreachable", status: 503 },
-          { status: 503 }
-        );
-      }
-    }
-
-    await clearAuthCookies();
-    return NextResponse.json({ success: true }, { status: 200 });
+    return handleDeleteAccount(request);
   }
 
   if (action === "logout") {
@@ -435,7 +462,7 @@ export async function POST(
 
     if (!env.NEXT_PUBLIC_DEMO_MODE && accessToken) {
       try {
-        await forwardToBackend(env.AUTH_LOGOUT_PATH, {
+        await forwardToBackend(request, env.AUTH_LOGOUT_PATH, {
           method: "POST",
           headers: { Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({ refreshToken: refreshToken ?? null }),
@@ -467,31 +494,20 @@ export async function POST(
       return NextResponse.json({ refreshed: true }, { status: 200 });
     }
 
-    let upstream: Response;
-    try {
-      upstream = await forwardToBackend(env.AUTH_REFRESH_PATH, {
-        method: "POST",
-        body: JSON.stringify({ refreshToken }),
-      });
-    } catch {
+    const refresh = await refreshSession(request.headers);
+    if (refresh.status === "ok") {
       return NextResponse.json(
-        { title: "Backend unreachable", status: 503 },
-        { status: 503 }
+        { refreshed: true },
+        { status: 200, headers: requestIdHeaders(refresh) }
       );
     }
-    const payload = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      await clearAuthCookies();
-      return NextResponse.json(payload, { status: upstream.status, headers: requestIdHeaders(upstream) });
+    if (refresh.status === "expired") {
+      return NextResponse.json(refresh.payload, {
+        status: refresh.httpStatus,
+        headers: requestIdHeaders(refresh),
+      });
     }
-    const tokens = unwrapEnvelope<AuthTokenResponse>(payload);
-    await setAuthCookies({
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      user: tokens.user,
-      accessTokenMaxAge: tokens.expiresIn,
-    });
-    return NextResponse.json({ refreshed: true }, { status: 200, headers: requestIdHeaders(upstream) });
+    return sessionBusyResponse();
   }
 
   if (action === "login" || action === "register") {
@@ -558,9 +574,8 @@ export async function POST(
       action === "login" ? env.AUTH_LOGIN_PATH : env.AUTH_REGISTER_PATH;
 
     try {
-      const upstream = await forwardToBackend(endpoint, {
+      const upstream = await forwardToBackend(request, endpoint, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify(body),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -611,6 +626,7 @@ export async function POST(
   if (action === "oauth-google") {
     const body = (await request.json().catch(() => ({}))) as {
       idToken?: unknown;
+      acceptedTermsVersion?: unknown;
       attribution?: unknown;
     };
     const idToken =
@@ -662,11 +678,14 @@ export async function POST(
     }
 
     try {
-      const upstream = await forwardToBackend(env.AUTH_OAUTH_GOOGLE_PATH, {
+      const upstream = await forwardToBackend(request, env.AUTH_OAUTH_GOOGLE_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         // The API validates the campaign data and ignores bad shapes.
-        body: JSON.stringify({ idToken, attribution: body.attribution }),
+        body: JSON.stringify({
+          idToken,
+          acceptedTermsVersion: body.acceptedTermsVersion,
+          attribution: body.attribution,
+        }),
       });
       const payload = await upstream.json().catch(() => ({}));
 
@@ -763,9 +782,8 @@ export async function POST(
     }
 
     try {
-      const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_VERIFY_PATH, {
+      const upstream = await forwardToBackend(request, env.AUTH_EMAIL_OTP_VERIFY_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email, code: body.code }),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -819,9 +837,8 @@ export async function POST(
     }
 
     try {
-      const upstream = await forwardToBackend(env.AUTH_EMAIL_OTP_RESEND_PATH, {
+      const upstream = await forwardToBackend(request, env.AUTH_EMAIL_OTP_RESEND_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email }),
       });
       const payload = await upstream.json().catch(() => ({}));

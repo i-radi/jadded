@@ -98,6 +98,13 @@ export function useAdminListingsPaged(
   });
 }
 
+export function useAdminListingDetail(id: string) {
+  return useQuery({
+    queryKey: adminModerationKeys.listingDetail(id),
+    queryFn: () => adminModerationApi.getListingDetail(id),
+  });
+}
+
 export function useTakedownListing() {
   const queryClient = useQueryClient();
   const { t } = useI18n();
@@ -109,6 +116,21 @@ export function useTakedownListing() {
     meta: { skipGlobalErrorToast: true },
     onSuccess: () => toast.success(t("takedown.done")),
     // Also after a refusal: the listing has changed under the admin.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminModerationKeys.all }),
+  });
+}
+
+export function useRemoveListingVideo() {
+  const queryClient = useQueryClient();
+  const { lang, t } = useI18n();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      adminModerationApi.removeListingVideo(id, reason),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: () => toast.success(t("video.removed")),
+    onError: (error) => toast.error(getUserFriendlyErrorMessage(error, lang)),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: adminModerationKeys.all }),
   });

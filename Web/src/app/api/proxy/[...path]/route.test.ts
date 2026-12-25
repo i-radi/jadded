@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("server-only", () => ({}));
+
 vi.mock("@/config/env", () => ({
   env: {
     API_BASE_URL: "http://api.test/api",
@@ -91,5 +93,94 @@ describe("BFF proxy — user avatars", () => {
     expect(response.headers.get("Content-Type")).toBe("image/png");
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+});
+
+describe("BFF proxy — language", () => {
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["jadded_lang=en", "en"],
+    ["", "ar"],
+  ])("sends the site language, not the browser's (%s)", async (cookie, lang) => {
+    const request = new NextRequest("http://localhost/api/proxy/listings", {
+      headers: { "Accept-Language": "fr-FR", ...(cookie ? { cookie } : {}) },
+    });
+
+    await GET(request, context(["listings"]));
+
+    const init = fetchMock.mock.calls[0]?.[1] as { headers: Headers };
+    expect(init.headers.get("Accept-Language")).toBe(lang);
+  });
+});
+
+describe("BFF proxy — CSV exports (STORY-057)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("forwards the file name and leaves the bytes, BOM included, untouched", async () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x22, 0x61, 0x22, 0x0d, 0x0a]);
+    const disposition = 'attachment; filename="jadded-users-20261225-1200.csv"';
+    fetchMock.mockResolvedValue(
+      new Response(bytes, {
+        status: 200,
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": disposition,
+          "cache-control": "private, no-store",
+        },
+      })
+    );
+
+    const response = await GET(
+      new NextRequest("http://localhost/api/proxy/admin/users/export?search=a"),
+      context(["admin", "users", "export"])
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://api.test/api/admin/users/export?search=a"
+    );
+    expect(response.headers.get("content-disposition")).toBe(disposition);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+});
+
+describe("BFF proxy — listing video (STORY-038)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("gives only the video upload 180 seconds", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    for (const path of ["listings/media/video", "listings/media"]) {
+      await POST(
+        new NextRequest(`http://localhost/api/proxy/${path}`, {
+          method: "POST",
+          body: "x",
+        }),
+        context(path.split("/"))
+      );
+    }
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([180_000, 5000]);
   });
 });

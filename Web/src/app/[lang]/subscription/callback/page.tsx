@@ -1,0 +1,51 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { SubscriptionCallbackView } from "@/features/subscriptions";
+import { getSessionUser } from "@/lib/auth/session";
+import { titleMetadata } from "@/lib/i18n/server";
+
+export const generateMetadata = titleMetadata("page.paymentStatus");
+
+const GUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function CallbackContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ subscriptionId?: string | string[] }>;
+}) {
+  // Not gated on the paid-plans flag: someone returning from the provider must always see the result.
+  const { subscriptionId } = await searchParams;
+  const rawId = Array.isArray(subscriptionId)
+    ? subscriptionId[0]
+    : subscriptionId;
+  const id = rawId && GUID_PATTERN.test(rawId) ? rawId : null;
+
+  const user = await getSessionUser();
+  if (!user) {
+    const returnPath = id
+      ? `/subscription/callback?subscriptionId=${id}`
+      : "/subscription";
+    redirect(`/login?redirect=${encodeURIComponent(returnPath)}`);
+  }
+
+  return <SubscriptionCallbackView subscriptionId={id} />;
+}
+
+export default function SubscriptionCallbackPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subscriptionId?: string | string[] }>;
+}) {
+  return (
+    <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4 py-12">
+      <Suspense
+        fallback={
+          <div className="h-64 w-full max-w-md animate-pulse rounded-xl border border-border bg-muted/40" />
+        }
+      >
+        <CallbackContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}

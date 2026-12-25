@@ -59,6 +59,12 @@ public sealed partial class RejectListingHandler(
         listing.IsFeatured = false;
         listing.UpdatedAt = now;
 
+        // A resubmission needs a new upload.
+        if (await ListingVideos.CurrentAsync(db, listing.Id, cancellationToken) is { } video)
+        {
+            await ListingVideos.RemoveAsync(db, video, reason: null, now, cancellationToken);
+        }
+
         db.AuditLogs.Add(new AuditLogRecord
         {
             Id = Guid.NewGuid(),

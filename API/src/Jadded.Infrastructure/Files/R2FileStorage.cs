@@ -1,4 +1,3 @@
-using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -12,14 +11,19 @@ namespace Jadded.Infrastructure.Files;
 /// Primary cloud object storage backed by Cloudflare R2 (S3-compatible API with $0 egress fees).
 /// Activated when <c>FileStorage:Provider = "r2"</c>.
 /// </summary>
-public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
+public sealed class R2FileStorage : IFileStorage, IPendingUploads, IPrivateFileMover, IDisposable
 {
-    private readonly AmazonS3Client _client;
-    private readonly string _bucket;
+    private readonly IAmazonS3 _client;
+    private readonly BucketRouter _buckets;
     private readonly string _publicBaseUrl;
     private readonly TimeProvider _clock;
 
     public R2FileStorage(IOptions<FileStorageOptions> options, TimeProvider clock)
+        : this(options, clock, null)
+    {
+    }
+
+    internal R2FileStorage(IOptions<FileStorageOptions> options, TimeProvider clock, IAmazonS3? client)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(clock);
@@ -34,7 +38,6 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
                 "FileStorage:R2 (AccountId, Bucket, AccessKeyId, SecretAccessKey) must be configured when FileStorage:Provider is 'r2'.");
         }
 
-        _bucket = r2.Bucket;
         _publicBaseUrl = options.Value.PublicBaseUrl.TrimEnd('/');
         _clock = clock;
 
@@ -47,7 +50,8 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
         };
         var credentials = new BasicAWSCredentials(r2.AccessKeyId, r2.SecretAccessKey);
-        _client = new AmazonS3Client(credentials, config);
+        _client = client ?? new AmazonS3Client(credentials, config);
+        _buckets = new BucketRouter(_client, r2.Bucket, r2.PrivateBucket, unsignedPayload: true);
     }
 
     public bool IsTracking => false;
@@ -58,44 +62,39 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
         ArgumentNullException.ThrowIfNull(content);
 
         var cleanKey = CleanKey(key);
-        var request = new PutObjectRequest
-        {
-            BucketName = _bucket,
-            Key = cleanKey,
-            InputStream = content,
-            ContentType = contentType,
-            DisablePayloadSigning = true,
-            DisableDefaultChecksumValidation = true,
-        };
-        await _client.PutObjectAsync(request, cancellationToken);
+        await _buckets.PutAsync(cleanKey, content, contentType, cancellationToken);
         return cleanKey;
     }
 
-    public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default) =>
+        _buckets.OpenReadAsync(CleanKey(key), cancellationToken);
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
+        _buckets.DeleteAsync(CleanKey(key), cancellationToken);
+
+    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var response = await _client.GetObjectAsync(_bucket, CleanKey(key), cancellationToken);
-            return response.ResponseStream;
-        }
-        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+        var clean = CleanKey(prefix);
+        ArgumentException.ThrowIfNullOrWhiteSpace(clean, nameof(prefix));
+        return _buckets.ListKeysAsync(clean, cancellationToken);
     }
 
-    public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
-    {
-        await _client.DeleteObjectAsync(_bucket, CleanKey(key), cancellationToken);
-    }
+    public Task<PrivateFileMoveResult> MoveToPrivateAsync(CancellationToken cancellationToken = default) =>
+        _buckets.MoveToPrivateAsync(cancellationToken);
 
     public UploadTicket? CreatePresignedUpload(string key, string contentType, TimeSpan lifetime)
     {
         var cleanKey = CleanKey(key);
+        if (_buckets.WriteBucket(cleanKey) is not { } bucket)
+        {
+            return null;
+        }
+
         var expires = _clock.GetUtcNow().Add(lifetime).UtcDateTime;
         var request = new GetPreSignedUrlRequest
         {
-            BucketName = _bucket,
+            BucketName = bucket,
             Key = cleanKey,
             Verb = HttpVerb.PUT,
             ContentType = contentType,
@@ -114,9 +113,14 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
 
     public string? CreatePresignedDownload(string key, TimeSpan lifetime)
     {
+        if (_buckets.WriteBucket(CleanKey(key)) is not { } bucket)
+        {
+            return null;
+        }
+
         var request = new GetPreSignedUrlRequest
         {
-            BucketName = _bucket,
+            BucketName = bucket,
             Key = CleanKey(key),
             Verb = HttpVerb.GET,
             Expires = _clock.GetUtcNow().Add(lifetime).UtcDateTime,
@@ -125,7 +129,9 @@ public sealed class R2FileStorage : IFileStorage, IPendingUploads, IDisposable
     }
 
     public string? GetPublicUrl(string key) =>
-        string.IsNullOrWhiteSpace(_publicBaseUrl) ? null : $"{_publicBaseUrl}/{CleanKey(key)}";
+        string.IsNullOrWhiteSpace(_publicBaseUrl) || PrivateFileKeys.IsPrivate(key)
+            ? null
+            : $"{_publicBaseUrl}/{CleanKey(key)}";
 
     public Task ConfirmAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
 

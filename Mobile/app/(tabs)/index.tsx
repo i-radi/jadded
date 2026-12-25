@@ -29,6 +29,7 @@ import { useI18n } from '@/contexts/I18nContext'
 import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { useFavoriteToggle } from '@/hooks/useFavoriteToggle'
 import { usePagedList } from '@/hooks/usePagedList'
+import { subscribeBlockChanged } from '@/lib/blocks-events'
 import { subscribeFavoriteChanged } from '@/lib/favorites-events'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import {
@@ -127,6 +128,8 @@ export default function DiscoveryFeedScreen() {
         maxPrice: parsePriceInput(filters.maxPrice),
         individualsOnly,
         search,
+        sort: filters.sort,
+        hasVideo: filters.hasVideo,
         page,
         pageSize,
       }),
@@ -151,6 +154,15 @@ export default function DiscoveryFeedScreen() {
         setItems((prev) => prev.map((item) => (item.id === listingId ? { ...item, isFavorite } : item)))
       }),
     [setItems],
+  )
+
+  // A block or unblock changes which sellers the server returns.
+  useEffect(
+    () =>
+      subscribeBlockChanged(() => {
+        if (settled) void refresh()
+      }),
+    [refresh, settled],
   )
 
   const { toggleFavorite, busyIds } = useFavoriteToggle('/(tabs)')

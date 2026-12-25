@@ -33,6 +33,7 @@ import type {
   AdminUser,
   SetListingLimitBody,
 } from "@/features/admin-users/types";
+import { formatDate } from "@/lib/i18n/format";
 
 const TEXTAREA_CLASSES =
   "flex min-h-[88px] w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -174,7 +175,7 @@ export function SetListingLimitModal({
             {user.listingLimitOverride != null
               ? `${user.listingLimitOverride} (${
                   user.listingLimitOverrideUntil
-                    ? new Date(user.listingLimitOverrideUntil).toLocaleDateString()
+                    ? formatDate(user.listingLimitOverrideUntil, lang)
                     : "—"
                 })`
               : t("adminUsers.noOverride")}
@@ -312,6 +313,21 @@ export function RemoveListingLimitModal(
   );
 }
 
+export function DeleteUserAccountModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.deleteAccountAction")}
+      description={t("adminUsers.deleteAccountDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.deleteAccountConfirm")}
+    />
+  );
+}
+
 export function MakeIndividualModal(props: ModalProps<string>) {
   const { t } = useI18n();
   const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
@@ -324,5 +340,69 @@ export function MakeIndividualModal(props: ModalProps<string>) {
       label={t("adminUsers.reasonLabel")}
       confirmLabel={t("adminUsers.makeIndividualConfirm")}
     />
+  );
+}
+
+export function VerifyPhoneModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.verifyPhoneAction")}
+      description={t("adminUsers.verifyPhoneDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.verifyPhoneAction")}
+    />
+  );
+}
+
+export function ClearPhoneModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.clearPhoneAction")}
+      description={t("adminUsers.clearPhoneDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.clearPhoneAction")}
+    />
+  );
+}
+
+export function MakeMerchantModal({
+  user,
+  isPending,
+  onClose,
+  onConfirm,
+}: Omit<ModalProps<void>, "onConfirm"> & { onConfirm: () => Promise<unknown> }) {
+  const { lang, t } = useI18n();
+  const form = useForm();
+  const onSubmit = form.handleSubmit(async () => {
+    try {
+      await onConfirm();
+      onClose();
+    } catch (error) {
+      form.setError("root", {
+        message: getUserFriendlyErrorMessage(error, lang),
+      });
+    }
+  });
+
+  return (
+    <ActionModal
+      title={t("adminUsers.makeMerchantTitle")}
+      description={`${user.fullName} (${user.email})`}
+      confirmLabel={t("adminUsers.makeMerchantConfirm")}
+      error={form.formState.errors.root?.message}
+      isPending={isPending}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    >
+      <p className="text-sm">{t("adminUsers.makeMerchantDesc")}</p>
+    </ActionModal>
   );
 }

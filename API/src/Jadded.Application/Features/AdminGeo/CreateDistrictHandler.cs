@@ -72,6 +72,7 @@ public sealed class CreateDistrictHandler(
             CreatedAt = now,
             UpdatedAt = now,
         };
+        await SlugRedirects.ReleaseAsync(db, SlugRedirect.District, district.Slug, cancellationToken);
         db.Districts.Add(district);
         db.AuditLogs.Add(DistrictRules.Audit(currentUser.Id, "DISTRICT_CREATED", district, null, now));
 

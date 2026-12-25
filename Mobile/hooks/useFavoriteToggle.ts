@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import { Alert } from 'react-native'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
 import { isAuthRequiredError, useLoginRedirect } from '@/hooks/useLoginRedirect'
 import { ApiRequestError } from '@/lib/api/http'
 import { emitFavoriteChanged } from '@/lib/favorites-events'
 import { setFavorite } from '@/lib/services/favorites.service'
+import { notify } from '@/lib/ui/dialog'
 
 /**
  * Heart toggle shared by the feed, the favorites list and the detail screen.
@@ -37,10 +37,12 @@ export function useFavoriteToggle(returnTo: string) {
         emitFavoriteChanged(listingId, currentlyFavorite)
         if (isAuthRequiredError(err)) {
           goToLogin(returnTo)
+        } else if (err instanceof ApiRequestError && err.code === 'SELLER_BLOCKED_BY_YOU') {
+          void notify({ title: t('block.err.blockedByYou'), okLabel: t('common.ok') })
         } else if (err instanceof ApiRequestError && err.code === 'LISTING_NOT_FOUND') {
-          Alert.alert(t('discovery.errListingGone'))
+          void notify({ title: t('discovery.errListingGone'), okLabel: t('common.ok') })
         } else {
-          Alert.alert(t('common.errorGeneric'))
+          void notify({ title: t('common.errorGeneric'), okLabel: t('common.ok') })
         }
       } finally {
         inFlight.current.delete(listingId)

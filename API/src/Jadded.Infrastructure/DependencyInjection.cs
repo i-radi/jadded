@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddSingleton<IExcelExporter>(sp => sp.GetRequiredService<ClosedXmlExcelService>());
         services.AddSingleton<IExcelImporter>(sp => sp.GetRequiredService<ClosedXmlExcelService>());
         services.AddSingleton<IPdfDocumentRenderer, QuestPdfDocumentRenderer>();
+        services.AddSingleton<Jadded.Application.Files.IImageProcessor, Jadded.Infrastructure.Files.SkiaImageProcessor>();
 
         services.AddSingleton<IFileStorage>(sp =>
         {
@@ -62,6 +63,9 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<IPendingUploads>(sp => (IPendingUploads)sp.GetRequiredService<IFileStorage>());
+        services.AddSingleton<IPrivateFileMover>(sp =>
+            sp.GetRequiredService<IFileStorage>() as IPrivateFileMover ?? new NoPrivateFileMover());
+        services.AddHostedService<PrivateStorageStartupCheck>();
     }
 
     private static void AddEmailServices(IServiceCollection services)
@@ -144,6 +148,10 @@ public static class DependencyInjection
         services.AddTransient<IPushSender, ExpoPushSender>();
         services.AddTransient<IWhatsappGateway, MetaWhatsappGateway>();
         services.AddSingleton<IExternalIdentityVerifier, ExternalIdentityVerifier>();
+        services.AddRefitClient<IAppleAuthRefitApi>()
+            .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://appleid.apple.com"))
+            .AddExternalHttpDefaults(enableRetries: false, logBodies: false);
+        services.AddSingleton<IAppleTokenRevoker, AppleTokenRevoker>();
         services.AddTransient<IAiClient, OpenRouterClient>();
         services.AddTransient<IExchangeRateProvider, FrankfurterExchangeRateProvider>();
     }
@@ -209,4 +217,11 @@ public static class DependencyInjection
             new PaymobSendPayoutAdapter(paymobApi, opts.Value.PaymobKsa, "paymob_ksa"),
             sp.GetRequiredService<StubPayoutProviderAdapter>());
     }
+}
+
+/// <summary>Local storage has a single root that is never published, so there is nothing to move.</summary>
+internal sealed class NoPrivateFileMover : IPrivateFileMover
+{
+    public Task<PrivateFileMoveResult> MoveToPrivateAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new PrivateFileMoveResult(0, 0));
 }

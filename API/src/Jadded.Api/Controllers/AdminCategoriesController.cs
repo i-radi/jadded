@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
 using Jadded.Application.Common;
@@ -12,6 +13,20 @@ namespace Jadded.Api.Controllers;
 [Authorize(Roles = UserRoles.Admin)]
 public sealed class AdminCategoriesController : AppControllerBase
 {
+    [HttpGet("export")]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Export(
+        [FromQuery] string? search = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
+        [FromQuery] List<ColumnFilterRule>? filters = null,
+        [FromQuery] Guid? parentId = null,
+        CancellationToken ct = default) =>
+        CsvResult(await Mediator.Send(new ExportAdminCategoriesRequest(new ListAdminCategoriesPagedRequest(1, 1, search, sortBy, sortDir, filters, parentId)), ct));
+
     [HttpGet("paged")]
     [ProducesResponseType<ApiResponse<PagedResult<AdminCategorySummaryDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListPaged(
@@ -46,7 +61,8 @@ public sealed class AdminCategoriesController : AppControllerBase
                 body.AutoApproveMaxPriceEgp,
                 body.ForceAdminReview,
                 body.IsActive,
-                body.DisplayOrder),
+                body.DisplayOrder,
+                body.AllowsVideo),
             ct));
 
     [HttpPut("{id:guid}")]
@@ -69,7 +85,8 @@ public sealed class AdminCategoriesController : AppControllerBase
                 body.AutoApproveMaxPriceEgp,
                 body.ForceAdminReview,
                 body.IsActive,
-                body.DisplayOrder),
+                body.DisplayOrder,
+                body.AllowsVideo),
             ct));
 
     [HttpPatch("{id:guid}/status")]

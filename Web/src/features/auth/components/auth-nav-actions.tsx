@@ -35,7 +35,7 @@ export function AuthNavActions() {
       (Array.isArray(user.roles) && user.roles.includes("Admin"));
 
     return (
-      <div className="flex items-center gap-2">
+      <div data-signed-in className="flex items-center gap-2">
         <Link
           href="/sell"
           className={buttonVariants({ size: "sm" })}
@@ -46,9 +46,10 @@ export function AuthNavActions() {
         <Link
           href="/my-listings"
           className={buttonVariants({ variant: "ghost", size: "sm" })}
+          aria-label={t("nav.myListings")}
         >
           <List className="size-4" />
-          <span className="hidden md:inline">{t("nav.myListings")}</span>
+          <span className="hidden 2xl:inline">{t("nav.myListings")}</span>
         </Link>
         <Link
           href="/favorites"
@@ -56,7 +57,7 @@ export function AuthNavActions() {
           aria-label={t("nav.favorites")}
         >
           <Heart className="size-4" />
-          <span className="hidden md:inline">{t("nav.favorites")}</span>
+          <span className="hidden 2xl:inline">{t("nav.favorites")}</span>
         </Link>
         {paidPlansEnabled ? (
           <Link
@@ -65,21 +66,22 @@ export function AuthNavActions() {
             aria-label={t("nav.mySubscription")}
           >
             <Crown className="size-4" />
-            <span className="hidden xl:inline">{t("nav.mySubscription")}</span>
+            <span className="hidden 2xl:inline">{t("nav.mySubscription")}</span>
           </Link>
         ) : null}
         {isAdmin ? (
           <Link
             href="/admin"
+            aria-label={t("nav.adminPortal")}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <ShieldCheck className="size-4 text-primary" />
-            <span>{t("nav.adminPortal")}</span>
+            <span className="hidden 2xl:inline">{t("nav.adminPortal")}</span>
           </Link>
         ) : null}
         <Link
           href="/account"
-          className="hidden items-center gap-1.5 rounded-full bg-secondary py-1 ps-1 pe-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-full bg-secondary py-1 ps-1 pe-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 sm:inline-flex max-2xl:pe-1"
         >
           <UserAvatar
             name={user.fullName}
@@ -87,9 +89,9 @@ export function AuthNavActions() {
             size="sm"
             className="bg-background"
           />
-          <span data-clarity-mask="true">{user.fullName}</span>
+          <span data-clarity-mask="true" className="sr-only 2xl:not-sr-only">{user.fullName}</span>
           {user.isVerifiedMerchant ? (
-            <Badge variant="default" className="ms-1 gap-1 px-1.5 py-0 text-[10px]">
+            <Badge variant="default" className="ms-1 hidden gap-1 px-1.5 py-0 text-[10px] xl:inline-flex">
               <BadgeCheck className="size-3" />
               {t("auth.verifiedMerchant")}
             </Badge>
@@ -102,7 +104,7 @@ export function AuthNavActions() {
           disabled={logoutMutation.isPending}
         >
           <LogOut className="size-4 rtl:rotate-180" />
-          <span>{t("nav.signOut")}</span>
+          <span className="sr-only 2xl:not-sr-only">{t("nav.signOut")}</span>
         </Button>
       </div>
     );

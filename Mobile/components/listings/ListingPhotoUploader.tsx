@@ -112,7 +112,7 @@ export function ListingPhotoUploader({
             setErrorMsg(t('listings.photos.invalidFileType'))
             break
           default:
-            setErrorMsg(err.message || t('listings.photos.uploadFailed'))
+            setErrorMsg(err.code === 'NETWORK_ERROR' ? err.message : t('listings.photos.uploadFailed'))
         }
       } else {
         setErrorMsg(t('listings.photos.uploadFailed'))

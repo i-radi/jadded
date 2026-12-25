@@ -5,6 +5,10 @@ import type {
   PendingSubscription,
   SubscriptionPlan,
 } from "@/features/subscriptions/types";
+import {
+  formatDate as formatCairoDate,
+  formatNumber,
+} from "@/lib/i18n/format";
 
 export const STARTER_PLAN_CODE = "starter";
 export const PROOF_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -52,9 +56,7 @@ export function isPromoPlan(
 }
 
 export function formatEgp(amount: number, lang: WebLang): string {
-  return amount.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
-    maximumFractionDigits: 2,
-  });
+  return formatNumber(amount, lang, { maximumFractionDigits: 2 });
 }
 
 export function formatDate(
@@ -62,9 +64,7 @@ export function formatDate(
   lang: WebLang
 ): string {
   if (!iso) return "";
-  const time = Date.parse(iso);
-  if (Number.isNaN(time)) return "";
-  return new Date(time).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", {
+  return formatCairoDate(iso, lang, {
     year: "numeric",
     month: "short",
     day: "numeric",

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -28,8 +28,10 @@ import {
   type MySubscription,
 } from '@/lib/services/subscriptions.service'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
+import { confirm } from '@/lib/ui/dialog'
+import { describeApiError } from '@/lib/utils/auth-errors'
 import { formatShortDate } from '@/lib/utils/format'
-import { isPastExpiry, sellerDisplayStatus } from '@/lib/utils/listing-display'
+import { formatPriceNumber, isPastExpiry, sellerDisplayStatus } from '@/lib/utils/listing-display'
 import { describeSubscriptionError, errorCodeOf } from '@/lib/utils/subscription-errors'
 
 const STATUS_FILTERS: Array<ListingStatus | 'All'> = [
@@ -62,7 +64,6 @@ export default function MyListingsScreen() {
   const router = useRouter()
   const { t, lang, isRTL } = useI18n()
   const { paidPlansEnabled } = usePublicConfig()
-  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
 
   const [subscription, setSubscription] = useState<MySubscription | null>(null)
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null)
@@ -91,7 +92,7 @@ export default function MyListingsScreen() {
       setSubscription(sub)
       setItems(page.items)
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
+      setErrorMsg(describeApiError(err, t))
     } finally {
       setLoading(false)
     }
@@ -113,7 +114,7 @@ export default function MyListingsScreen() {
           ? t('listings.create.errQuotaLimit', { max: quota.maxActiveListings })
           : t('listings.create.errQuotaExceeded')
       default:
-        return err instanceof Error ? err.message : t('common.errorGeneric')
+        return describeApiError(err, t)
     }
   }
 
@@ -135,27 +136,27 @@ export default function MyListingsScreen() {
     }
   }
 
-  const handleMarkSold = (id: string) => {
-    Alert.alert(t('listings.mine.markSoldConfirmTitle'), t('listings.mine.markSoldConfirmMsg'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.confirm'),
-        onPress: () => {
-          void (async () => {
-            setBusyId(id)
-            setErrorMsg(null)
-            try {
-              await markListingSold(id)
-              await loadData()
-            } catch (err) {
-              setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
-            } finally {
-              setBusyId(null)
-            }
-          })()
-        },
-      },
-    ])
+  const runConfirmed = async (id: string, action: (id: string) => Promise<void>) => {
+    setBusyId(id)
+    setErrorMsg(null)
+    try {
+      await action(id)
+      await loadData()
+    } catch (err) {
+      setErrorMsg(describeApiError(err, t))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleMarkSold = async (id: string) => {
+    const agreed = await confirm({
+      title: t('listings.mine.markSoldConfirmTitle'),
+      message: t('listings.mine.markSoldConfirmMsg'),
+      confirmLabel: t('common.confirm'),
+      cancelLabel: t('common.cancel'),
+    })
+    if (agreed) await runConfirmed(id, markListingSold)
   }
 
   const goToPricing = () => router.push('/subscription/pricing' as Href)
@@ -168,17 +169,20 @@ export default function MyListingsScreen() {
       const res = await boostListing(id)
       setNoticeMsg(
         t('boost.success', {
-          date: formatShortDate(res.featuredUntil, dateLocale),
+          date: formatShortDate(res.featuredUntil, lang),
           remaining: res.boostsRemaining,
         }),
       )
       await loadData()
     } catch (err) {
       if (errorCodeOf(err) === 'BOOST_NOT_AVAILABLE') {
-        Alert.alert(t('boost.unavailableTitle'), t('boost.err.notAvailable'), [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('boost.viewPlans'), onPress: goToPricing },
-        ])
+        const viewPlans = await confirm({
+          title: t('boost.unavailableTitle'),
+          message: t('boost.err.notAvailable'),
+          confirmLabel: t('boost.viewPlans'),
+          cancelLabel: t('common.cancel'),
+        })
+        if (viewPlans) goToPricing()
       } else {
         setErrorMsg(describeSubscriptionError(err, t))
       }
@@ -187,38 +191,28 @@ export default function MyListingsScreen() {
     }
   }
 
-  const handleBoost = (id: string) => {
+  const handleBoost = async (id: string) => {
     const message = subscription
       ? t('boost.confirmMsgRemaining', { remaining: subscription.boostsRemaining })
       : t('boost.confirmMsg')
-    Alert.alert(t('boost.confirmTitle'), message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('boost.action'), onPress: () => void runBoost(id) },
-    ])
+    const agreed = await confirm({
+      title: t('boost.confirmTitle'),
+      message,
+      confirmLabel: t('boost.action'),
+      cancelLabel: t('common.cancel'),
+    })
+    if (agreed) await runBoost(id)
   }
 
-  const handleDelete = (id: string) => {
-    Alert.alert(t('listings.mine.deleteConfirmTitle'), t('listings.mine.deleteConfirmMsg'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.delete'),
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            setBusyId(id)
-            setErrorMsg(null)
-            try {
-              await deleteListing(id)
-              await loadData()
-            } catch (err) {
-              setErrorMsg(err instanceof Error ? err.message : t('common.errorGeneric'))
-            } finally {
-              setBusyId(null)
-            }
-          })()
-        },
-      },
-    ])
+  const handleDelete = async (id: string) => {
+    const agreed = await confirm({
+      title: t('listings.mine.deleteConfirmTitle'),
+      message: t('listings.mine.deleteConfirmMsg'),
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    })
+    if (agreed) await runConfirmed(id, deleteListing)
   }
 
   return (
@@ -323,7 +317,7 @@ export default function MyListingsScreen() {
                     <Text style={[s.itemTitle, rtlText(isRTL)]} numberOfLines={2}>
                       {item.title}
                     </Text>
-                    <Text style={[s.price, rtlText(isRTL)]}>{item.priceEgp} EGP</Text>
+                    <Text style={[s.price, rtlText(isRTL)]}>{t('discovery.priceEgp', { price: formatPriceNumber(item.priceEgp) })}</Text>
                     <View style={s.badgeRow}>
                       <Badge label={t(`listings.status.${status}`)} tone={statusTone(status)} />
                       <Badge label={t(`listings.create.condition.${item.condition}`)} tone="neutral" />
@@ -332,14 +326,14 @@ export default function MyListingsScreen() {
                     {item.expiresAt ? (
                       <Text style={[s.expiryTxt, rtlText(isRTL)]}>
                         {t(expired ? 'listings.mine.expiredOn' : 'listings.mine.expiresOn', {
-                          date: formatShortDate(item.expiresAt, dateLocale),
+                          date: formatShortDate(item.expiresAt, lang),
                         })}
                       </Text>
                     ) : null}
                     {featured?.featuredUntil ? (
                       <Text style={[s.featuredTxt, rtlText(isRTL)]}>
                         {t('subscription.featuredUntil', {
-                          date: formatShortDate(featured.featuredUntil, dateLocale),
+                          date: formatShortDate(featured.featuredUntil, lang),
                         })}
                       </Text>
                     ) : null}
@@ -408,7 +402,8 @@ export default function MyListingsScreen() {
                     <TouchableOpacity
                       style={[s.actionChip, s.primaryChip]}
                       disabled={isBusy}
-                      onPress={() => handleMarkSold(item.id)}
+                      onPress={() => void handleMarkSold(item.id)}
+                      testID={`mark-sold-${item.id}`}
                     >
                       <Text style={s.primaryChipTxt}>{t('listings.mine.markSold')}</Text>
                     </TouchableOpacity>
@@ -417,7 +412,7 @@ export default function MyListingsScreen() {
                     <TouchableOpacity
                       style={[s.actionChip, s.boostChip]}
                       disabled={isBusy}
-                      onPress={() => handleBoost(item.id)}
+                      onPress={() => void handleBoost(item.id)}
                       testID={`boost-listing-${item.id}`}
                     >
                       <Text style={s.boostChipTxt}>{t('boost.action')}</Text>
@@ -427,7 +422,8 @@ export default function MyListingsScreen() {
                     <TouchableOpacity
                       style={[s.actionChip, s.dangerChip]}
                       disabled={isBusy}
-                      onPress={() => handleDelete(item.id)}
+                      onPress={() => void handleDelete(item.id)}
+                      testID={`delete-listing-${item.id}`}
                     >
                       <Text style={s.dangerChipTxt}>{t('listings.mine.delete')}</Text>
                     </TouchableOpacity>

@@ -22,7 +22,8 @@ public sealed record AdminCategorySummaryDto(
     bool ForceAdminReview,
     bool IsActive,
     int DisplayOrder,
-    int ChildCount);
+    int ChildCount,
+    bool AllowsVideo = false);
 
 public sealed record CreateCategoryBody(
     Guid? ParentId,
@@ -35,7 +36,8 @@ public sealed record CreateCategoryBody(
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
     bool? IsActive = null,
-    int DisplayOrder = 100);
+    int DisplayOrder = 100,
+    bool? AllowsVideo = null);
 
 public sealed record UpdateCategoryBody(
     Guid? ParentId,
@@ -48,7 +50,8 @@ public sealed record UpdateCategoryBody(
     decimal AutoApproveMaxPriceEgp,
     bool ForceAdminReview,
     bool? IsActive = null,
-    int DisplayOrder = 100);
+    int DisplayOrder = 100,
+    bool? AllowsVideo = null);
 
 public sealed record ToggleCategoryStatusBody(bool IsActive);
 
@@ -70,6 +73,7 @@ internal sealed class AdminCategoryQueryRow
     public bool IsActive { get; init; }
     public int DisplayOrder { get; init; }
     public int ChildCount { get; init; }
+    public bool AllowsVideo { get; init; }
 
     public AdminCategorySummaryDto ToDto() =>
         new(
@@ -88,7 +92,8 @@ internal sealed class AdminCategoryQueryRow
             ForceAdminReview,
             IsActive,
             DisplayOrder,
-            ChildCount);
+            ChildCount,
+            AllowsVideo);
 }
 
 internal static class AdminCategoryDataTableMap

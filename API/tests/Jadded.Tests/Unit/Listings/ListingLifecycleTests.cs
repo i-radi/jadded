@@ -306,7 +306,7 @@ public sealed class ListingLifecycleTests
     }
 
     private static Task<Application.Common.Bases.Response<ListingDetailDto>> Update(DiscoveryWorld world, Listing listing) =>
-        new UpdateListingHandler(world.Db, Owner(world), world.Clock).Handle(
+        new UpdateListingHandler(world.Db, Owner(world), world.Clock, new Jadded.Tests.Unit.Subscriptions.FakeFileStorage()).Handle(
             new UpdateListingRequest(listing.Id, listing.CategoryId, listing.DistrictId, "New title", "A long enough description",
                 5000m, false, listing.Condition, null, false, "{}", []),
             CancellationToken.None);

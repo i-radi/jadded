@@ -32,6 +32,11 @@ import {
   resolveIndividualsOnly,
   type FeedGeoScope,
 } from "@/features/listings/schemas/feed-search-params";
+import type {
+  PagedResult,
+  PublicFeedQuery,
+  PublicListingSummary,
+} from "@/features/listings/types";
 import { getTotalPages } from "@/features/listings/utils/discovery-utils";
 
 const FEED_SECTION_ID = "catalog-section";
@@ -53,8 +58,40 @@ function useHydrated(): boolean {
   );
 }
 
+export interface InitialFeed {
+  /** Scope the server rendered: the default one a first visit asks for. */
+  individualsOnly: boolean;
+  governorateId?: string;
+  data: PagedResult<PublicListingSummary>;
+}
+
 interface ListingsFeedProps {
   isAuthenticated: boolean;
+  initial?: InitialFeed;
+}
+
+const SUBTITLE_KEYS = {
+  nearest: "discover.subtitle",
+  newest: "discover.subtitleNewest",
+  price_asc: "discover.subtitlePriceAsc",
+  price_desc: "discover.subtitlePriceDesc",
+} as const;
+
+function matchesInitial(query: PublicFeedQuery, initial: InitialFeed) {
+  return (
+    query.page === 1 &&
+    (query.governorateId === undefined ||
+      query.governorateId === initial.governorateId) &&
+    !query.districtId &&
+    !query.categoryId &&
+    !query.condition &&
+    query.minPrice === undefined &&
+    query.maxPrice === undefined &&
+    !query.search &&
+    !query.sort &&
+    !query.hasVideo &&
+    Boolean(query.individualsOnly) === initial.individualsOnly
+  );
 }
 
 /**
@@ -62,7 +99,7 @@ interface ListingsFeedProps {
  * nuqs; the geo scope comes from the header geo selector (persisted store,
  * API defaults to Alexandria when nothing is chosen yet).
  */
-export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
+export function ListingsFeed({ isAuthenticated, initial }: ListingsFeedProps) {
   const { lang, t } = useI18n();
   const hydrated = useHydrated();
   const [urlFilters, setFilters] = useQueryStates(feedSearchParams);
@@ -74,7 +111,10 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
   const individualsOnly = resolveIndividualsOnly(
     urlFilters.individuals,
     hydrated ? storedIndividuals : null,
-    config.individualsOnlyDefault
+    // While the config loads, the server has already told us its default.
+    isConfigLoading && initial
+      ? initial.individualsOnly
+      : config.individualsOnlyDefault
   );
   const filters = { ...urlFilters, individuals: individualsOnly };
   // Don't query before we know whether the server default applies.
@@ -134,7 +174,8 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
   const feed = useListingsFeed(
     query,
     isAuthenticated ? "member" : "guest",
-    hydrated && individualsKnown
+    hydrated && individualsKnown,
+    initial && matchesInitial(query, initial) ? initial.data : undefined
   );
 
   const handleFilterChange = useCallback(
@@ -185,7 +226,7 @@ export function ListingsFeed({ isAuthenticated }: ListingsFeedProps) {
           {t("discover.title")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {t("discover.subtitle")}
+          {t(SUBTITLE_KEYS[filters.sort ?? "nearest"])}
         </p>
       </div>
 

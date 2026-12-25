@@ -284,6 +284,25 @@ describe('listings.service', () => {
       expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/listings$/)
     })
 
+    it('listPublicListings sends a sort only when it is not the default', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ success: true, data: { items: [] } }),
+      } as unknown as Response)
+
+      await listPublicListings({ sort: 'price_asc' })
+      await listPublicListings({ sort: 'nearest' })
+      await listPublicListings({ hasVideo: true })
+
+      const urls = (global.fetch as jest.Mock).mock.calls.map((call) => String(call[0]))
+      expect(urls[0]).toContain('sort=price_asc')
+      expect(urls[1]).not.toContain('sort=')
+      expect(urls[1]).not.toContain('hasVideo')
+      expect(urls[2]).toContain('hasVideo=true')
+    })
+
     it('listPublicListings caps search at 100 characters', async () => {
       global.fetch = mockOk({ items: [], page: 1, pageSize: 20, totalCount: 0 })
 

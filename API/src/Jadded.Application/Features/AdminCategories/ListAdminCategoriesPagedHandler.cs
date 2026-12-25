@@ -74,6 +74,7 @@ public sealed class ListAdminCategoriesPagedHandler(IApplicationDBContext db)
             MinAllowedPriceEgp = c.MinAllowedPriceEgp,
             AutoApproveMaxPriceEgp = c.AutoApproveMaxPriceEgp,
             ForceAdminReview = c.ForceAdminReview,
+            AllowsVideo = c.AllowsVideo,
             IsActive = c.IsActive,
             DisplayOrder = c.DisplayOrder,
             ChildCount = db.Categories.Count(child => child.ParentId == c.Id),

@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -15,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/hooks/use-i18n";
+import { AdminListingVideo } from "@/features/admin-moderation/components/admin-listing-video";
 import { resolveModerationMediaUrl } from "@/features/admin-moderation/api/admin-moderation-api";
 import {
   useApproveListing,
@@ -23,6 +25,7 @@ import {
   useRequestListingRevision,
 } from "@/features/admin-moderation/hooks/use-admin-moderation";
 import type { ModerationQueueItem } from "@/features/admin-moderation/types";
+import { formatNumber } from "@/lib/i18n/format";
 
 interface ModerationReviewDrawerProps {
   item: ModerationQueueItem;
@@ -170,8 +173,12 @@ export function ModerationReviewDrawer({
                         key={photo.storageKey}
                         className="aspect-square overflow-hidden rounded-lg border border-border bg-muted"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy image */}
-                        <img
+                        <ThumbnailImage
+                          thumbnailSrc={
+                            photo.thumbnailUrl
+                              ? resolveModerationMediaUrl(photo.thumbnailUrl)
+                              : null
+                          }
                           src={resolveModerationMediaUrl(photo.url)}
                           alt={`${detail.title} ${idx + 1}`}
                           className="size-full object-cover"
@@ -182,9 +189,18 @@ export function ModerationReviewDrawer({
                 </div>
               ) : null}
 
+              {detail.hasVideo ? (
+                <AdminListingVideo
+                  listingId={detail.id}
+                  title={detail.title}
+                  durationSeconds={detail.videoDurationSeconds}
+                  sizeBytes={detail.videoSizeBytes}
+                />
+              ) : null}
+
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
                 <span dir="ltr" className="font-mono text-lg font-bold text-primary">
-                  {detail.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+                  {formatNumber(detail.priceEgp, lang)} {t("adminCategories.egp")}
                 </span>
                 <Badge variant="outline">{detail.condition}</Badge>
                 {detail.isNegotiable ? (

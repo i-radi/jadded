@@ -10,11 +10,13 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { TranslateFn } from "@/lib/i18n";
+import type { TranslateFn, WebLang } from "@/lib/i18n";
 import type { AdminUser } from "@/features/admin-users/types";
+import { formatDate } from "@/lib/i18n/format";
 
 interface AdminUserColumnActions {
   t: TranslateFn;
+  lang: WebLang;
   currentUserId?: string;
   onVerifyMerchant: (user: AdminUser, verified: boolean) => void;
   onReclassifyMerchant: (user: AdminUser) => void;
@@ -24,6 +26,9 @@ interface AdminUserColumnActions {
   onSetListingLimit: (user: AdminUser) => void;
   onRemoveListingLimit: (user: AdminUser) => void;
   onMakeIndividual: (user: AdminUser) => void;
+  onVerifyPhone: (user: AdminUser) => void;
+  onClearPhone: (user: AdminUser) => void;
+  onDeleteAccount: (user: AdminUser) => void;
   isBusy?: boolean;
 }
 
@@ -33,11 +38,11 @@ export function getAdminUserColumns(
   return [
     {
       accessorKey: "fullName",
-      header: "الاسم",
+      header: actions.t("adminUsers.colName"),
       meta: {
-        label: "الاسم",
+        label: actions.t("adminUsers.colName"),
         filterVariant: "text",
-        filterPlaceholder: "بحث بالاسم...",
+        filterPlaceholder: actions.t("adminUsers.searchByName"),
       },
       cell: ({ row }) => (
         <div className="min-w-[160px] text-start">
@@ -48,27 +53,32 @@ export function getAdminUserColumns(
     },
     {
       accessorKey: "phoneNumber",
-      header: "الموبايل / واتساب",
+      header: actions.t("adminUsers.colPhone"),
       meta: {
-        label: "الموبايل",
+        label: actions.t("adminUsers.colPhoneShort"),
         filterVariant: "text",
-        filterPlaceholder: "بحث بالرقم...",
+        filterPlaceholder: actions.t("adminUsers.searchByPhone"),
       },
       cell: ({ row }) => (
-        <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {row.original.phoneNumber ?? "—"}
-        </span>
+        <div className="space-y-1 text-start">
+          <span dir="ltr" className="font-mono text-xs text-muted-foreground">
+            {row.original.phoneNumber ?? "—"}
+          </span>
+          {row.original.phoneNumber && row.original.isPhoneVerified ? (
+            <Badge variant="secondary">{actions.t("account.phoneVerified")}</Badge>
+          ) : null}
+        </div>
       ),
     },
     {
       accessorKey: "accountType",
-      header: "نوع الحساب",
+      header: actions.t("adminUsers.colAccountType"),
       meta: {
-        label: "نوع الحساب",
+        label: actions.t("adminUsers.colAccountType"),
         filterVariant: "select",
         filterOptions: [
-          { label: "فرد (من بيت لبيت)", value: "Individual" },
-          { label: "تاجر / معرض", value: "Merchant" },
+          { label: actions.t("adminUsers.filterIndividual"), value: "Individual" },
+          { label: actions.t("adminUsers.filterMerchant"), value: "Merchant" },
         ],
       },
       cell: ({ row }) => {
@@ -76,7 +86,9 @@ export function getAdminUserColumns(
         return (
           <div className="space-y-1 text-start">
             <Badge variant={isMerchant ? "default" : "secondary"}>
-              {isMerchant ? "تاجر" : "فرد"}
+              {isMerchant
+                ? actions.t("adminUsers.typeMerchant")
+                : actions.t("adminUsers.typeIndividual")}
             </Badge>
             {row.original.showroomName ? (
               <p className="text-xs text-muted-foreground">
@@ -89,19 +101,21 @@ export function getAdminUserColumns(
     },
     {
       accessorKey: "isVerifiedMerchant",
-      header: "توثيق التاجر",
+      header: actions.t("adminUsers.colMerchantVerification"),
       meta: {
-        label: "توثيق التاجر",
+        label: actions.t("adminUsers.colMerchantVerification"),
         filterVariant: "boolean",
       },
       cell: ({ row }) =>
         row.original.isVerifiedMerchant ? (
           <Badge className="gap-1">
             <BadgeCheck className="size-3.5" />
-            تاجر موثّق
+            {actions.t("adminUsers.merchantVerified")}
           </Badge>
         ) : (
-          <span className="text-xs text-muted-foreground">غير موثّق</span>
+          <span className="text-xs text-muted-foreground">
+            {actions.t("adminUsers.merchantUnverified")}
+          </span>
         ),
     },
     {
@@ -235,7 +249,7 @@ export function getAdminUserColumns(
               <Badge variant="warning">
                 {actions.t("adminUsers.overrideBadge")}
                 {user.listingLimitOverrideUntil
-                  ? ` ${new Date(user.listingLimitOverrideUntil).toLocaleDateString()}`
+                  ? ` ${formatDate(user.listingLimitOverrideUntil, actions.lang)}`
                   : ""}
               </Badge>
             ) : null}
@@ -245,7 +259,7 @@ export function getAdminUserColumns(
     },
     {
       id: "actions",
-      header: "إجراءات",
+      header: actions.t("adminUsers.colActions"),
       enableSorting: false,
       cell: ({ row }) => {
         const user = row.original;
@@ -255,7 +269,7 @@ export function getAdminUserColumns(
         const isAdmin = user.role === "Admin";
 
         return (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-[22rem] flex-wrap items-center gap-2">
             {isMerchant ? (
               <Button
                 size="sm"
@@ -266,7 +280,9 @@ export function getAdminUserColumns(
                 }
               >
                 <BadgeCheck className="size-3.5" />
-                {user.isVerifiedMerchant ? "إلغاء التوثيق" : "توثيق التاجر"}
+                {user.isVerifiedMerchant
+                  ? actions.t("adminUsers.unverifyAction")
+                  : actions.t("adminUsers.verifyMerchantAction")}
               </Button>
             ) : (
               <Button
@@ -276,7 +292,7 @@ export function getAdminUserColumns(
                 onClick={() => actions.onReclassifyMerchant(user)}
               >
                 <Building2 className="size-3.5" />
-                تحويل لتاجر
+                {actions.t("adminUsers.makeMerchantAction")}
               </Button>
             )}
 
@@ -333,6 +349,28 @@ export function getAdminUserColumns(
               </Button>
             ) : null}
 
+            {user.phoneNumber && !user.isPhoneVerified ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onVerifyPhone(user)}
+              >
+                {actions.t("adminUsers.verifyPhoneAction")}
+              </Button>
+            ) : null}
+
+            {user.phoneNumber ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actions.isBusy}
+                onClick={() => actions.onClearPhone(user)}
+              >
+                {actions.t("adminUsers.clearPhoneAction")}
+              </Button>
+            ) : null}
+
             <Button
               size="sm"
               variant="outline"
@@ -345,6 +383,15 @@ export function getAdminUserColumns(
               {isAdmin
                 ? actions.t("adminUsers.demoteAction")
                 : actions.t("adminUsers.promoteAction")}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={actions.isBusy || isAdmin || isSelf}
+              onClick={() => actions.onDeleteAccount(user)}
+            >
+              {actions.t("adminUsers.deleteAccountAction")}
             </Button>
           </div>
         );

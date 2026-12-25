@@ -13,6 +13,7 @@ using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Notifications;
 using Jadded.Domain.Users;
 using Jadded.Persistence.Context;
+using Jadded.Tests.Unit.Security;
 
 namespace Jadded.Tests.Unit.Auth;
 
@@ -46,6 +47,7 @@ public sealed class AuthEndToEndHttpTests
         var regRes = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Jadded Buyer",
+            acceptedTermsVersion = "2026-12-25",
             email = "buyer@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01012345678",
@@ -136,6 +138,7 @@ public sealed class AuthEndToEndHttpTests
         var reg2Res = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Delete Me User",
+            acceptedTermsVersion = "2026-12-25",
             email = "deleteme@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01112345678",
@@ -151,7 +154,10 @@ public sealed class AuthEndToEndHttpTests
         var reg2Data = (await verify2Res.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).GetProperty("data");
         var delToken = reg2Data.GetProperty("accessToken").GetString();
 
-        using var delReq = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me");
+        using var delReq = new HttpRequestMessage(HttpMethod.Delete, "/api/auth/me")
+        {
+            Content = JsonContent.Create(new { password = "StrongPass123!" }),
+        };
         delReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", delToken);
         var delRes = await client.SendAsync(delReq);
         Assert.Equal(HttpStatusCode.NoContent, delRes.StatusCode);
@@ -177,6 +183,7 @@ public sealed class AuthEndToEndHttpTests
         var regRes = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Ban Target",
+            acceptedTermsVersion = "2026-12-25",
             email = "bantarget@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01099999999",
@@ -237,6 +244,7 @@ public sealed class AuthEndToEndHttpTests
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:Database"] = "",
+                    ["Auth:ForgotPasswordFloorSeconds"] = "0",
                     ["Migrations:Enabled"] = "false",
                     ["Jobs:Enabled"] = "false",
                     ["TestTools:Enabled"] = "false",
@@ -258,6 +266,8 @@ public sealed class AuthEndToEndHttpTests
                     options.UseInMemoryDatabase(_dbName));
                 services.AddScoped<IApplicationDBContext>(sp =>
                     sp.GetRequiredService<ApplicationDBContext>());
+                services.RemoveAll<IBackgroundWorkDispatcher>();
+                services.AddSingleton<IBackgroundWorkDispatcher>(sp => new InlineDispatcher(sp));
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(EmailSender);
             });

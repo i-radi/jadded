@@ -40,6 +40,7 @@ import { ColumnFilter } from "@/components/shared/data-table/column-filter";
 import { DataTablePagination } from "@/components/shared/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/shared/data-table/data-table-toolbar";
 import type { DataTableProps } from "@/components/shared/data-table/types";
+import { useI18n } from "@/hooks/use-i18n";
 
 function getColumnId<TData, TValue>(
   column: ColumnDef<TData, TValue>,
@@ -155,18 +156,21 @@ export function DataTable<TData, TValue>({
   onRetry,
   enableColumnFilters = true,
   enableGlobalSearch = true,
-  globalSearchPlaceholder = "Search across columns...",
+  globalSearchPlaceholder,
   enableColumnVisibility = true,
   enableRowSelection = false,
   onRowSelectionChange,
   pageSizeOptions = [10, 20, 50, 100],
   defaultPageSize = 10,
   debounceMs = 350,
-  emptyTitle = "No records found",
-  emptyDescription = "Try adjusting your column filters or search query.",
+  emptyTitle,
+  emptyDescription,
   toolbarActions,
+  extraActiveFilterCount = 0,
+  onResetExtraFilters,
   getRowId,
 }: DataTableProps<TData, TValue>) {
+  const { t } = useI18n();
   const isServer = mode === "server";
   const serverQuery = queryState ?? {
     ...DEFAULT_TABLE_QUERY_PARAMS,
@@ -226,7 +230,7 @@ export function DataTable<TData, TValue>({
         enableHiding: false,
         header: ({ table }) => (
           <Checkbox
-            aria-label="Select all rows"
+            aria-label={t("table.selectAll")}
             checked={table.getIsAllPageRowsSelected()}
             indeterminate={
               table.getIsSomePageRowsSelected() &&
@@ -239,7 +243,7 @@ export function DataTable<TData, TValue>({
         ),
         cell: ({ row }) => (
           <Checkbox
-            aria-label="Select row"
+            aria-label={t("table.selectRow")}
             checked={row.getIsSelected()}
             disabled={!row.getCanSelect()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
@@ -258,7 +262,7 @@ export function DataTable<TData, TValue>({
       fieldToColumnIdMap: fieldMap,
       preparedColumns: mappedCols,
     };
-  }, [columns, enableRowSelection]);
+  }, [columns, enableRowSelection, t]);
 
   const activeSorting: SortingState = useMemo(() => {
     if (!isServer) return clientSorting;
@@ -406,6 +410,7 @@ export function DataTable<TData, TValue>({
   };
 
   const handleResetFilters = () => {
+    onResetExtraFilters?.();
     if (!isServer) {
       setClientColumnFilters([]);
       setClientGlobalFilter("");
@@ -421,7 +426,9 @@ export function DataTable<TData, TValue>({
   };
 
   const activeFilterCount =
-    activeColumnFilters.length + (activeGlobalSearch.trim() ? 1 : 0);
+    activeColumnFilters.length +
+    (activeGlobalSearch.trim() ? 1 : 0) +
+    extraActiveFilterCount;
 
   const hasFilterableColumn =
     enableColumnFilters &&
@@ -453,10 +460,9 @@ export function DataTable<TData, TValue>({
 
       {isError ? (
         <ErrorState
-          title="Could not load table data"
+          title={t("table.loadError")}
           description={
-            errorMessage ??
-            "An error occurred while fetching records. Please try again."
+            errorMessage ?? t("table.loadErrorBody")
           }
           onRetry={onRetry}
         />
@@ -464,7 +470,7 @@ export function DataTable<TData, TValue>({
         <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {isFetching && !isLoading ? (
             <div
-              aria-label="Refreshing table data"
+              aria-label={t("table.refreshing")}
               className="absolute inset-x-0 top-0 z-20 h-0.5 animate-pulse bg-primary"
             />
           ) : null}
@@ -490,7 +496,7 @@ export function DataTable<TData, TValue>({
                           <button
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
-                            className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="inline-flex items-center gap-1.5 font-medium text-foreground max-md:min-h-11 max-md:min-w-11 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <span>
                               {flexRender(
@@ -551,8 +557,8 @@ export function DataTable<TData, TValue>({
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={visibleColCount} className="p-6">
                     <EmptyState
-                      title={emptyTitle}
-                      description={emptyDescription}
+                      title={emptyTitle ?? t("table.emptyTitle")}
+                      description={emptyDescription ?? t("table.emptyBody")}
                       action={
                         activeFilterCount > 0 ? (
                           <Button

@@ -73,6 +73,8 @@ export interface CreateListingPayload {
   defectDescription?: string | null
   attributesJson: string
   photos: ListingPhotoItem[]
+  /** Leave the property out to keep the saved video; `null` removes it. */
+  videoId?: string | null
 }
 
 /** Seller-only lifecycle fields (STORY-048). The API decides which actions are allowed. */
@@ -113,6 +115,9 @@ export interface ListingDetail extends ListingLifecycle {
   hasDelivery?: boolean
   attributesJson?: string | null
   photos: ListingPhotoDto[]
+  hasVideo?: boolean
+  /** Why an admin removed the video. */
+  videoRemovedReason?: string | null
   createdAt: string
 }
 
@@ -123,6 +128,7 @@ export interface CategorySubcategoryItem {
   nameAr: string
   minAllowedPriceEgp?: number | null
   attributeSchemaJson?: string | null
+  allowsVideo?: boolean
 }
 
 export interface CategoryTreeItem {
@@ -131,6 +137,7 @@ export interface CategoryTreeItem {
   nameEn: string
   nameAr: string
   subcategories: CategorySubcategoryItem[]
+  allowsVideo?: boolean
 }
 
 export function resolveListingMediaUrl(url: string): string {
@@ -153,6 +160,36 @@ export async function uploadListingMedia(assets: UploadMediaAsset[]): Promise<Up
     body: formData,
     // Several photos in one request can be slow on a mobile network.
     timeoutMs: 120_000,
+  })
+}
+
+export interface UploadedListingVideo {
+  videoId: string
+  durationSeconds: number
+  sizeBytes: number
+}
+
+export async function uploadListingVideo(asset: Required<UploadMediaAsset>): Promise<UploadedListingVideo> {
+  const formData = new FormData()
+  formData.append('file', { uri: asset.uri, name: asset.name, type: asset.type } as unknown as Blob)
+
+  return callApi<UploadedListingVideo>('/api/listings/media/video', {
+    method: 'POST',
+    body: formData,
+    timeoutMs: 180_000,
+  })
+}
+
+export interface ListingVideoLink {
+  /** Signed and short-lived. */
+  url: string
+  expiresAt: string
+  contentType: string
+}
+
+export async function getListingVideo(listingId: string): Promise<ListingVideoLink> {
+  return callApi<ListingVideoLink>(`/api/listings/${listingId}/video`, {
+    method: 'GET',
   })
 }
 
@@ -306,8 +343,13 @@ export interface PublicListingSummary {
   sellerAccountType: SellerAccountType
   sellerIsVerifiedMerchant: boolean
   isFavorite: boolean
+  hasVideo?: boolean
   createdAt: string
 }
+
+/** `nearest` is the server default; the others order purely by date or price. */
+export const LISTING_SORTS = ['nearest', 'newest', 'price_asc', 'price_desc'] as const
+export type ListingSort = (typeof LISTING_SORTS)[number]
 
 export interface ListPublicListingsParams {
   governorateId?: string | null
@@ -319,6 +361,8 @@ export interface ListPublicListingsParams {
   maxPrice?: number | null
   individualsOnly?: boolean
   search?: string | null
+  sort?: ListingSort
+  hasVideo?: boolean
   page?: number
   pageSize?: number
 }
@@ -366,6 +410,9 @@ export interface PublicListingDetail {
   viewCount: number
   isFavorite: boolean
   isOwner: boolean
+  /** The signed-in viewer blocked this seller. */
+  isSellerBlocked?: boolean
+  hasVideo?: boolean
   createdAt: string
   approvedAt: string | null
 }
@@ -400,6 +447,8 @@ export async function listPublicListings(
       maxPrice: params?.maxPrice,
       individualsOnly: params?.individualsOnly ? true : undefined,
       search: search ? search.slice(0, 100) : undefined,
+      sort: params?.sort === 'nearest' ? undefined : params?.sort,
+      hasVideo: params?.hasVideo ? true : undefined,
       page: params?.page,
       pageSize: params?.pageSize,
     },
