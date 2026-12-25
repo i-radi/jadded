@@ -3,6 +3,7 @@ using System.Net;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Jadded.Api.Http;
+using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Domain.Commons;
 
@@ -13,6 +14,20 @@ public abstract class AppControllerBase : ControllerBase
 {
     private IMediator? _mediatorInstance;
     protected IMediator Mediator => _mediatorInstance ??= HttpContext.RequestServices.GetRequiredService<IMediator>();
+
+    /// <summary>A CSV download, or the usual error envelope.</summary>
+    protected IActionResult CsvResult(Response<CsvFile> response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        if (response.Data is not { } file)
+        {
+            return NewResult(response);
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.ContentDisposition = $"attachment; filename=\"{file.FileName}\"";
+        return File(file.Content, "text/csv; charset=utf-8");
+    }
 
     protected IActionResult NewResult<T>(Response<T> response)
     {

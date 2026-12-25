@@ -19,6 +19,7 @@ internal sealed partial class ScheduledJobRunner(
             ("idempotency-cleanup", ct => services.GetRequiredService<IdempotencyCleanupJob>().RunOnceAsync(ct)),
             ("housekeeping-purge", ct => services.GetRequiredService<HousekeepingPurgeJob>().RunOnceAsync(ct)),
             ("file-purge", ct => services.GetRequiredService<FilePurgeJob>().RunOnceAsync(ct)),
+            ("pending-work-digest", ct => services.GetRequiredService<PendingWorkDigestJob>().RunOnceAsync(ct)),
         ];
 
         var results = new List<ScheduledJobResult>(jobs.Length);

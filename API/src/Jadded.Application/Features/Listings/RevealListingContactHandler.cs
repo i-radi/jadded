@@ -7,6 +7,8 @@ using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
 using Jadded.Application.Features.Blocks;
 using Jadded.Domain.Commons;
+using Jadded.Domain.Listings;
+using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Listings;
 
@@ -102,6 +104,19 @@ public sealed class RevealListingContactHandler(
                 listing.Id,
                 isWhatsApp ? ListingCounter.WhatsAppClick : ListingCounter.PhoneClick,
                 cancellationToken);
+        }
+
+        // The KPIs count buyers only: the owner and admin (including smoke test) traffic is left out.
+        if (listing.SellerId != currentUser.Id && currentUser.Role != UserRoles.Admin)
+        {
+            db.ListingContactReveals.Add(new ListingContactReveal
+            {
+                ListingId = listing.Id,
+                UserId = currentUser.Id,
+                Channel = isWhatsApp ? ContactChannels.WhatsApp : ContactChannels.Phone,
+                CreatedAt = now,
+            });
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         var message = $"{WhatsAppGreeting}{listing.Title}\n{publicWeb.Value.ListingUrl(listing.Id)}";

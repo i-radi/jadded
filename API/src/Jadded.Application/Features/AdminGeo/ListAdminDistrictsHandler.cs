@@ -36,9 +36,15 @@ public sealed class ListAdminDistrictsHandler(IApplicationDBContext db)
                 ApiErrorCodes.GovernorateNotFound);
         }
 
-        var districts = await db.Districts
+        var districts = await BuildQuery(db, request.GovernorateId).ToListAsync(cancellationToken);
+
+        return Success<IReadOnlyList<AdminDistrictSummaryDto>>(districts);
+    }
+
+    internal static IQueryable<AdminDistrictSummaryDto> BuildQuery(IApplicationDBContext db, Guid governorateId) =>
+        db.Districts
             .AsNoTracking()
-            .Where(d => d.GovernorateId == request.GovernorateId)
+            .Where(d => d.GovernorateId == governorateId)
             .OrderBy(d => d.DisplayOrder)
             .ThenBy(d => d.NameEn)
             .Select(d => new AdminDistrictSummaryDto(
@@ -51,9 +57,5 @@ public sealed class ListAdminDistrictsHandler(IApplicationDBContext db)
                 d.Longitude,
                 d.IsActive,
                 d.DisplayOrder,
-                db.GeoWaitlist.Count(w => w.DistrictId == d.Id)))
-            .ToListAsync(cancellationToken);
-
-        return Success<IReadOnlyList<AdminDistrictSummaryDto>>(districts);
-    }
+                db.GeoWaitlist.Count(w => w.DistrictId == d.Id)));
 }

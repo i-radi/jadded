@@ -6,6 +6,7 @@ import {
   type WebLang,
   type WebTranslationKey,
 } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/format";
 
 /** Sprint 7 API error codes (subscriptions, payments, boosts, WhatsApp OTP). */
 const SPRINT7_ERROR_KEYS: Record<string, WebTranslationKey> = {
@@ -125,6 +126,21 @@ export function getUserFriendlyErrorMessage(
     }
     if (error.apiCode === "SELLER_CONTACT_UNAVAILABLE") {
       return t("err.sellerContactUnavailable");
+    }
+    if (error.apiCode === "EXPORT_TOO_LARGE") {
+      const count = (key: string) => {
+        const value = Number(error.fieldErrors?.[key]?.[0]);
+        return Number.isFinite(value) && value > 0
+          ? formatNumber(value, activeLang)
+          : null;
+      };
+      const total = count("total");
+      const limit = count("limit");
+      return total && limit
+        ? t("err.exportTooLarge")
+            .replace("{total}", total)
+            .replace("{limit}", limit)
+        : t("err.exportTooLargeGeneric");
     }
     // Before the generic 429: this lock is measured in minutes.
     if (error.apiCode === "TOO_MANY_ATTEMPTS") {

@@ -41,7 +41,8 @@ public static class CorsSetup
                     .WithExposedHeaders(
                         RequestContextLoggingMiddleware.RequestIdHeader,
                         RequestContextLoggingMiddleware.CorrelationIdHeader,
-                        "Retry-After");
+                        "Retry-After",
+                        "Content-Disposition");
             }))
             .Validate<IConfiguration, IHostEnvironment>(
                 (_, configuration, environment) =>

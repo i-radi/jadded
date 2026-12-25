@@ -16,7 +16,7 @@ interface AdminModerationColumnActions {
   onReview: (item: ModerationQueueItem) => void;
 }
 
-function getConditionLabelKey(
+export function getConditionLabelKey(
   condition: ModerationListingCondition
 ):
   | "listings.condNewSealed"

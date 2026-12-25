@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { DataTable } from "@/components/shared/data-table";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
 import { getAdminPlanColumns } from "@/features/admin-plans/components/admin-plan-columns";
 import { AdminPlanModal } from "@/features/admin-plans/components/admin-plan-modal";
 import {
@@ -38,6 +39,12 @@ export function AdminPlansTable() {
         pageSizeOptions={[10, 20]}
         defaultPageSize={10}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/subscriptions/plans/export"
+            name="plans"
+          />
+        }
       />
 
       {editTarget ? (

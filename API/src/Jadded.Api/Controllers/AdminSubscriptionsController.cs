@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Jadded.Api.Base;
 using Jadded.Api.Http;
 using Jadded.Application.Features.AdminSubscriptions;
@@ -11,6 +12,14 @@ namespace Jadded.Api.Controllers;
 [Authorize(Roles = UserRoles.Admin)]
 public sealed class AdminSubscriptionsController : AppControllerBase
 {
+    [HttpGet("subscriptions/plans/export")]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ExportPlans(CancellationToken ct) =>
+        CsvResult(await Mediator.Send(new ExportAdminSubscriptionPlansRequest(), ct));
+
     /// <summary>All four plans, inactive ones included.</summary>
     [HttpGet("subscriptions/plans")]
     [ProducesResponseType<ApiResponse<IReadOnlyList<AdminSubscriptionPlanDto>>>(StatusCodes.Status200OK)]

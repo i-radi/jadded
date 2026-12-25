@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.AdminAlerts;
 using Jadded.Application.Features.Files;
 using Jadded.Application.Files;
 
@@ -128,6 +129,23 @@ public static class ExpiredCredentialPurger
         await persistence.ExecuteDeleteOrRemoveAsync(
             db.OtpCodes.IgnoreQueryFilters().Where(o => o.ExpiresAt < cutoff), ct);
     }
+}
+
+/// <summary>Mails admins about overdue moderation, reports and payment proofs (STORY-057).</summary>
+[AutomaticRetry(Attempts = 0)]
+public sealed class PendingWorkDigestJob(
+    IServiceScopeFactory scopes,
+    ILogger<PendingWorkDigestJob> logger)
+{
+    public Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
+        DistributedJobRunner.RunRecurringAsync(
+            scopes,
+            "job:pending-work-digest",
+            "pending-work-digest",
+            TimeSpan.FromMinutes(10),
+            logger,
+            async (services, ct) => await services.GetRequiredService<PendingWorkDigestProcessor>().RunAsync(ct),
+            cancellationToken);
 }
 
 /// <summary>Moves private files out of the public bucket, then deletes the files queued for deletion.</summary>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.AdminAlerts;
 using Jadded.Application.Features.Auth;
 using Jadded.Application.Features.Files;
 using Jadded.Application.Features.Listings;
@@ -35,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<FilePurgeProcessor>();
         services.AddScoped<SocialLoginService>();
         services.AddScoped<AccountDeletionService>();
+        services.AddScoped<CsvExporter>();
+        services.AddScoped<PendingWorkDigestProcessor>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
         services.AddScoped<IListingNotificationDispatcher, ListingNotificationDispatcher>();
         services.AddScoped<IEffectivePlanResolver, EffectivePlanResolver>();

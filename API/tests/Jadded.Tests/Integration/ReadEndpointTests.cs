@@ -20,7 +20,13 @@ public sealed class ReadEndpointTests(PostgresApiFixture fixture) : IClassFixtur
             (admin.AccessToken, ["/api/admin/users/paged", "/api/admin/users/paged?search=a", "/api/admin/listings/paged?search=a",
                 "/api/admin/listings/moderation/paged", "/api/admin/reports/paged", "/api/admin/categories/paged?search=a",
                 "/api/admin/geo/governorates/paged?search=a", "/api/admin/payments/manual", "/api/admin/settings/payments",
-                "/api/admin/subscriptions/plans", "/api/admin/feature-flags"]),
+                "/api/admin/subscriptions/plans", "/api/admin/feature-flags",
+                "/api/admin/dashboard", "/api/admin/settings/alerts", "/api/admin/audit/actions",
+                "/api/admin/audit/paged?actor=admin&entityType=user&from=2026-01-01&to=2026-12-31", "/api/admin/audit/export?actor=admin",
+                "/api/admin/listings/paged?status=Deleted", "/api/admin/listings/paged?search=01012345678",
+                "/api/admin/listings/export?search=a", "/api/admin/listings/moderation/export", "/api/admin/reports/export",
+                "/api/admin/payments/manual/export", "/api/admin/users/export?search=a", "/api/admin/categories/export",
+                "/api/admin/geo/governorates/export", "/api/admin/subscriptions/plans/export"]),
         ];
 
         var failures = new List<string>();

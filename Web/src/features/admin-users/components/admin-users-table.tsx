@@ -33,6 +33,8 @@ import {
 } from "@/features/admin-users/components/admin-user-limit-modals";
 import type { AdminUser } from "@/features/admin-users/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 interface AdminUsersTableProps {
   currentUserId?: string;
@@ -142,6 +144,13 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         defaultPageSize={10}
         globalSearchPlaceholder={t("adminUsers.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/users/export"
+            name="users"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {accountAction?.kind === "setLimit" ? (

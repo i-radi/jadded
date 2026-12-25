@@ -98,6 +98,13 @@ export function useAdminListingsPaged(
   });
 }
 
+export function useAdminListingDetail(id: string) {
+  return useQuery({
+    queryKey: adminModerationKeys.listingDetail(id),
+    queryFn: () => adminModerationApi.getListingDetail(id),
+  });
+}
+
 export function useTakedownListing() {
   const queryClient = useQueryClient();
   const { t } = useI18n();

@@ -120,3 +120,41 @@ describe("BFF proxy — language", () => {
     expect(init.headers.get("Accept-Language")).toBe(lang);
   });
 });
+
+describe("BFF proxy — CSV exports (STORY-057)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("forwards the file name and leaves the bytes, BOM included, untouched", async () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x22, 0x61, 0x22, 0x0d, 0x0a]);
+    const disposition = 'attachment; filename="jadded-users-20261225-1200.csv"';
+    fetchMock.mockResolvedValue(
+      new Response(bytes, {
+        status: 200,
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": disposition,
+          "cache-control": "private, no-store",
+        },
+      })
+    );
+
+    const response = await GET(
+      new NextRequest("http://localhost/api/proxy/admin/users/export?search=a"),
+      context(["admin", "users", "export"])
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://api.test/api/admin/users/export?search=a"
+    );
+    expect(response.headers.get("content-disposition")).toBe(disposition);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+});

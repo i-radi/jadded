@@ -18,6 +18,7 @@ import type {
   DistrictFormPayload,
 } from "@/features/admin-geo/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
 
 interface AdminDistrictsDrawerProps {
   governorate: AdminGovernorate;
@@ -94,7 +95,11 @@ export function AdminDistrictsDrawer({
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            <ExportCsvButton
+              path={`/admin/geo/governorates/${governorate.id}/districts/export`}
+              name="districts"
+            />
             <Button
               type="button"
               size="sm"

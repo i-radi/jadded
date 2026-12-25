@@ -86,6 +86,9 @@ async function handleProxy(
     if (upstreamContentType) {
       responseHeaders.set("Content-Type", upstreamContentType);
     }
+    // CSV exports are downloads: the file name travels in this header.
+    const disposition = upstream.headers.get("content-disposition");
+    if (disposition) responseHeaders.set("Content-Disposition", disposition);
     const cacheControl = upstream.headers.get("cache-control");
     if (cacheControl) {
       responseHeaders.set("Cache-Control", cacheControl);

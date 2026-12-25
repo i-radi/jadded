@@ -73,7 +73,7 @@ public sealed record SellerListingSummaryDto(
     bool CanReactivate,
     bool CanResubmit);
 
-public sealed record ListingDetailDto(
+public record ListingDetailDto(
     Guid Id,
     Guid SellerId,
     string SellerName,

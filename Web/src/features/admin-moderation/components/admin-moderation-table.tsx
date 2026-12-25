@@ -7,6 +7,8 @@ import { getAdminModerationColumns } from "@/features/admin-moderation/component
 import { ModerationReviewDrawer } from "@/features/admin-moderation/components/moderation-review-drawer";
 import type { ModerationQueueItem } from "@/features/admin-moderation/types";
 import { useI18n } from "@/hooks/use-i18n";
+import { ExportCsvButton } from "@/components/shared/export-csv-button";
+import { serializeTableQueryParams } from "@/lib/table/table-contract";
 
 export function AdminModerationTable() {
   const { queryState, setQueryState } = useUrlDataTableState({
@@ -49,6 +51,13 @@ export function AdminModerationTable() {
         defaultPageSize={20}
         globalSearchPlaceholder={t("adminModeration.searchPlaceholder")}
         getRowId={(row) => row.id}
+        toolbarActions={
+          <ExportCsvButton
+            path="/admin/listings/moderation/export"
+            name="moderation"
+            query={serializeTableQueryParams(queryState)}
+          />
+        }
       />
 
       {selectedItem ? (

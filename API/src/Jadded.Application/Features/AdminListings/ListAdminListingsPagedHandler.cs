@@ -10,8 +10,8 @@ using Jadded.Domain.Listings;
 namespace Jadded.Application.Features.AdminListings;
 
 /// <summary>
-/// Listings an Admin can take down: Approved, SuspendedByReports, Expired, and Sold while still
-/// reactivatable. Live ones come first unless a sort is requested.
+/// Listings in every status. Without a status, every listing that is not deleted; live ones come first
+/// unless a sort is requested.
 /// </summary>
 public sealed record ListAdminListingsPagedRequest(
     int Page,
@@ -29,11 +29,26 @@ public sealed class ListAdminListingsPagedRequestValidator : AbstractValidator<L
     {
         this.AddOffsetPagingRules();
         RuleFor(x => x.Status)
-            .Must(status => status is null or ListingStatuses.Approved or ListingStatuses.SuspendedByReports
-                or ListingStatuses.Expired or ListingStatuses.Sold)
+            .Must(status => status is null || Statuses.Contains(status))
             .WithErrorCode(ApiErrorCodes.ValidationError)
-            .WithMessage("Status must be Approved, SuspendedByReports, Expired or Sold.");
+            .WithMessage($"Status must be one of: {string.Join(", ", Statuses)}.");
     }
+
+    /// <summary>Soft-deleted listings of any status.</summary>
+    public const string Deleted = "Deleted";
+
+    private static readonly string[] Statuses =
+    [
+        ListingStatuses.Draft,
+        ListingStatuses.PendingReview,
+        ListingStatuses.Approved,
+        ListingStatuses.NeedsRevision,
+        ListingStatuses.Rejected,
+        ListingStatuses.Sold,
+        ListingStatuses.Expired,
+        ListingStatuses.SuspendedByReports,
+        Deleted,
+    ];
 }
 
 public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, TimeProvider timeProvider)
@@ -44,24 +59,32 @@ public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, Time
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var soldSince = now.AddDays(-ListingLifecycle.ReactivateWindowDays);
+        var query = BuildFilteredQuery(db, request, now);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await BuildPageQuery(db, query, request, now).ToListAsync(cancellationToken);
 
+        return Success(new PagedResult<AdminListingSummaryDto>(items, request.Page, request.PageSize, totalCount));
+    }
+
+    internal static IQueryable<Listing> BuildFilteredQuery(
+        IApplicationDBContext db,
+        ListAdminListingsPagedRequest request,
+        DateTime now)
+    {
         // Statuses are the effective ones: an Approved listing past its expiry is Expired before the job runs.
-        var listings = db.Listings.AsNoTracking();
+        var listings = request.Status == ListAdminListingsPagedRequestValidator.Deleted
+            ? db.Listings.IgnoreQueryFilters().AsNoTracking().Where(l => l.IsDeleted)
+            : db.Listings.AsNoTracking();
         listings = request.Status switch
         {
+            null or ListAdminListingsPagedRequestValidator.Deleted => listings,
             ListingStatuses.Approved => listings.Where(l => l.Status == ListingStatuses.Approved && (l.ExpiresAt == null || l.ExpiresAt > now)),
-            ListingStatuses.SuspendedByReports => listings.Where(l => l.Status == ListingStatuses.SuspendedByReports),
             ListingStatuses.Expired => listings.Where(l => l.Status == ListingStatuses.Expired
                 || (l.Status == ListingStatuses.Approved && l.ExpiresAt != null && l.ExpiresAt <= now)),
-            ListingStatuses.Sold => listings.Where(l => l.Status == ListingStatuses.Sold && l.SoldAt != null && l.SoldAt >= soldSince),
-            _ => listings.Where(l => l.Status == ListingStatuses.Approved
-                || l.Status == ListingStatuses.SuspendedByReports
-                || l.Status == ListingStatuses.Expired
-                || (l.Status == ListingStatuses.Sold && l.SoldAt != null && l.SoldAt >= soldSince)),
+            _ => listings.Where(l => l.Status == request.Status),
         };
 
-        // Search means listing id, title or seller email, which the generic table search cannot express.
+        // Search means listing id, title, or the seller's email or phone, which the generic table search cannot express.
         var term = request.Search?.Trim();
         if (!string.IsNullOrEmpty(term))
         {
@@ -71,10 +94,13 @@ public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, Time
             }
             else
             {
+                var phone = PhoneFragment(term);
 #pragma warning disable CA1304, CA1311, CA1862
                 var lowered = term.ToLowerInvariant();
                 listings = listings.Where(l => l.Title.ToLower().Contains(lowered)
-                    || db.Users.Any(u => u.Id == l.SellerId && u.Email.ToLower().Contains(lowered)));
+                    || db.Users.Any(u => u.Id == l.SellerId
+                        && (u.Email.ToLower().Contains(lowered)
+                            || (phone != null && u.PhoneNumber != null && u.PhoneNumber.Contains(phone)))));
 #pragma warning restore CA1304, CA1311, CA1862
             }
         }
@@ -90,9 +116,15 @@ public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, Time
                 .ThenByDescending(l => l.CreatedAt);
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        return query;
+    }
 
-        var items = await query
+    internal static IQueryable<AdminListingSummaryDto> BuildPageQuery(
+        IApplicationDBContext db,
+        IQueryable<Listing> query,
+        ListAdminListingsPagedRequest request,
+        DateTime now) =>
+        query
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .Select(l => new AdminListingSummaryDto(
@@ -106,17 +138,26 @@ public sealed class ListAdminListingsPagedHandler(IApplicationDBContext db, Time
                 db.Users.Where(u => u.Id == l.SellerId).Select(u => u.FullName).FirstOrDefault() ?? string.Empty,
                 db.Users.Where(u => u.Id == l.SellerId).Select(u => u.Email).FirstOrDefault() ?? string.Empty,
                 db.ListingPhotos
-                    .Where(p => p.ListingId == l.Id)
+                    // A deleted listing's photos are deleted with it; they are still shown to the admin.
+                    .Where(p => p.ListingId == l.Id && (l.IsDeleted || !p.IsDeleted))
                     .OrderByDescending(p => p.IsCover)
                     .ThenBy(p => p.SortOrder)
                     .Select(p => p.Url)
                     .FirstOrDefault(),
-                db.ListingReports.Count(r => r.ListingId == l.Id && r.Status == ListingReportStatuses.Open),
+                db.ListingReports.Count(r => r.ListingId == l.Id && !r.IsDeleted && r.Status == ListingReportStatuses.Open),
                 l.ApprovedAt,
                 l.ExpiresAt,
-                l.CreatedAt))
-            .ToListAsync(cancellationToken);
+                l.CreatedAt));
 
-        return Success(new PagedResult<AdminListingSummaryDto>(items, request.Page, request.PageSize, totalCount));
+    /// <summary>Digits to look for in a stored "+20..." number, or null when the term is not a phone number.</summary>
+    private static string? PhoneFragment(string term)
+    {
+        if (!term.All(c => char.IsAsciiDigit(c) || c is '+' or ' ' or '-'))
+        {
+            return null;
+        }
+
+        var digits = string.Concat(term.Where(char.IsAsciiDigit)).TrimStart('0');
+        return digits.Length >= 4 ? digits : null;
     }
 }

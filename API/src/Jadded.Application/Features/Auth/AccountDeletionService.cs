@@ -129,6 +129,16 @@ public sealed class AccountDeletionService(IApplicationDBContext db)
 
         db.DevicePushTokens.RemoveRange(pushTokens);
 
+        // The reveal still counts in the KPIs, without saying who made it.
+        var reveals = await db.ListingContactReveals
+            .Where(r => r.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var reveal in reveals)
+        {
+            reveal.UserId = null;
+        }
+
         await QueueFilesAsync(user.Id, now, cancellationToken);
     }
 

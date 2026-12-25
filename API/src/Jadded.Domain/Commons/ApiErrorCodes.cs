@@ -139,6 +139,8 @@ public static class ApiErrorCodes
     public const string BlockLimitReached = "BLOCK_LIMIT_REACHED";
     public const string PhoneNotSet = "PHONE_NOT_SET";
 
+    public const string ExportTooLarge = "EXPORT_TOO_LARGE";
+
     public const string TermsAcceptanceRequired = "TERMS_ACCEPTANCE_REQUIRED";
     public const string TermsVersionOutdated = "TERMS_VERSION_OUTDATED";
 }

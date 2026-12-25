@@ -42,6 +42,7 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ListingPhoto> ListingPhotos => Set<ListingPhoto>();
     public DbSet<ListingReport> ListingReports => Set<ListingReport>();
     public DbSet<ListingFavorite> ListingFavorites => Set<ListingFavorite>();
+    public DbSet<ListingContactReveal> ListingContactReveals => Set<ListingContactReveal>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
     public DbSet<ManualPaymentProof> ManualPaymentProofs => Set<ManualPaymentProof>();

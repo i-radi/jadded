@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertSettingsCard, DashboardKpis } from "@/features/admin-dashboard";
 import { getSessionUser } from "@/lib/auth/session";
 import { getTranslator, titleMetadata } from "@/lib/i18n/server";
 
@@ -15,6 +16,7 @@ const ADMIN_MODULES = [
   { title: "adminHome.geo", subtitle: "adminHome.geoSub", href: "/admin/geo" },
   { title: "adminHome.categories", subtitle: "adminHome.categoriesSub", href: "/admin/categories" },
   { title: "adminHome.reports", subtitle: "adminHome.reportsSub", href: "/admin/reports" },
+  { title: "adminHome.audit", subtitle: "adminHome.auditSub", href: "/admin/audit" },
 ] as const;
 
 async function AdminPortalContent() {
@@ -51,6 +53,8 @@ async function AdminPortalContent() {
         </div>
       </div>
 
+      <DashboardKpis />
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ADMIN_MODULES.map((mod) => (
           <Link key={mod.href} href={mod.href} className="block">
@@ -65,6 +69,8 @@ async function AdminPortalContent() {
           </Link>
         ))}
       </div>
+
+      <AlertSettingsCard />
     </section>
   );
 }

@@ -343,6 +343,7 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsConcurrencyToken();
         builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
         builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+        builder.Property(x => x.FirstPublishedAt).HasColumnName("first_published_at");
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsConcurrencyToken();
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
         builder.Property(x => x.RejectionSource).HasColumnName("rejection_source").HasMaxLength(16);
@@ -400,6 +401,20 @@ internal sealed class ListingReportConfiguration : IEntityTypeConfiguration<List
         builder.HasIndex(x => new { x.ListingId, x.ReporterId }).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasFilter("is_deleted = false");
         builder.HasIndex(x => new { x.ListingId, x.Status }).HasFilter("is_deleted = false");
+    }
+}
+
+internal sealed class ListingContactRevealConfiguration : IEntityTypeConfiguration<ListingContactReveal>
+{
+    public void Configure(EntityTypeBuilder<ListingContactReveal> builder)
+    {
+        builder.ToTable("listing_contact_reveals", "public");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Channel).HasMaxLength(16);
+        builder.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Jadded.Domain.Users.User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.CreatedAt);
+        builder.HasIndex(x => new { x.ListingId, x.CreatedAt });
     }
 }
 

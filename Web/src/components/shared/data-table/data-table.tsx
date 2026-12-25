@@ -166,6 +166,8 @@ export function DataTable<TData, TValue>({
   emptyTitle,
   emptyDescription,
   toolbarActions,
+  extraActiveFilterCount = 0,
+  onResetExtraFilters,
   getRowId,
 }: DataTableProps<TData, TValue>) {
   const { t } = useI18n();
@@ -408,6 +410,7 @@ export function DataTable<TData, TValue>({
   };
 
   const handleResetFilters = () => {
+    onResetExtraFilters?.();
     if (!isServer) {
       setClientColumnFilters([]);
       setClientGlobalFilter("");
@@ -423,7 +426,9 @@ export function DataTable<TData, TValue>({
   };
 
   const activeFilterCount =
-    activeColumnFilters.length + (activeGlobalSearch.trim() ? 1 : 0);
+    activeColumnFilters.length +
+    (activeGlobalSearch.trim() ? 1 : 0) +
+    extraActiveFilterCount;
 
   const hasFilterableColumn =
     enableColumnFilters &&

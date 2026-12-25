@@ -189,6 +189,7 @@ public sealed partial class CreateListingHandler(
             AttributesJson = string.IsNullOrWhiteSpace(request.AttributesJson) ? "{}" : request.AttributesJson.Trim(),
             Status = decision.Status,
             ApprovedAt = approvedAt,
+            FirstPublishedAt = approvedAt,
             ExpiresAt = expiresAt,
             ReviewEnteredAt = decision.Status == ListingStatuses.PendingReview ? now : null,
             IdempotencyKey = idempotencyKey,
