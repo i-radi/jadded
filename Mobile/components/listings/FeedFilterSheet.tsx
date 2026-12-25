@@ -8,8 +8,10 @@ import { useI18n } from '@/contexts/I18nContext'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import {
   LISTING_CONDITIONS,
+  LISTING_SORTS,
   type CategoryTreeItem,
   type ListingCondition,
+  type ListingSort,
 } from '@/lib/services/listings.service'
 import type { GeoRadiusPreset } from '@/lib/storage/geo-location'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
@@ -21,6 +23,8 @@ export interface FeedFilters {
   condition: ListingCondition | null
   minPrice: string
   maxPrice: string
+  /** Ordering, not a filter: it does not count as active. */
+  sort: ListingSort
 }
 
 export const EMPTY_FEED_FILTERS: FeedFilters = {
@@ -29,6 +33,7 @@ export const EMPTY_FEED_FILTERS: FeedFilters = {
   condition: null,
   minPrice: '',
   maxPrice: '',
+  sort: 'nearest',
 }
 
 /** `null` for an empty box, `NaN` for text that is not a valid non-negative price. */
@@ -126,6 +131,19 @@ export function FeedFilterSheet({
             </View>
 
             <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+              <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('discovery.sort.title')}</Text>
+              <View style={s.chipWrap}>
+                {LISTING_SORTS.map((sort) => (
+                  <Chip
+                    key={sort}
+                    label={t(`discovery.sort.${sort}`)}
+                    active={draft.sort === sort}
+                    onPress={() => setDraft((d) => ({ ...d, sort }))}
+                    testID={`filter-sort-${sort}`}
+                  />
+                ))}
+              </View>
+
               <Text style={[s.sectionTitle, rtlText(isRTL)]}>{t('listings.create.category')}</Text>
               <View style={s.chipWrap}>
                 <Chip

@@ -45,6 +45,7 @@ describe("discoveryApi (frozen Sprint 6 contract)", () => {
       individualsOnly: true,
       condition: "NeedsMaintenance",
       search: "fridge",
+      sort: "price_desc",
       page: 2,
       pageSize: 20,
     });
@@ -58,6 +59,7 @@ describe("discoveryApi (frozen Sprint 6 contract)", () => {
       individualsOnly: "true",
       condition: "NeedsMaintenance",
       search: "fridge",
+      sort: "price_desc",
       page: "2",
       pageSize: "20",
     });

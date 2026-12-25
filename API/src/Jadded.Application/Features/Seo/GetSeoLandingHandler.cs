@@ -12,13 +12,13 @@ public sealed record GetSeoLandingRequest : IRequest<Response<SeoLandingDto>>;
 public sealed class GetSeoLandingHandler(IApplicationDBContext db, TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<GetSeoLandingRequest, Response<SeoLandingDto>>
 {
-    private sealed record Tally(Guid CategoryId, Guid DistrictId, int Count, DateTime LastModified);
+    private sealed record Tally(Guid CategoryId, Guid DistrictId, Guid GovernorateId, int Count, DateTime LastModified);
 
     public async Task<Response<SeoLandingDto>> Handle(GetSeoLandingRequest request, CancellationToken cancellationToken)
     {
         var tallies = await PublicListingQueries.Visible(db, timeProvider.GetUtcNow().UtcDateTime)
-            .GroupBy(l => new { l.CategoryId, l.DistrictId })
-            .Select(g => new Tally(g.Key.CategoryId, g.Key.DistrictId, g.Count(), g.Max(l => l.UpdatedAt)))
+            .GroupBy(l => new { l.CategoryId, l.DistrictId, l.GovernorateId })
+            .Select(g => new Tally(g.Key.CategoryId, g.Key.DistrictId, g.Key.GovernorateId, g.Count(), g.Max(l => l.UpdatedAt)))
             .ToListAsync(cancellationToken);
 
         var categories = await SeoCatalog.CategoriesAsync(db, cancellationToken);
@@ -32,7 +32,9 @@ public sealed class GetSeoLandingHandler(IApplicationDBContext db, TimeProvider 
                 : [t])
             .ToList();
 
-        var byCategory = rolled.ToLookup(t => t.CategoryId);
+        // A category page shows the default feed, which never leaves the default governorate.
+        var scope = (await PublicListingQueries.DefaultGovernorateAsync(db, cancellationToken))?.Id;
+        var byCategory = rolled.Where(t => t.GovernorateId == scope).ToLookup(t => t.CategoryId);
         var byDistrict = tallies.ToLookup(t => t.DistrictId);
         var slugOfCategory = categories.ToDictionary(c => c.Id, c => c.Slug);
         var slugOfDistrict = districts.ToDictionary(x => x.District.Id, x => x.District.Slug);

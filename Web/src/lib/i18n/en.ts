@@ -1308,6 +1308,11 @@ export const en = {
   "seo.browseMore": "See what else is available",
   "seo.similar": "Similar listings",
   "page.account": "My account",
+  "discover.sortLabel": "Sort by",
+  "discover.sortNearest": "Nearest",
+  "discover.sortNewest": "Newest",
+  "discover.sortPriceAsc": "Price: low to high",
+  "discover.sortPriceDesc": "Price: high to low",
 } as const;
 
 export type WebTranslationKey = keyof typeof en;

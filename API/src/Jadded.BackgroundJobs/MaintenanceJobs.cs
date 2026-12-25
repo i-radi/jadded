@@ -83,8 +83,31 @@ public sealed class HousekeepingPurgeJob(
                     ct);
 
                 await ExpiredCredentialPurger.PurgeAsync(db, persistence, clock, ct);
+                await ViewMarkPurger.PurgeAsync(db, persistence, clock, ct);
             },
             cancellationToken);
+}
+
+/// <summary>View marks live 24 hours; salts long enough to cover the day before.</summary>
+public static class ViewMarkPurger
+{
+    public static async Task PurgeAsync(
+        IApplicationDBContext db,
+        IPersistenceOperations persistence,
+        TimeProvider clock,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var markCutoff = now.AddHours(-24);
+        await persistence.ExecuteDeleteOrRemoveAsync(db.ListingViewMarks.Where(m => m.ViewedAt < markCutoff), ct);
+
+        var saltCutoff = DateOnly.FromDateTime(now).AddDays(-2);
+        await persistence.ExecuteDeleteOrRemoveAsync(db.ViewSalts.Where(s => s.Day < saltCutoff), ct);
+    }
 }
 
 public static class ErrorLogPurger

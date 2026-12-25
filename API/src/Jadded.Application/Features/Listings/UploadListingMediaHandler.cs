@@ -51,7 +51,6 @@ public sealed partial class UploadListingMediaHandler(
         if (maxTotalBytes > 0)
         {
             var usedBytes = await db.ListingPhotos
-                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .SumAsync(p => (long?)(p.SizeBytes + p.ThumbnailSizeBytes), cancellationToken) ?? 0L;
 

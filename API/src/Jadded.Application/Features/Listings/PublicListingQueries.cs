@@ -17,6 +17,17 @@ public enum ListingCounter
 /// <summary>The buyer's origin district centre, used for distance filtering, ordering and display.</summary>
 public sealed record FeedOrigin(double Latitude, double Longitude, Guid? DistrictId = null);
 
+public static class FeedSorts
+{
+    /// <summary>The default: distance bands (or plan priority) as before.</summary>
+    public const string Nearest = "nearest";
+    public const string Newest = "newest";
+    public const string PriceAscending = "price_asc";
+    public const string PriceDescending = "price_desc";
+
+    public static bool IsValid(string sort) => sort is Nearest or Newest or PriceAscending or PriceDescending;
+}
+
 public sealed record FeedFilter(
     Guid GovernorateId,
     IReadOnlyCollection<Guid>? DistrictIds,
@@ -93,15 +104,50 @@ public static class PublicListingQueries
             query = query.Where(l => !db.Users.Any(u => u.Id == l.SellerId && u.AccountType == UserAccountTypes.Merchant));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Search))
-        {
-            var term = filter.Search.Trim().ToLowerInvariant();
-#pragma warning disable CA1304, CA1311, CA1862
-            query = query.Where(l => l.Title.ToLower().Contains(term) || l.Description.ToLower().Contains(term));
-#pragma warning restore CA1304, CA1311, CA1862
-        }
+        return ListingSearch.Apply(db, query, filter.Search);
+    }
 
-        return query;
+    /// <summary>
+    /// The sorts a buyer picks (STORY-061, R65): pure order, plan weight and boosts ignored, individuals
+    /// first only between equals.
+    /// </summary>
+    public static IQueryable<Guid> SortedIds(IApplicationDBContext db, IQueryable<Listing> listings, string sort)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(listings);
+
+        var rows = listings.Select(l => new
+        {
+            l.Id,
+            l.CreatedAt,
+            l.PriceEgp,
+            IsMerchant = db.Users.Any(u => u.Id == l.SellerId && u.AccountType == UserAccountTypes.Merchant),
+        });
+
+        var ordered = sort switch
+        {
+            FeedSorts.PriceAscending => rows.OrderBy(x => x.PriceEgp).ThenBy(x => x.IsMerchant).ThenByDescending(x => x.CreatedAt),
+            FeedSorts.PriceDescending => rows.OrderByDescending(x => x.PriceEgp).ThenBy(x => x.IsMerchant).ThenByDescending(x => x.CreatedAt),
+            _ => rows.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.IsMerchant),
+        };
+
+        return ordered.ThenBy(x => x.Id).Select(x => x.Id);
+    }
+
+    /// <summary>The governorate a feed shows when neither a governorate nor a district is asked for.</summary>
+    public static async Task<Governorate?> DefaultGovernorateAsync(IApplicationDBContext db, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+
+        return await db.Governorates
+                   .AsNoTracking()
+                   .FirstOrDefaultAsync(g => g.Slug == ListPublicListingsHandler.DefaultGovernorateSlug && g.IsActive, ct)
+               ?? await db.Governorates
+                   .AsNoTracking()
+                   .Where(g => g.IsActive)
+                   .OrderBy(g => g.DisplayOrder)
+                   .ThenBy(g => g.NameEn)
+                   .FirstOrDefaultAsync(ct);
     }
 
     /// <summary>

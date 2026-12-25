@@ -1294,4 +1294,9 @@ export const ar: Record<WebTranslationKey, string> = {
   "seo.browseMore": "شاهد المزيد من المعروض",
   "seo.similar": "إعلانات مشابهة",
   "page.account": "حسابي",
+  "discover.sortLabel": "الترتيب",
+  "discover.sortNearest": "الأقرب",
+  "discover.sortNewest": "الأحدث",
+  "discover.sortPriceAsc": "السعر: من الأقل",
+  "discover.sortPriceDesc": "السعر: من الأعلى",
 };

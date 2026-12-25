@@ -1,3 +1,4 @@
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import type { ColumnDef } from "@tanstack/react-table";
 import { BadgeCheck, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -54,8 +55,12 @@ export function getAdminModerationColumns(
           <div className="flex min-w-[220px] items-center gap-3 text-start">
             <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
               {item.coverPhotoUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy image */
-                <img
+                <ThumbnailImage
+                  thumbnailSrc={
+                    item.coverThumbnailUrl
+                      ? resolveModerationMediaUrl(item.coverThumbnailUrl)
+                      : null
+                  }
                   src={resolveModerationMediaUrl(item.coverPhotoUrl)}
                   alt={item.title}
                   className="size-full object-cover"

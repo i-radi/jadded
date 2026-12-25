@@ -116,6 +116,36 @@ public sealed class UploadListingMediaTests
     }
 
     [Fact]
+    public async Task Handle_SupersededPhotoRows_DoNotCountAgainstTheQuota()
+    {
+        await using var db = CreateInMemoryDb();
+        db.ListingPhotos.Add(new ListingPhoto
+        {
+            Id = Guid.NewGuid(),
+            ListingId = Guid.NewGuid(),
+            StorageKey = "listings/a/old.jpg",
+            Url = "https://cdn.jadded.eg/listings/a/old.jpg",
+            SizeBytes = 1_000,
+            IsDeleted = true,
+        });
+        await db.SaveChangesAsync();
+
+        var handler = new UploadListingMediaHandler(
+            new FakeFileStorage(),
+            new TestCurrentUser(Guid.NewGuid(), "seller@jadded.eg"),
+            db,
+            new PassThroughImages(),
+            Options.Create(new FileStorageOptions { MaxTotalStorageBytes = 100 }),
+            NullLogger<UploadListingMediaHandler>.Instance);
+
+        var res = await handler.Handle(
+            new UploadListingMediaRequest([new ListingMediaFileInput("photo.jpg", new MemoryStream(JpegHeader), JpegHeader.Length)]),
+            CancellationToken.None);
+
+        Assert.True(res.Succeeded);
+    }
+
+    [Fact]
     public async Task Handle_WhenStorageWouldExceedMaxTotalStorageBytes_Returns503StorageQuotaExceededAndDoesNotSave()
     {
         var storage = new FakeFileStorage();
@@ -137,6 +167,16 @@ public sealed class UploadListingMediaTests
                 StorageKey = "listings/a/deleted.jpg",
                 Url = "https://cdn.jadded.eg/listings/a/deleted.jpg",
                 SizeBytes = 38,
+                IsDeleted = false,
+            },
+            // A superseded row (every listing edit leaves one) costs nothing.
+            new ListingPhoto
+            {
+                Id = Guid.NewGuid(),
+                ListingId = Guid.NewGuid(),
+                StorageKey = "listings/a/active.jpg",
+                Url = "https://cdn.jadded.eg/listings/a/active.jpg",
+                SizeBytes = 1_000,
                 IsDeleted = true,
             });
         await db.SaveChangesAsync();

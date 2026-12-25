@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -171,8 +172,12 @@ export function ModerationReviewDrawer({
                         key={photo.storageKey}
                         className="aspect-square overflow-hidden rounded-lg border border-border bg-muted"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy image */}
-                        <img
+                        <ThumbnailImage
+                          thumbnailSrc={
+                            photo.thumbnailUrl
+                              ? resolveModerationMediaUrl(photo.thumbnailUrl)
+                              : null
+                          }
                           src={resolveModerationMediaUrl(photo.url)}
                           alt={`${detail.title} ${idx + 1}`}
                           className="size-full object-cover"

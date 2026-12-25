@@ -18,6 +18,7 @@ const NO_FILTERS: FeedFilterState = {
   minPrice: null,
   maxPrice: null,
   radius: null,
+  sort: null,
   q: "",
   page: 1,
 };
@@ -108,6 +109,7 @@ describe("buildFeedQuery", () => {
         minPrice: 500,
         maxPrice: 4000,
         radius: "0",
+        sort: "price_asc",
         q: "  توشيبا  ",
         page: 2,
       },
@@ -123,6 +125,7 @@ describe("buildFeedQuery", () => {
       maxPrice: 4000,
       individualsOnly: true,
       search: "توشيبا",
+      sort: "price_asc",
       page: 2,
     });
   });
@@ -159,6 +162,28 @@ describe("buildFeedQuery", () => {
     );
     expect(query.search).toHaveLength(100);
     expect(query.page).toBe(1);
+  });
+});
+
+describe("feed sort (STORY-061)", () => {
+  it("parses the four values only", () => {
+    for (const value of ["nearest", "newest", "price_asc", "price_desc"]) {
+      expect(feedSearchParams.sort.parse(value)).toBe(value);
+    }
+    expect(feedSearchParams.sort.parse("cheapest")).toBeNull();
+  });
+
+  it("never sends the default, sends the others", () => {
+    for (const sort of [null, "nearest"] as const) {
+      expect(buildFeedQuery({ ...NO_FILTERS, sort }, NO_GEO).sort).toBeUndefined();
+    }
+    expect(
+      buildFeedQuery({ ...NO_FILTERS, sort: "newest" }, NO_GEO).sort
+    ).toBe("newest");
+  });
+
+  it("is not counted as an active filter", () => {
+    expect(countActiveFeedFilters({ ...NO_FILTERS, sort: "price_desc" })).toBe(0);
   });
 });
 

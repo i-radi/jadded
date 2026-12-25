@@ -23,7 +23,7 @@ public sealed class MigrationTests(PostgresFixture fixture) : IClassFixture<Post
         Assert.Equal(first, await database.ScalarAsync<string>(Snapshot));
         Assert.Equal(files.Length + 1, await database.ScalarAsync<int>("select count(*) from public.schema_migrations"));
 
-        foreach (var script in new[] { "0021_security_hardening.sql", "0022_user_blocks_and_mobile_version.sql", "0023_admin_kpis_audit.sql", "0024_terms_acceptance.sql", "0025_seo_thumbnails.sql" })
+        foreach (var script in new[] { "0021_security_hardening.sql", "0022_user_blocks_and_mobile_version.sql", "0023_admin_kpis_audit.sql", "0024_terms_acceptance.sql", "0025_seo_thumbnails.sql", "0026_search_and_views.sql" })
         {
             await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(MigrationsFolder, script)));
         }

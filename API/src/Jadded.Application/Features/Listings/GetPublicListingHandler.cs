@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
@@ -13,15 +15,18 @@ namespace Jadded.Application.Features.Listings;
 public sealed record GetPublicListingRequest(Guid Id) : IRequest<Response<PublicListingDetailDto>>;
 
 /// <summary>
-/// Buyer-facing listing detail (STORY-023). Counts one view per open by anyone except the seller and never
+/// Buyer-facing listing detail (STORY-023). Counts one view per visitor per day (STORY-061) and never
 /// returns the seller's phone number.
 /// </summary>
-public sealed class GetPublicListingHandler(
+public sealed partial class GetPublicListingHandler(
     IApplicationDBContext db,
     ICurrentUser currentUser,
     IPersistenceOperations persistence,
     IAppSettingsStore settings,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IListingViewRecorder views,
+    IRequestHeaderAccessor headers,
+    ILogger<GetPublicListingHandler> logger)
     : ResponseHandler, IRequestHandler<GetPublicListingRequest, Response<PublicListingDetailDto>>
 {
     public async Task<Response<PublicListingDetailDto>> Handle(
@@ -67,9 +72,8 @@ public sealed class GetPublicListingHandler(
                               && await db.HasBlockedAsync(viewerId, listing.SellerId, cancellationToken);
 
         var viewCount = listing.ViewCount;
-        if (!isOwner)
+        if (!isOwner && await TryCountViewAsync(listing.Id, cancellationToken))
         {
-            await PublicListingQueries.IncrementCounterAsync(db, persistence, listing.Id, ListingCounter.View, cancellationToken);
             viewCount++;
         }
 
@@ -112,4 +116,48 @@ public sealed class GetPublicListingHandler(
             listing.ApprovedAt,
             isSellerBlocked));
     }
+
+    /// <summary>Admins, crawlers and link previews are not views. A failure never fails the page.</summary>
+    private async Task<bool> TryCountViewAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var userAgent = headers.GetHeader("User-Agent");
+        if (currentUser.Role == UserRoles.Admin || string.IsNullOrWhiteSpace(userAgent) || Crawler().IsMatch(userAgent))
+        {
+            return false;
+        }
+
+        try
+        {
+            return await persistence.ExecuteTransactionAsync(
+                async transaction =>
+                {
+                    var counted = await views.TryMarkAsync(
+                        listingId, currentUser.UserId, currentUser.IpAddress, userAgent, cancellationToken);
+                    if (counted)
+                    {
+                        await PublicListingQueries.IncrementCounterAsync(db, persistence, listingId, ListingCounter.View, cancellationToken);
+                    }
+
+                    if (transaction is not null)
+                    {
+                        await transaction.CommitAsync(cancellationToken);
+                    }
+
+                    return counted;
+                },
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Only the exception type: its message could carry the viewer's hash.
+            LogViewFailed(logger, listingId, ex.GetType().Name);
+            return false;
+        }
+    }
+
+    [GeneratedRegex("bot|crawler|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|headless|curl|wget", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Crawler();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A view of listing {ListingId} was not counted: {Error}")]
+    private static partial void LogViewFailed(ILogger logger, Guid listingId, string error);
 }

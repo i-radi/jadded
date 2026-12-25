@@ -10,6 +10,8 @@ import { useI18n } from "@/hooks/use-i18n";
 import {
   FEED_RADIUS_PARAM_VALUES,
   FEED_SEARCH_MAX_LENGTH,
+  FEED_SORT_VALUES,
+  type FeedSort,
   LISTING_CONDITIONS,
   type FeedFilterState,
   type FeedRadiusParam,
@@ -25,6 +27,13 @@ const RADIUS_LABEL_KEYS = {
   "10": "geo.radius10km",
   "25": "geo.radius25km",
   all: "geo.radiusFullGov",
+} as const;
+
+const SORT_LABEL_KEYS = {
+  nearest: "discover.sortNearest",
+  newest: "discover.sortNewest",
+  price_asc: "discover.sortPriceAsc",
+  price_desc: "discover.sortPriceDesc",
 } as const;
 
 export type FeedFilterPatch = Partial<Omit<FeedFilterState, "page">>;
@@ -100,11 +109,31 @@ export function FeedFilterBar({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="space-y-1.5">
+          <Label htmlFor="feed-sort">{t("discover.sortLabel")}</Label>
+          <Select
+            id="feed-sort"
+            className="h-11"
+            value={filters.sort ?? "nearest"}
+            onChange={(event) => {
+              const value = event.target.value as FeedSort;
+              onChange({ sort: value === "nearest" ? null : value });
+            }}
+          >
+            {FEED_SORT_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {t(SORT_LABEL_KEYS[value])}
+              </option>
+            ))}
+          </Select>
+        </div>
+
         <div className="space-y-1.5">
           <Label htmlFor="feed-category">{t("discover.categoryLabel")}</Label>
           <Select
             id="feed-category"
+            className="h-11"
             value={filters.category ?? ""}
             onChange={(event) =>
               onChange({ category: event.target.value || null })
@@ -136,6 +165,7 @@ export function FeedFilterBar({
           <Label htmlFor="feed-condition">{t("discover.conditionLabel")}</Label>
           <Select
             id="feed-condition"
+            className="h-11"
             value={filters.condition ?? ""}
             onChange={(event) =>
               onChange({
@@ -156,6 +186,7 @@ export function FeedFilterBar({
           <Label htmlFor="feed-radius">{t("discover.radiusLabel")}</Label>
           <Select
             id="feed-radius"
+            className="h-11"
             value={radiusEnabled ? activeRadius : "all"}
             disabled={!radiusEnabled}
             aria-describedby={radiusEnabled ? undefined : "feed-radius-hint"}
@@ -193,7 +224,7 @@ export function FeedFilterBar({
               )
             }
             placeholder="0"
-            className="text-start"
+            className="h-11 text-start"
           />
         </div>
 
@@ -214,7 +245,7 @@ export function FeedFilterBar({
               )
             }
             placeholder={t("discover.maxPricePlaceholder")}
-            className="text-start"
+            className="h-11 text-start"
           />
         </div>
       </div>

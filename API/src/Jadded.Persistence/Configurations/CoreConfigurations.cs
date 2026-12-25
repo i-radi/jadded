@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Jadded.Domain.Categories;
 using Jadded.Domain.Geo;
@@ -344,6 +345,9 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.ModerationNote).HasColumnName("moderation_note").HasMaxLength(1000);
         builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
         builder.Property(x => x.FirstPublishedAt).HasColumnName("first_published_at");
+        var searchText = builder.Property(x => x.SearchText).HasColumnName("search_text").ValueGeneratedOnAddOrUpdate();
+        searchText.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+        searchText.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsConcurrencyToken();
         builder.Property(x => x.SoldAt).HasColumnName("sold_at");
         builder.Property(x => x.RejectionSource).HasColumnName("rejection_source").HasMaxLength(16);
@@ -429,6 +433,25 @@ internal sealed class SlugRedirectConfiguration : IEntityTypeConfiguration<Jadde
         builder.HasKey(x => x.Id);
         builder.Property(x => x.EntityType).HasMaxLength(16);
         builder.Property(x => x.OldSlug).HasMaxLength(120);
+    }
+}
+
+internal sealed class ViewSaltConfiguration : IEntityTypeConfiguration<ViewSalt>
+{
+    public void Configure(EntityTypeBuilder<ViewSalt> builder)
+    {
+        builder.ToTable("view_salts", "public");
+        builder.HasKey(x => x.Day);
+    }
+}
+
+internal sealed class ListingViewMarkConfiguration : IEntityTypeConfiguration<ListingViewMark>
+{
+    public void Configure(EntityTypeBuilder<ListingViewMark> builder)
+    {
+        builder.ToTable("listing_view_marks", "public");
+        builder.HasKey(x => new { x.ListingId, x.ViewerHash });
+        builder.Property(x => x.ViewerHash).HasMaxLength(64);
     }
 }
 

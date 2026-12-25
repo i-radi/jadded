@@ -167,11 +167,17 @@ export const discoveryDemo = {
           item.distanceKm === null ||
           item.distanceKm <= query.radiusKm
       )
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (query.sort === "newest") {
+          return b.createdAt.localeCompare(a.createdAt);
+        }
+        if (query.sort === "price_asc") return a.priceEgp - b.priceEgp;
+        if (query.sort === "price_desc") return b.priceEgp - a.priceEgp;
+        return (
           Number(b.isFeatured) - Number(a.isFeatured) ||
           (a.distanceKm ?? 0) - (b.distanceKm ?? 0)
-      );
+        );
+      });
     return paginate(items, query.page, query.pageSize);
   },
 

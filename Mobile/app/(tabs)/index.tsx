@@ -128,6 +128,7 @@ export default function DiscoveryFeedScreen() {
         maxPrice: parsePriceInput(filters.maxPrice),
         individualsOnly,
         search,
+        sort: filters.sort,
         page,
         pageSize,
       }),

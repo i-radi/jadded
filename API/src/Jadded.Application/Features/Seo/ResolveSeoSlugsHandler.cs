@@ -71,6 +71,12 @@ public sealed class ResolveSeoSlugsHandler(IApplicationDBContext db, TimeProvide
             var districtId = district.Id;
             listings = listings.Where(l => l.DistrictId == districtId);
         }
+        else
+        {
+            // Without a district the page shows the default feed, so it counts that scope only.
+            var scope = (await PublicListingQueries.DefaultGovernorateAsync(db, cancellationToken))?.Id;
+            listings = listings.Where(l => l.GovernorateId == scope);
+        }
 
         return Success(new SeoResolveDto(
             category?.Id,

@@ -23,13 +23,21 @@ describe("clientIpHeaders", () => {
     mockEnv.CLIENT_IP_XFF_HOPS = 1;
   });
 
-  it("sends nothing without a secret", () => {
+  it("forwards the visitor's user agent, secret or not", () => {
     mockEnv.BFF_CLIENT_IP_SECRET = undefined;
-    expect(clientIpHeaders(incoming)).toEqual({});
+    expect(
+      clientIpHeaders(new Headers({ "user-agent": "Phone/1.0" }))
+    ).toEqual({ "User-Agent": "Phone/1.0" });
+  });
+
+  it("sends no address without a secret", () => {
+    mockEnv.BFF_CLIENT_IP_SECRET = undefined;
+    expect(clientIpHeaders(incoming)).toEqual({ "User-Agent": "" });
   });
 
   it("counts from the right and ignores the caller's own headers", () => {
     expect(clientIpHeaders(incoming)).toEqual({
+      "User-Agent": "",
       "X-Client-IP": "10.0.0.1",
       "X-Client-IP-Secret": "s".repeat(32),
     });
@@ -37,11 +45,11 @@ describe("clientIpHeaders", () => {
     expect(clientIpHeaders(incoming)["X-Client-IP"]).toBe("41.33.1.2");
   });
 
-  it("sends nothing when x-forwarded-for is missing or too short", () => {
+  it("sends no address when x-forwarded-for is missing or too short", () => {
     expect(clientIpHeaders(new Headers({ "x-client-ip": "1.2.3.4" }))).toEqual(
-      {}
+      { "User-Agent": "" }
     );
     mockEnv.CLIENT_IP_XFF_HOPS = 4;
-    expect(clientIpHeaders(incoming)).toEqual({});
+    expect(clientIpHeaders(incoming)).toEqual({ "User-Agent": "" });
   });
 });

@@ -309,6 +309,10 @@ export interface PublicListingSummary {
   createdAt: string
 }
 
+/** `nearest` is the server default; the others order purely by date or price. */
+export const LISTING_SORTS = ['nearest', 'newest', 'price_asc', 'price_desc'] as const
+export type ListingSort = (typeof LISTING_SORTS)[number]
+
 export interface ListPublicListingsParams {
   governorateId?: string | null
   districtId?: string | null
@@ -319,6 +323,7 @@ export interface ListPublicListingsParams {
   maxPrice?: number | null
   individualsOnly?: boolean
   search?: string | null
+  sort?: ListingSort
   page?: number
   pageSize?: number
 }
@@ -402,6 +407,7 @@ export async function listPublicListings(
       maxPrice: params?.maxPrice,
       individualsOnly: params?.individualsOnly ? true : undefined,
       search: search ? search.slice(0, 100) : undefined,
+      sort: params?.sort === 'nearest' ? undefined : params?.sort,
       page: params?.page,
       pageSize: params?.pageSize,
     },

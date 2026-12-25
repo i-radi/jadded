@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbnailImage } from "@/components/shared/thumbnail-image";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { AuditChangeDetails } from "@/components/shared/audit-change-details";
@@ -156,9 +157,13 @@ export function AdminListingDetailDrawer({
               {data.photos.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {data.photos.map((photo, index) => (
-                    // eslint-disable-next-line @next/next/no-img-element -- Dynamic R2/proxy image
-                    <img
+                    <ThumbnailImage
                       key={photo.storageKey}
+                      thumbnailSrc={
+                        photo.thumbnailUrl
+                          ? resolveModerationMediaUrl(photo.thumbnailUrl)
+                          : null
+                      }
                       src={resolveModerationMediaUrl(photo.url)}
                       alt={`${data.title} ${index + 1}`}
                       className="aspect-square w-full rounded-lg border border-border object-cover"

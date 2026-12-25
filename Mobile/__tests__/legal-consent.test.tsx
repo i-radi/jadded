@@ -235,6 +235,40 @@ describe('TermsGate', () => {
   })
 })
 
+describe('TermsGate account deletion', () => {
+  const me = { ...user, requiresTermsAcceptance: true, hasPassword: true, linkedProviders: [] }
+
+  it('deletes the account from the gate, and only shows the deletion card meanwhile', async () => {
+    await signInAs({ requiresTermsAcceptance: true })
+    const calls = serve({ 'GET /api/auth/me': () => ok(me), 'DELETE /api/auth/me': () => ok(null) })
+    const screen = await gate()
+
+    await fireEvent.press(await screen.findByTestId('terms-delete'))
+    expect(screen.queryByTestId('terms-accept')).toBeNull()
+    await fireEvent.press(screen.getByTestId('delete-account-button'))
+    await fireEvent.changeText(screen.getByTestId('delete-password-input'), 'Passw0rd!23')
+    await fireEvent.press(screen.getByTestId('delete-confirm-password-button'))
+
+    await waitFor(() => expect(getSession()).toBeNull())
+    expect(calls.find((c) => c.key === 'DELETE /api/auth/me')?.body).toEqual({ password: 'Passw0rd!23' })
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(auth)/login')
+    expect(screen.queryByTestId('terms-gate')).toBeNull()
+  })
+
+  it('goes back to the question without deleting', async () => {
+    await signInAs({ requiresTermsAcceptance: true })
+    const calls = serve({ 'GET /api/auth/me': () => ok(me) })
+    const screen = await gate()
+
+    await fireEvent.press(await screen.findByTestId('terms-delete'))
+    await fireEvent.press(screen.getByTestId('terms-delete-back'))
+
+    expect(screen.getByTestId('terms-accept')).toBeTruthy()
+    expect(screen.getByTestId('legal-link-delete-account')).toBeTruthy()
+    expect(calls.some((c) => c.key === 'DELETE /api/auth/me')).toBe(false)
+  })
+})
+
 describe('Western digits and Cairo dates', () => {
   it('replaces Arabic-Indic and Persian digits', () => {
     expect(toWesternDigits('٠١٢٣٤٥٦٧٨٩ / ۰۹')).toBe('0123456789 / 09')

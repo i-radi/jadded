@@ -33,6 +33,7 @@ public sealed class ListingsController : AppControllerBase
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null,
         CancellationToken ct = default) =>
         NewResult(await Mediator.Send(
             new ListPublicListingsRequest(
@@ -46,7 +47,8 @@ public sealed class ListingsController : AppControllerBase
                 individualsOnly,
                 search,
                 page,
-                pageSize),
+                pageSize,
+                sort),
             ct));
 
     /// <summary>Public listing detail. Never returns the seller's phone number; see contact-reveal.</summary>

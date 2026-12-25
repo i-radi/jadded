@@ -42,6 +42,8 @@ public sealed class ApplicationDBContext(DbContextOptions<ApplicationDBContext> 
     public DbSet<ListingPhoto> ListingPhotos => Set<ListingPhoto>();
     public DbSet<ListingReport> ListingReports => Set<ListingReport>();
     public DbSet<Jadded.Domain.Commons.SlugRedirect> SlugRedirects => Set<Jadded.Domain.Commons.SlugRedirect>();
+    public DbSet<ViewSalt> ViewSalts => Set<ViewSalt>();
+    public DbSet<ListingViewMark> ListingViewMarks => Set<ListingViewMark>();
     public DbSet<ListingFavorite> ListingFavorites => Set<ListingFavorite>();
     public DbSet<ListingContactReveal> ListingContactReveals => Set<ListingContactReveal>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();

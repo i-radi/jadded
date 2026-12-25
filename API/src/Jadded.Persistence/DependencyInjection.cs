@@ -38,6 +38,7 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDBContext>(provider => provider.GetRequiredService<ApplicationDBContext>());
         services.AddScoped<IPersistenceOperations, EfPersistenceOperations>();
+        services.AddScoped<IListingViewRecorder, ListingViewRecorder>();
         services.AddScoped<IPessimisticLockService, PessimisticLockService>();
 
         services.AddHostedService(sp => new DatabaseMigrator(

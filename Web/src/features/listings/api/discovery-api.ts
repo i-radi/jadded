@@ -43,6 +43,7 @@ export const discoveryApi = {
         maxPrice: query.maxPrice,
         individualsOnly: query.individualsOnly ? true : undefined,
         search: query.search,
+        sort: query.sort,
         page: query.page,
         pageSize: query.pageSize,
       },

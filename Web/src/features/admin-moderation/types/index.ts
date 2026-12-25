@@ -30,6 +30,7 @@ export interface ModerationQueueItem {
   sellerName: string;
   sellerIsVerifiedMerchant: boolean;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   moderationNote?: string | null;
   createdAt: string;
   /** When the listing last entered the review queue. */
@@ -43,6 +44,7 @@ export interface ModerationListingPhoto {
   sizeBytes: number;
   sortOrder: number;
   isCover: boolean;
+  thumbnailUrl?: string | null;
 }
 
 export interface ModerationListingDetail {
@@ -92,6 +94,7 @@ export interface AdminListing {
   sellerName: string;
   sellerEmail: string;
   coverPhotoUrl: string | null;
+  coverThumbnailUrl?: string | null;
   openReportsCount: number;
   approvedAt: string | null;
   expiresAt: string | null;

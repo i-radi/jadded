@@ -81,6 +81,7 @@ function matchesInitial(query: PublicFeedQuery, initial: InitialFeed) {
     query.minPrice === undefined &&
     query.maxPrice === undefined &&
     !query.search &&
+    !query.sort &&
     Boolean(query.individualsOnly) === initial.individualsOnly
   );
 }

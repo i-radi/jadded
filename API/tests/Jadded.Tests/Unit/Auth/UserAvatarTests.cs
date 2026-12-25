@@ -257,7 +257,7 @@ public sealed class UserAvatarTests
         var withoutAvatar = world.AddListing(world.Individual, world.Smouha, "LG Fridge", 9000m, world.Fridges);
         await db.SaveChangesAsync();
 
-        var handler = new GetPublicListingHandler(db, DiscoveryTestUser.Guest, new EfPersistenceOperations(db), Jadded.Tests.Unit.Subscriptions.SubscriptionTestKit.PaidSettings(), world.Clock);
+        var handler = Jadded.Tests.Unit.Discovery.DetailHandlers.Create(db, DiscoveryTestUser.Guest, world.Clock);
 
         var first = await handler.Handle(new GetPublicListingRequest(withAvatar.Id), CancellationToken.None);
         Assert.True(first.Succeeded);

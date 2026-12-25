@@ -287,6 +287,8 @@ export interface PublicFeedQuery {
   maxPrice?: number;
   individualsOnly?: boolean;
   search?: string;
+  /** Omitted = `nearest`. */
+  sort?: "newest" | "price_asc" | "price_desc";
   page: number;
   pageSize: number;
 }

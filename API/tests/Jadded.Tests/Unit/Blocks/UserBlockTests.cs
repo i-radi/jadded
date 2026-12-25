@@ -131,7 +131,7 @@ public sealed class UserBlockTests
         }
 
         var buyer = new DiscoveryTestUser(world.Buyer.Id);
-        var detail = await new GetPublicListingHandler(db, buyer, new EfPersistenceOperations(db), SubscriptionTestKit.PaidSettings(), world.Clock)
+        var detail = await Jadded.Tests.Unit.Discovery.DetailHandlers.Create(db, buyer, world.Clock)
             .Handle(new GetPublicListingRequest(listing.Id), CancellationToken.None);
         var reveal = await new RevealListingContactHandler(
                 db, buyer, new EfPersistenceOperations(db), Options.Create(new PublicWebOptions()), world.Clock)
