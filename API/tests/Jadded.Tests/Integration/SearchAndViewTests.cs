@@ -71,6 +71,9 @@ public sealed class SearchAndViewTests(PostgresApiFixture fixture) : IClassFixtu
             WHERE id = $1
             """,
             listingId);
+        // Bulk inserts sit in the GIN pending list until autovacuum merges them; the planner prices a scan of
+        // that list into the index path and picks a sequential scan. Merge it first, as autovacuum would.
+        await fixture.Database.ExecuteAsync("SELECT gin_clean_pending_list('public.ix_listings_search_trgm'::regclass)");
         await fixture.Database.ExecuteAsync("ANALYZE public.listings");
 
         var plan = new StringBuilder();
