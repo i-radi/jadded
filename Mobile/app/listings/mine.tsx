@@ -64,7 +64,6 @@ export default function MyListingsScreen() {
   const router = useRouter()
   const { t, lang, isRTL } = useI18n()
   const { paidPlansEnabled } = usePublicConfig()
-  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
 
   const [subscription, setSubscription] = useState<MySubscription | null>(null)
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null)
@@ -170,7 +169,7 @@ export default function MyListingsScreen() {
       const res = await boostListing(id)
       setNoticeMsg(
         t('boost.success', {
-          date: formatShortDate(res.featuredUntil, dateLocale),
+          date: formatShortDate(res.featuredUntil, lang),
           remaining: res.boostsRemaining,
         }),
       )
@@ -327,14 +326,14 @@ export default function MyListingsScreen() {
                     {item.expiresAt ? (
                       <Text style={[s.expiryTxt, rtlText(isRTL)]}>
                         {t(expired ? 'listings.mine.expiredOn' : 'listings.mine.expiresOn', {
-                          date: formatShortDate(item.expiresAt, dateLocale),
+                          date: formatShortDate(item.expiresAt, lang),
                         })}
                       </Text>
                     ) : null}
                     {featured?.featuredUntil ? (
                       <Text style={[s.featuredTxt, rtlText(isRTL)]}>
                         {t('subscription.featuredUntil', {
-                          date: formatShortDate(featured.featuredUntil, dateLocale),
+                          date: formatShortDate(featured.featuredUntil, lang),
                         })}
                       </Text>
                     ) : null}

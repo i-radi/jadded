@@ -47,6 +47,7 @@ public sealed class AuthEndToEndHttpTests
         var regRes = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Jadded Buyer",
+            acceptedTermsVersion = "2026-12-25",
             email = "buyer@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01012345678",
@@ -137,6 +138,7 @@ public sealed class AuthEndToEndHttpTests
         var reg2Res = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Delete Me User",
+            acceptedTermsVersion = "2026-12-25",
             email = "deleteme@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01112345678",
@@ -181,6 +183,7 @@ public sealed class AuthEndToEndHttpTests
         var regRes = await client.PostAsJsonAsync("/api/auth/register", new
         {
             fullName = "Ban Target",
+            acceptedTermsVersion = "2026-12-25",
             email = "bantarget@jadded.eg",
             password = "StrongPass123!",
             phoneNumber = "01099999999",

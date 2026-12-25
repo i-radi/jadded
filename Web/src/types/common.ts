@@ -41,6 +41,8 @@ export interface AuthUser {
   avatarUrl?: string | null;
   /** Language the account receives messages in. */
   preferredLanguage?: PreferredLanguage;
+  /** The stored terms acceptance is missing or out of date (R55). */
+  requiresTermsAcceptance?: boolean;
 }
 
 export interface AuthTokenResponse {

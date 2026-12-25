@@ -1,3 +1,4 @@
+import { getDocumentLang } from "@/lib/i18n/lang";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { isAppError } from "@/lib/errors/app-error";
 import {
@@ -58,12 +59,15 @@ const STORY052_ERROR_KEYS: Record<string, WebTranslationKey> = {
   LISTING_NOT_TAKEDOWNABLE: "err.listingNotTakedownable",
 };
 
+/** Terms acceptance codes (STORY-058). */
+const STORY058_ERROR_KEYS: Record<string, WebTranslationKey> = {
+  TERMS_ACCEPTANCE_REQUIRED: "err.termsRequired",
+  TERMS_VERSION_OUTDATED: "err.termsOutdated",
+};
+
 function resolveLang(explicitLang?: WebLang): WebLang {
   if (explicitLang) return explicitLang;
-  if (typeof document !== "undefined") {
-    return document.documentElement.dir === "ltr" ? "en" : "ar";
-  }
-  return "ar";
+  return getDocumentLang();
 }
 
 /**
@@ -279,7 +283,8 @@ export function getUserFriendlyErrorMessage(
       ? (SPRINT7_ERROR_KEYS[error.apiCode] ??
         STORY052_ERROR_KEYS[error.apiCode] ??
         STORY056_ERROR_KEYS[error.apiCode] ??
-        STORY060_ERROR_KEYS[error.apiCode])
+        STORY060_ERROR_KEYS[error.apiCode] ??
+        STORY058_ERROR_KEYS[error.apiCode])
       : undefined;
     if (sprint7Key) {
       return t(sprint7Key);

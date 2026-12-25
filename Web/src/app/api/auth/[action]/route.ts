@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/config/env";
 import { clientIpHeaders } from "@/lib/api/client-ip";
 import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n/lang";
 import {
   clearAuthCookies,
   getAccessToken,
@@ -46,6 +47,8 @@ async function forwardToBackend(
       "Content-Type": "application/json",
       Accept: "application/json, application/problem+json",
       ...init.headers,
+      // The site language (cookie), never the browser's own list.
+      "Accept-Language": parseLang(request.cookies.get(LANG_COOKIE)?.value),
       ...clientIpHeaders(request.headers),
     },
     cache: "no-store",
@@ -183,7 +186,6 @@ async function handleDeleteAccount(request: NextRequest) {
       forwardToBackend(request, env.AUTH_ME_PATH, {
         method: "DELETE",
         headers: {
-          ...languageHeaders(request),
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify(proof),
@@ -229,11 +231,6 @@ function backendUnreachable() {
   );
 }
 
-function languageHeaders(request: NextRequest): Record<string, string> {
-  const language = request.headers.get("accept-language");
-  return language ? { "Accept-Language": language } : {};
-}
-
 /** `password-forgot` and `password-reset` (anonymous). */
 async function handlePasswordRecovery(
   action: "password-forgot" | "password-reset",
@@ -270,7 +267,6 @@ async function handlePasswordRecovery(
       isForgot ? "/auth/password/forgot" : "/auth/password/reset",
       {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify(
           isForgot
             ? { email: body.email }
@@ -348,7 +344,6 @@ async function handlePasswordChange(request: NextRequest) {
       forwardToBackend(request, "/auth/password/change", {
         method: "POST",
         headers: {
-          ...languageHeaders(request),
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
@@ -581,7 +576,6 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(request, endpoint, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify(body),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -632,6 +626,7 @@ export async function POST(
   if (action === "oauth-google") {
     const body = (await request.json().catch(() => ({}))) as {
       idToken?: unknown;
+      acceptedTermsVersion?: unknown;
       attribution?: unknown;
     };
     const idToken =
@@ -685,9 +680,12 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(request, env.AUTH_OAUTH_GOOGLE_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         // The API validates the campaign data and ignores bad shapes.
-        body: JSON.stringify({ idToken, attribution: body.attribution }),
+        body: JSON.stringify({
+          idToken,
+          acceptedTermsVersion: body.acceptedTermsVersion,
+          attribution: body.attribution,
+        }),
       });
       const payload = await upstream.json().catch(() => ({}));
 
@@ -786,7 +784,6 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(request, env.AUTH_EMAIL_OTP_VERIFY_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email, code: body.code }),
       });
       const payload = await upstream.json().catch(() => ({}));
@@ -842,7 +839,6 @@ export async function POST(
     try {
       const upstream = await forwardToBackend(request, env.AUTH_EMAIL_OTP_RESEND_PATH, {
         method: "POST",
-        headers: languageHeaders(request),
         body: JSON.stringify({ email: body.email }),
       });
       const payload = await upstream.json().catch(() => ({}));

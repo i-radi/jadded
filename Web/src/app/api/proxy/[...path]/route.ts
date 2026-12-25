@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/config/env";
 import { clientIpHeaders } from "@/lib/api/client-ip";
 import { refreshSession, sessionBusyResponse } from "@/lib/auth/refresh";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n/lang";
 import { getAccessToken } from "@/lib/auth/session";
 
 async function handleProxy(
@@ -33,8 +34,11 @@ async function handleProxy(
     headers.set("X-Correlation-Id", correlationId);
     const idempotencyKey = request.headers.get("x-idempotency-key");
     if (idempotencyKey) headers.set("X-Idempotency-Key", idempotencyKey);
-    const acceptLanguage = request.headers.get("accept-language");
-    if (acceptLanguage) headers.set("Accept-Language", acceptLanguage);
+    // The site language (cookie), never the browser's own list.
+    headers.set(
+      "Accept-Language",
+      parseLang(request.cookies.get(LANG_COOKIE)?.value)
+    );
     if (token) headers.set("Authorization", `Bearer ${token}`);
     for (const [name, value] of Object.entries(
       clientIpHeaders(request.headers)

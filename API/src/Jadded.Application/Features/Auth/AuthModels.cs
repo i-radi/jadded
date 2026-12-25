@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Users;
 
 namespace Jadded.Application.Features.Auth;
@@ -20,7 +21,8 @@ public sealed record AuthUserDto(
     string? AvatarUrl,
     bool HasPassword,
     string PreferredLanguage,
-    IReadOnlyList<string> LinkedProviders);
+    IReadOnlyList<string> LinkedProviders,
+    bool RequiresTermsAcceptance);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -87,7 +89,8 @@ internal static class AuthMapper
             user.AvatarUrl,
             !string.IsNullOrWhiteSpace(user.PasswordHash),
             user.PreferredLanguage,
-            linkedProviders);
+            linkedProviders,
+            user.TermsAcceptedVersion != LegalDocuments.CurrentVersion);
 
     public static async Task<AuthResponse> ToResponseAsync(
         IApplicationDBContext db, User user, TokenPairResult tokens, CancellationToken cancellationToken) =>

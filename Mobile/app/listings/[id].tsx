@@ -357,7 +357,6 @@ export default function ListingDetailScreen() {
   const districtName = lang === 'ar' ? detail.districtNameAr : detail.districtNameEn
   const governorateName = lang === 'ar' ? detail.governorateNameAr : detail.governorateNameEn
   const categoryName = lang === 'ar' ? detail.categoryNameAr : detail.categoryNameEn
-  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
@@ -482,7 +481,7 @@ export default function ListingDetailScreen() {
               isVerifiedMerchant={detail.seller.isVerifiedMerchant}
             />
             <Text style={[s.metaTxt, rtlText(isRTL)]}>
-              {t('detail.memberSince', { date: formatShortDate(detail.seller.memberSince, dateLocale) })}
+              {t('detail.memberSince', { date: formatShortDate(detail.seller.memberSince, lang) })}
             </Text>
           </Card>
 

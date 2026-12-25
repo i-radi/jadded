@@ -33,6 +33,7 @@ import type {
   AdminUser,
   SetListingLimitBody,
 } from "@/features/admin-users/types";
+import { formatDate } from "@/lib/i18n/format";
 
 const TEXTAREA_CLASSES =
   "flex min-h-[88px] w-full rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -174,7 +175,7 @@ export function SetListingLimitModal({
             {user.listingLimitOverride != null
               ? `${user.listingLimitOverride} (${
                   user.listingLimitOverrideUntil
-                    ? new Date(user.listingLimitOverrideUntil).toLocaleDateString()
+                    ? formatDate(user.listingLimitOverrideUntil, lang)
                     : "—"
                 })`
               : t("adminUsers.noOverride")}
@@ -308,6 +309,21 @@ export function RemoveListingLimitModal(
       description={t("adminUsers.removeLimitDesc")}
       label={t("adminUsers.reasonOptionalLabel")}
       confirmLabel={t("adminUsers.removeLimitConfirm")}
+    />
+  );
+}
+
+export function DeleteUserAccountModal(props: ModalProps<string>) {
+  const { t } = useI18n();
+  const schema = useMemo(() => createMakeIndividualSchema(t), [t]);
+  return (
+    <ReasonModal
+      {...props}
+      schema={schema}
+      title={t("adminUsers.deleteAccountAction")}
+      description={t("adminUsers.deleteAccountDesc")}
+      label={t("adminUsers.reasonLabel")}
+      confirmLabel={t("adminUsers.deleteAccountConfirm")}
     />
   );
 }

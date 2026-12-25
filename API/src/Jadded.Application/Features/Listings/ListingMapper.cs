@@ -261,6 +261,14 @@ internal static class ListingMapper
                     ApiErrorCodes.InvalidFileType);
             }
 
+            // The column sizes of listing_photos; longer values would fail in the database.
+            if (photo.StorageKey.Trim().Length > 512
+                || photo.Url?.Trim().Length > 1024
+                || photo.ContentType?.Trim().Length > 64)
+            {
+                return responses.UnprocessableEntity<T>("A photo value is too long.", ApiErrorCodes.InvalidFileType);
+            }
+
             if (!seenStorageKeys.Add(photo.StorageKey.Trim()))
             {
                 return responses.UnprocessableEntity<T>(

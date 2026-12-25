@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Application.Integrations;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
@@ -22,21 +23,24 @@ public sealed class SocialLoginService(
     public Task<Response<SocialAuthResponse>> LoginWithGoogleAsync(
         string idToken,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Google, idToken, null, attribution, acceptedTermsVersion, cancellationToken);
 
     public Task<Response<SocialAuthResponse>> LoginWithAppleAsync(
         string idToken,
         string? fullName,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken) =>
-        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, cancellationToken);
+        LoginAsync(ExternalAuthProviders.Apple, idToken, fullName, attribution, acceptedTermsVersion, cancellationToken);
 
     private async Task<Response<SocialAuthResponse>> LoginAsync(
         string provider,
         string idToken,
         string? requestFullName,
         SignupAttribution? attribution,
+        string? acceptedTermsVersion,
         CancellationToken cancellationToken)
     {
         var providerOptions = provider == ExternalAuthProviders.Google
@@ -229,6 +233,12 @@ public sealed class SocialLoginService(
 
                 isNewUser = true;
             }
+        }
+
+        // Sign-in is never refused over the terms: without the current version the client asks afterwards.
+        if (acceptedTermsVersion == LegalDocuments.CurrentVersion && user.TermsAcceptedVersion != acceptedTermsVersion)
+        {
+            TermsAcceptance.Record(db, user, now);
         }
 
         var sessionId = Guid.NewGuid();

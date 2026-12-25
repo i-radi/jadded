@@ -34,6 +34,10 @@ public sealed class User : BaseSoftDeleteAuditableEntity<Guid>
     /// <summary>Admin-set active listing limit; applies only while <see cref="ListingLimitOverrideUntil"/> is in the future.</summary>
     public int? ListingLimitOverride { get; set; }
     public DateTime? ListingLimitOverrideUntil { get; set; }
+
+    /// <summary>The terms and privacy version this user accepted, kept after account deletion as proof.</summary>
+    public string? TermsAcceptedVersion { get; set; }
+    public DateTime? TermsAcceptedAt { get; set; }
 }
 
 public static class UserRoles

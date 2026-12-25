@@ -1,24 +1,22 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { pageActions, readLangCookie, writeLangCookie } from "@/lib/i18n/lang";
 
-export type Direction = "ltr" | "rtl";
 export type ThemeMode = "light" | "dark";
 
 interface UiState {
-  dir: Direction;
-  /** `true` once the visitor picked a language; `false` while `dir` is a default. */
+  /** `true` once the visitor picked a language (the cookie holds which one). */
   languageChosen: boolean;
   theme: ThemeMode;
   sidebarOpen: boolean;
-  /** Applies the account's stored language without counting as a visitor choice. */
-  adoptDir: (dir: Direction) => void;
-  setDir: (dir: Direction) => void;
-  toggleDir: () => void;
+  markLanguageChosen: () => void;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
 }
+
+type PersistedUiState = Pick<UiState, "theme" | "languageChosen">;
 
 /**
  * Global client-only UI store (Zustand).
@@ -27,17 +25,10 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
-      dir: "rtl",
       languageChosen: false,
       theme: "light",
       sidebarOpen: true,
-      adoptDir: (dir) => set({ dir }),
-      setDir: (dir) => set({ dir, languageChosen: true }),
-      toggleDir: () =>
-        set((state) => ({
-          dir: state.dir === "ltr" ? "rtl" : "ltr",
-          languageChosen: true,
-        })),
+      markLanguageChosen: () => set({ languageChosen: true }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () =>
         set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
@@ -48,21 +39,31 @@ export const useUiStore = create<UiState>()(
     {
       name: "jadded-ui-preferences",
       partialize: (state) => ({
-        dir: state.dir,
         languageChosen: state.languageChosen,
         theme: state.theme,
       }),
-      version: 1,
-      // Version 0 had no `languageChosen`. Only "ltr" differs from the default,
-      // so it is the only stored value known to be a visitor choice.
+      version: 2,
+      // Versions 0 and 1 kept the language here as `dir`; it is now a cookie.
+      // Version 0 had no `languageChosen`, and only "ltr" differs from the
+      // default, so it is the only stored value known to be a visitor choice.
       migrate: (persisted, version) => {
-        const state = persisted as Pick<
-          UiState,
-          "dir" | "theme" | "languageChosen"
-        >;
-        return version < 1
-          ? { ...state, languageChosen: state.dir === "ltr" }
-          : state;
+        const { dir, ...state } = persisted as PersistedUiState & {
+          dir?: "ltr" | "rtl";
+        };
+        if (version >= 2) return state;
+
+        const languageChosen =
+          version < 1 ? dir === "ltr" : state.languageChosen;
+        if (
+          dir === "ltr" &&
+          languageChosen &&
+          typeof window !== "undefined" &&
+          !readLangCookie()
+        ) {
+          writeLangCookie("en");
+          pageActions.reload();
+        }
+        return { ...state, languageChosen };
       },
     }
   )

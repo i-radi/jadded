@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { env } from "@/config/env";
 import { getUserFriendlyErrorMessage } from "@/lib/errors/error-handler";
 import { GoogleIdentityButton } from "@/features/auth/components/google-identity-button";
+import { TermsNotice } from "@/features/auth/components/terms-notice";
 import { useGoogleLogin } from "@/features/auth/hooks/use-auth";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -53,6 +54,9 @@ export function GoogleSignInButton({
           onCredential={signIn}
         />
       </div>
+
+      {/* The register form shows the notice itself, under its button. */}
+      {mode === "login" ? <TermsNotice /> : null}
 
       {showDivider ? (
         <div className="relative flex items-center py-1">

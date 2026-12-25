@@ -57,7 +57,7 @@ public sealed class LanguageEndpointHttpTests
     {
         using var register = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
         {
-            Content = JsonContent.Create(new { fullName = "Seller", email, password = "StrongPass123!", phoneNumber = $"0101{(uint)email.GetHashCode(StringComparison.Ordinal) % 10_000_000:D7}", accountType = "Individual" }),
+            Content = JsonContent.Create(new { fullName = "Seller", acceptedTermsVersion = "2026-12-25", email, password = "StrongPass123!", phoneNumber = $"0101{(uint)email.GetHashCode(StringComparison.Ordinal) % 10_000_000:D7}", accountType = "Individual" }),
         };
         register.Headers.Add("Accept-Language", acceptLanguage);
         Assert.Equal(HttpStatusCode.Created, (await client.SendAsync(register)).StatusCode);

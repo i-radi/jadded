@@ -19,6 +19,7 @@ public sealed class AuthController : AppControllerBase
     [ProducesResponseType<ApiResponse<RegisterResponse>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct) =>
         NewResult(await Mediator.Send(request, ct));
@@ -131,6 +132,16 @@ public sealed class AuthController : AppControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me(CancellationToken ct) =>
         NewResult(await Mediator.Send(new GetCurrentUserRequest(), ct));
+
+    /// <summary>Records that the caller accepted the current terms of use and privacy policy.</summary>
+    [HttpPost("terms/accept")]
+    [Authorize]
+    [ProducesResponseType<ApiResponse<AuthUserDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AcceptTerms(AcceptTermsRequest request, CancellationToken ct) =>
+        NewResult(await Mediator.Send(request, ct));
 
     [HttpPut("profile")]
     [Authorize]

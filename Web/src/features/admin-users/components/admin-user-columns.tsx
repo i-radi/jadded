@@ -10,11 +10,13 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { TranslateFn } from "@/lib/i18n";
+import type { TranslateFn, WebLang } from "@/lib/i18n";
 import type { AdminUser } from "@/features/admin-users/types";
+import { formatDate } from "@/lib/i18n/format";
 
 interface AdminUserColumnActions {
   t: TranslateFn;
+  lang: WebLang;
   currentUserId?: string;
   onVerifyMerchant: (user: AdminUser, verified: boolean) => void;
   onReclassifyMerchant: (user: AdminUser) => void;
@@ -26,6 +28,7 @@ interface AdminUserColumnActions {
   onMakeIndividual: (user: AdminUser) => void;
   onVerifyPhone: (user: AdminUser) => void;
   onClearPhone: (user: AdminUser) => void;
+  onDeleteAccount: (user: AdminUser) => void;
   isBusy?: boolean;
 }
 
@@ -246,7 +249,7 @@ export function getAdminUserColumns(
               <Badge variant="warning">
                 {actions.t("adminUsers.overrideBadge")}
                 {user.listingLimitOverrideUntil
-                  ? ` ${new Date(user.listingLimitOverrideUntil).toLocaleDateString()}`
+                  ? ` ${formatDate(user.listingLimitOverrideUntil, actions.lang)}`
                   : ""}
               </Badge>
             ) : null}
@@ -380,6 +383,15 @@ export function getAdminUserColumns(
               {isAdmin
                 ? actions.t("adminUsers.demoteAction")
                 : actions.t("adminUsers.promoteAction")}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={actions.isBusy || isAdmin || isSelf}
+              onClick={() => actions.onDeleteAccount(user)}
+            >
+              {actions.t("adminUsers.deleteAccountAction")}
             </Button>
           </div>
         );

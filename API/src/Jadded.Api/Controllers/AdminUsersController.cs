@@ -75,6 +75,15 @@ public sealed class AdminUsersController : AppControllerBase
     public async Task<IActionResult> ClearPhone(Guid id, AdminPhoneActionBody body, CancellationToken ct) =>
         NewResult(await Mediator.Send(new ClearUserPhoneRequest(id, body.Reason), ct));
 
+    /// <summary>Deletes an account for someone who asked support to. Same effects as self-service deletion.</summary>
+    [HttpPost("{id:guid}/delete-account")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteAccount(Guid id, DeleteUserAccountBody body, CancellationToken ct) =>
+        NewResult(await Mediator.Send(new DeleteUserAccountRequest(id, body.Reason), ct));
+
     [HttpPost("{id:guid}/ban")]
     [ProducesResponseType<ApiResponse<AdminUserSummaryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]

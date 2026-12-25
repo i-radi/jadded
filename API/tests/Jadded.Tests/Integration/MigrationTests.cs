@@ -1,3 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Jadded.Persistence.Context;
+
 namespace Jadded.Tests.Integration;
 
 [Trait("Category", "Integration")]
@@ -19,10 +23,45 @@ public sealed class MigrationTests(PostgresFixture fixture) : IClassFixture<Post
         Assert.Equal(first, await database.ScalarAsync<string>(Snapshot));
         Assert.Equal(files.Length + 1, await database.ScalarAsync<int>("select count(*) from public.schema_migrations"));
 
-        foreach (var script in new[] { "0021_security_hardening.sql", "0022_user_blocks_and_mobile_version.sql" })
+        foreach (var script in new[] { "0021_security_hardening.sql", "0022_user_blocks_and_mobile_version.sql", "0024_terms_acceptance.sql" })
         {
             await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(MigrationsFolder, script)));
         }
+    }
+
+    /// <summary>A value the model allows but the column cannot hold fails only on a real database.</summary>
+    [PostgresFact]
+    public async Task TextColumns_AreNeverNarrowerThanTheModel()
+    {
+        var database = fixture.Database;
+        await database.MigrateAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDBContext>().UseNpgsql("Host=unused").Options;
+        await using var context = new ApplicationDBContext(options);
+
+        var narrow = new List<string>();
+        foreach (var entity in context.Model.GetEntityTypes())
+        {
+            var table = StoreObjectIdentifier.Table(entity.GetTableName()!, entity.GetSchema());
+            foreach (var property in entity.GetProperties())
+            {
+                // The role is limited by a check constraint to two short values.
+                if (property.GetMaxLength() is not { } length || property.GetColumnName(table) is not { } column
+                    || (table.Name, column) == ("users", "role"))
+                {
+                    continue;
+                }
+
+                var size = await database.ScalarAsync<int>(
+                    "select coalesce(character_maximum_length, 2147483647)::int from information_schema.columns where table_schema = 'public' and table_name = $1 and column_name = $2",
+                    table.Name, column);
+                if (size < length) // zero means the column is missing
+                {
+                    narrow.Add($"{table.Name}.{column}: column {size}, model {length}");
+                }
+            }
+        }
+
+        Assert.Empty(narrow);
     }
 
     [PostgresFact]

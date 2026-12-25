@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,7 +31,7 @@ public sealed class AuthHandlerTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        var regResult = await register.Handle(new RegisterRequest("Jadded User", "user@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        var regResult = await register.Handle(new RegisterRequest("Jadded User", "user@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
 
         Assert.True(regResult.Succeeded);
         Assert.Equal(HttpStatusCode.Created, regResult.StatusCode);
@@ -49,7 +50,7 @@ public sealed class AuthHandlerTests
         Assert.True(verifyResult.Data.User.IsEmailVerified);
 
         // Duplicate email returns 409
-        var dupResult = await register.Handle(new RegisterRequest("Jadded User 2", "USER@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        var dupResult = await register.Handle(new RegisterRequest("Jadded User 2", "USER@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.False(dupResult.Succeeded);
         Assert.Equal(HttpStatusCode.Conflict, dupResult.StatusCode);
         Assert.Equal(ApiErrorCodes.EmailAlreadyExists, dupResult.ErrorCode);
@@ -138,16 +139,16 @@ public sealed class AuthHandlerTests
 
         // Validator rejects invalid Egyptian phone and Merchant without ShowroomName
         var validator = new RegisterRequestValidator();
-        var badPhone = await validator.ValidateAsync(new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "12345"));
+        var badPhone = await validator.ValidateAsync(new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "12345", AcceptedTermsVersion: LegalDocuments.CurrentVersion));
         Assert.False(badPhone.IsValid);
-        var missingShowroom = await validator.ValidateAsync(new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "01012345678", UserAccountTypes.Merchant, null));
+        var missingShowroom = await validator.ValidateAsync(new RegisterRequest("Ali", "ali@jadded.eg", "StrongPass123!", "01012345678", UserAccountTypes.Merchant, null, AcceptedTermsVersion: LegalDocuments.CurrentVersion));
         Assert.False(missingShowroom.IsValid);
 
         // Register Individual user
         var emailSender = new CapturingEmailSender();
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        var regResult = await register.Handle(new RegisterRequest("Ali Seller", "ali@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        var regResult = await register.Handle(new RegisterRequest("Ali Seller", "ali@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.True(regResult.Succeeded);
         var verifyOtp = new VerifyEmailOtpHandler(db, tokenService, clock);
         var verifyOtpResult = await verifyOtp.Handle(new VerifyEmailOtpRequest("ali@jadded.eg", emailSender.CodesByEmail["ali@jadded.eg"]), CancellationToken.None);
@@ -197,7 +198,7 @@ public sealed class AuthHandlerTests
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
 
         // First registration creates unverified user + hashed OtpCode
-        var first = await register.Handle(new RegisterRequest("First Name", "otp@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        var first = await register.Handle(new RegisterRequest("First Name", "otp@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.True(first.Succeeded);
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.True(first.Data!.RequiresEmailVerification);
@@ -211,7 +212,7 @@ public sealed class AuthHandlerTests
         Assert.Null(otpRecord.ConsumedAt);
 
         // Immediate re-registration hits 60s cooldown -> 429 OTP_RATE_LIMITED
-        var tooSoon = await register.Handle(new RegisterRequest("Updated Name", "otp@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        var tooSoon = await register.Handle(new RegisterRequest("Updated Name", "otp@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.False(tooSoon.Succeeded);
         Assert.Equal(HttpStatusCode.TooManyRequests, tooSoon.StatusCode);
         Assert.Equal(ApiErrorCodes.OtpRateLimited, tooSoon.ErrorCode);
@@ -219,7 +220,7 @@ public sealed class AuthHandlerTests
 
         // After 61s, unverified re-registration refreshes details and sends a new OTP
         clock.Advance(TimeSpan.FromSeconds(61));
-        var refreshed = await register.Handle(new RegisterRequest("Updated Name", "otp@jadded.eg", "StrongPass123!", "01112345678"), CancellationToken.None);
+        var refreshed = await register.Handle(new RegisterRequest("Updated Name", "otp@jadded.eg", "StrongPass123!", "01112345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.True(refreshed.Succeeded);
         Assert.Equal(HttpStatusCode.Created, refreshed.StatusCode);
         var updatedUser = await db.Users.SingleAsync(x => x.Email == "otp@jadded.eg");
@@ -230,7 +231,7 @@ public sealed class AuthHandlerTests
         // Banned or inactive user returns 409 EMAIL_ALREADY_EXISTS
         updatedUser.IsBanned = true;
         await db.SaveChangesAsync();
-        var bannedRes = await register.Handle(new RegisterRequest("Banned", "otp@jadded.eg", "StrongPass123!", "01112345678"), CancellationToken.None);
+        var bannedRes = await register.Handle(new RegisterRequest("Banned", "otp@jadded.eg", "StrongPass123!", "01112345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         Assert.False(bannedRes.Succeeded);
         Assert.Equal(HttpStatusCode.Conflict, bannedRes.StatusCode);
         Assert.Equal(ApiErrorCodes.EmailAlreadyExists, bannedRes.ErrorCode);
@@ -247,7 +248,7 @@ public sealed class AuthHandlerTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        await register.Handle(new RegisterRequest("Unverified", "unverified@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        await register.Handle(new RegisterRequest("Unverified", "unverified@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         var sendsBeforeLogin = emailSender.SendCodeCount;
 
         var login = SecurityHandlers.Login(db, hasher, tokenService, clock);
@@ -289,7 +290,7 @@ public sealed class AuthHandlerTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        await register.Handle(new RegisterRequest("Attempt User", "attempts@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        await register.Handle(new RegisterRequest("Attempt User", "attempts@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         var validCode = emailSender.CodesByEmail["attempts@jadded.eg"];
         var wrongCode = validCode == "000000" ? "999999" : "000000";
 
@@ -335,7 +336,7 @@ public sealed class AuthHandlerTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        await register.Handle(new RegisterRequest("Resend User", "resend@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        await register.Handle(new RegisterRequest("Resend User", "resend@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
         var firstCode = emailSender.CodesByEmail["resend@jadded.eg"];
 
         var resend = new ResendEmailOtpHandler(db, otpService);

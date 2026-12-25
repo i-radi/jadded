@@ -262,6 +262,20 @@ export function useChangePassword() {
   });
 }
 
+export function useAcceptTerms() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => authApi.acceptTerms(),
+    meta: { skipGlobalErrorToast: true },
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.me(), user);
+      // /api/auth/me re-reads the profile and refreshes the session cookie.
+      void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+    },
+  });
+}
+
 export function useLogout() {
   const router = useRouter();
   const queryClient = useQueryClient();

@@ -23,6 +23,7 @@ import {
   useRequestListingRevision,
 } from "@/features/admin-moderation/hooks/use-admin-moderation";
 import type { ModerationQueueItem } from "@/features/admin-moderation/types";
+import { formatNumber } from "@/lib/i18n/format";
 
 interface ModerationReviewDrawerProps {
   item: ModerationQueueItem;
@@ -184,7 +185,7 @@ export function ModerationReviewDrawer({
 
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
                 <span dir="ltr" className="font-mono text-lg font-bold text-primary">
-                  {detail.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+                  {formatNumber(detail.priceEgp, lang)} {t("adminCategories.egp")}
                 </span>
                 <Badge variant="outline">{detail.condition}</Badge>
                 {detail.isNegotiable ? (

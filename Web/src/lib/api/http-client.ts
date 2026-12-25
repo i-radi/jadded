@@ -1,6 +1,6 @@
 import { AppError } from "@/lib/errors/app-error";
 import { parseProblemDetails } from "@/lib/errors/problem-details";
-import { useUiStore } from "@/stores/ui-store";
+import { getDocumentLang } from "@/lib/i18n/lang";
 
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
@@ -77,8 +77,7 @@ export function createHttpClient(baseUrl: string) {
 
     // The API localises by the language of the screen, not the browser's own list.
     if (typeof window !== "undefined" && !requestHeaders.has("Accept-Language")) {
-      const { dir } = useUiStore.getState();
-      requestHeaders.set("Accept-Language", dir === "rtl" ? "ar" : "en");
+      requestHeaders.set("Accept-Language", getDocumentLang());
     }
 
     try {

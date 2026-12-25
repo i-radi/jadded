@@ -193,6 +193,15 @@ export const adminUsersApi = {
     return apiClient.post<AdminUser>(`/admin/users/${id}/unban`, body ?? {});
   },
 
+  /** `POST /admin/users/{id}/delete-account` (R57): deletion on request. */
+  deleteAccount: async (id: string, reason: string): Promise<void> => {
+    if (env.NEXT_PUBLIC_DEMO_MODE) {
+      demoStore = demoStore.filter((u) => u.id !== id);
+      return;
+    }
+    await apiClient.post(`/admin/users/${id}/delete-account`, { reason });
+  },
+
   setListingLimit: async (
     id: string,
     body: SetListingLimitBody

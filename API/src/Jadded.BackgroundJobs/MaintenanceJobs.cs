@@ -79,6 +79,8 @@ public sealed class HousekeepingPurgeJob(
                 await persistence.ExecuteDeleteOrRemoveAsync(
                     db.AuthThrottles.Where(t => t.LastFailedAt < throttleCutoff && (t.BlockedUntil == null || t.BlockedUntil < now)),
                     ct);
+
+                await ExpiredCredentialPurger.PurgeAsync(db, persistence, clock, ct);
             },
             cancellationToken);
 }
@@ -102,6 +104,29 @@ public static class ErrorLogPurger
             .Where(e => e.CreatedAt < cutoff);
 
         return persistence.ExecuteDeleteOrRemoveAsync(oldLogs, ct);
+    }
+}
+
+/// <summary>The privacy policy promises that expired sessions and codes are gone after 30 days.</summary>
+public static class ExpiredCredentialPurger
+{
+    public const int RetentionDays = 30;
+
+    public static async Task PurgeAsync(
+        IApplicationDBContext db,
+        IPersistenceOperations persistence,
+        TimeProvider clock,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-RetentionDays);
+        await persistence.ExecuteDeleteOrRemoveAsync(
+            db.RefreshTokens.IgnoreQueryFilters().Where(t => t.ExpiresAt < cutoff), ct);
+        await persistence.ExecuteDeleteOrRemoveAsync(
+            db.OtpCodes.IgnoreQueryFilters().Where(o => o.ExpiresAt < cutoff), ct);
     }
 }
 

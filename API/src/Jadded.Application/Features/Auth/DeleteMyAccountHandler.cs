@@ -4,11 +4,8 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
-using Jadded.Application.Features.Files;
-using Jadded.Application.Features.Subscriptions;
 using Jadded.Application.Integrations;
 using Jadded.Domain.Commons;
-using Jadded.Domain.Listings;
 using Jadded.Domain.Logging;
 using Jadded.Domain.Users;
 
@@ -30,11 +27,11 @@ public sealed class DeleteMyAccountHandler(
     IPostCommitActions postCommit,
     IAccessTokenStateCheck accessTokenStateCheck,
     IAppleTokenRevoker appleTokens,
+    AccountDeletionService deletion,
     TimeProvider timeProvider)
     : ResponseHandler, IRequestHandler<DeleteMyAccountRequest, Response<Unit>>
 {
     public static readonly TimeSpan MaxReauthTokenAge = TimeSpan.FromMinutes(10);
-    public static readonly TimeSpan EvidenceHold = TimeSpan.FromDays(30);
 
     public async Task<Response<Unit>> Handle(DeleteMyAccountRequest request, CancellationToken cancellationToken)
     {
@@ -59,115 +56,7 @@ public sealed class DeleteMyAccountHandler(
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        user.FullName = "Deleted User";
-        user.Email = $"deleted-{user.Id:N}@deleted.jadded.local";
-        user.PhoneNumber = null;
-        user.IsPhoneVerified = false;
-        user.ShowroomName = null;
-        user.AvatarStorageKey = null;
-        user.AvatarUrl = null;
-        user.IsVerifiedMerchant = false;
-        user.MerchantVerifiedAt = null;
-        user.SignupUtmSource = null;
-        user.SignupUtmMedium = null;
-        user.SignupUtmCampaign = null;
-        user.SignupUtmContent = null;
-        user.SignupReferrerHost = null;
-        user.SignupLandingPath = null;
-        user.IsActive = false;
-        user.IsDeleted = true;
-        user.DeletedAt = now;
-        user.DeletedBy = user.Id;
-        user.UpdatedAt = now;
-
-        var activeTokens = await db.RefreshTokens
-            .Where(t => t.UserId == user.Id && t.RevokedAt == null)
-            .ToListAsync(cancellationToken);
-
-        foreach (var token in activeTokens)
-        {
-            token.RevokedAt = now;
-            token.UpdatedAt = now;
-        }
-
-        // Unlinked and consumed rows are included: they still hold the email address.
-        var externalLogins = await db.UserExternalLogins
-            .IgnoreQueryFilters()
-            .Where(x => x.UserId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        foreach (var login in externalLogins)
-        {
-            login.ProviderEmail = null;
-            login.IsDeleted = true;
-            login.DeletedAt = now;
-            login.DeletedBy = user.Id;
-            login.UpdatedAt = now;
-        }
-
-        var activeOtps = await db.OtpCodes
-            .IgnoreQueryFilters()
-            .Where(x => x.UserId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        foreach (var otp in activeOtps)
-        {
-            otp.Destination = string.Empty;
-            otp.ConsumedAt ??= now;
-            otp.IsDeleted = true;
-            otp.DeletedAt = now;
-            otp.DeletedBy = user.Id;
-            otp.UpdatedAt = now;
-        }
-
-        var userListings = await db.Listings
-            .Where(l => l.SellerId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        var listingIds = userListings.Select(l => l.Id).ToList();
-        foreach (var listing in userListings)
-        {
-            listing.IsFeatured = false;
-            listing.IsDeleted = true;
-            listing.DeletedAt = now;
-            listing.DeletedBy = user.Id;
-            listing.UpdatedAt = now;
-        }
-
-        if (listingIds.Count > 0)
-        {
-            var listingPhotos = await db.ListingPhotos
-                .Where(p => listingIds.Contains(p.ListingId))
-                .ToListAsync(cancellationToken);
-
-            foreach (var photo in listingPhotos)
-            {
-                photo.IsDeleted = true;
-                photo.DeletedAt = now;
-                photo.DeletedBy = user.Id;
-                photo.UpdatedAt = now;
-            }
-        }
-
-        // Favorites are personal data with no historical value: remove them physically.
-        var favorites = await db.ListingFavorites
-            .Where(f => f.UserId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        db.ListingFavorites.RemoveRange(favorites);
-
-        var blocks = await db.UserBlocks
-            .Where(b => b.BlockerId == user.Id || b.BlockedId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        db.UserBlocks.RemoveRange(blocks);
-
-        // A deleted account must not receive pushes on any device.
-        var pushTokens = await db.DevicePushTokens
-            .Where(t => t.UserId == user.Id)
-            .ToListAsync(cancellationToken);
-
-        db.DevicePushTokens.RemoveRange(pushTokens);
+        await deletion.DeleteAsync(user, user.Id, now, cancellationToken);
 
         db.AuditLogs.Add(new AuditLogRecord
         {
@@ -179,8 +68,6 @@ public sealed class DeleteMyAccountHandler(
             CreatedAt = now,
             UpdatedAt = now,
         });
-
-        await QueueFilesAsync(user.Id, now, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
         var appleCode = request.AppleAuthorizationCode?.Trim();
@@ -256,25 +143,5 @@ public sealed class DeleteMyAccountHandler(
         }
 
         return (Forbidden<Unit>("The sign-in could not be confirmed. Please sign in again.", ApiErrorCodes.ReauthFailed), null);
-    }
-
-    private async Task QueueFilesAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
-    {
-        // Photos of a reported listing are evidence, so everything is held until the report can be handled.
-        // Read separately: IgnoreQueryFilters would otherwise also count deleted reports.
-        var listingIds = await db.Listings.IgnoreQueryFilters()
-            .Where(l => l.SellerId == userId)
-            .Select(l => l.Id)
-            .ToListAsync(cancellationToken);
-        var hasOpenReport = await db.ListingReports.AnyAsync(
-            r => r.Status == ListingReportStatuses.Open && listingIds.Contains(r.ListingId),
-            cancellationToken);
-        var notBefore = hasOpenReport ? now.Add(EvidenceHold) : now;
-
-        var owner = userId.ToString("N");
-        foreach (var prefix in new[] { $"listings/{owner}/", $"{UserAvatarStorage.Prefix}/{owner}/", $"{PaymentProofStorage.Prefix}/{owner}/" })
-        {
-            await PendingFileDeletions.QueueAsync(db, prefix, isPrefix: true, notBefore, now, cancellationToken);
-        }
     }
 }

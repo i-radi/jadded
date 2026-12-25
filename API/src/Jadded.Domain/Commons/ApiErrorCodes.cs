@@ -138,4 +138,7 @@ public static class ApiErrorCodes
     public const string CannotBlockAdmin = "CANNOT_BLOCK_ADMIN";
     public const string BlockLimitReached = "BLOCK_LIMIT_REACHED";
     public const string PhoneNotSet = "PHONE_NOT_SET";
+
+    public const string TermsAcceptanceRequired = "TERMS_ACCEPTANCE_REQUIRED";
+    public const string TermsVersionOutdated = "TERMS_VERSION_OUTDATED";
 }

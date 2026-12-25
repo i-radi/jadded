@@ -95,3 +95,28 @@ describe("BFF proxy — user avatars", () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
   });
 });
+
+describe("BFF proxy — language", () => {
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["jadded_lang=en", "en"],
+    ["", "ar"],
+  ])("sends the site language, not the browser's (%s)", async (cookie, lang) => {
+    const request = new NextRequest("http://localhost/api/proxy/listings", {
+      headers: { "Accept-Language": "fr-FR", ...(cookie ? { cookie } : {}) },
+    });
+
+    await GET(request, context(["listings"]));
+
+    const init = fetchMock.mock.calls[0]?.[1] as { headers: Headers };
+    expect(init.headers.get("Accept-Language")).toBe(lang);
+  });
+});

@@ -6,6 +6,7 @@ import { clientIpHeaders } from "@/lib/api/client-ip";
 import { createHttpClient } from "@/lib/api/http-client";
 import { isAppError } from "@/lib/errors/app-error";
 import { getAccessToken, getRefreshToken } from "@/lib/auth/session";
+import { getPageLang } from "@/lib/i18n/server";
 import { discoveryDemo } from "@/features/listings/api/discovery-demo";
 import type { PublicListingDetail } from "@/features/listings/types";
 
@@ -49,6 +50,7 @@ export const getPublicListingForRequest = cache(
           timeoutMs: env.API_TIMEOUT_MS,
           headers: {
             ...forwarded,
+            "Accept-Language": await getPageLang(),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         }

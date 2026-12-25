@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from "@/content/legal/meta";
 import { getAttribution } from "@/lib/analytics";
 import { apiClient, authHttpClient } from "@/lib/api/http-client";
 import type {
@@ -51,11 +52,13 @@ export const authApi = {
   googleLogin: (idToken: string) =>
     authHttpClient.post<GoogleOAuthResponse>("/oauth-google", {
       idToken,
+      acceptedTermsVersion: LEGAL_VERSION,
       attribution: getAttribution(),
     }),
   register: (payload: Omit<RegisterFormValues, "confirmPassword">) =>
     authHttpClient.post<RegisterResponse>("/register", {
       ...payload,
+      acceptedTermsVersion: LEGAL_VERSION,
       attribution: getAttribution(),
     }),
   verifyEmailOtp: (payload: VerifyEmailFormValues) =>
@@ -107,6 +110,9 @@ export const authApi = {
   },
   /** `DELETE /auth/me/avatar` — idempotent; returns the updated user. */
   removeAvatar: () => apiClient.delete<AuthUser>("/auth/me/avatar"),
+  /** `POST /auth/terms/accept` — idempotent; returns the updated user. */
+  acceptTerms: () =>
+    apiClient.post<AuthUser>("/auth/terms/accept", { version: LEGAL_VERSION }),
   logout: () => authHttpClient.post<{ success: boolean }>("/logout"),
   deleteAccount: (proof: DeleteAccountProof, lang: WebLang) =>
     authHttpClient.post<{ success: boolean }>(

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { getPublicConfig } from '@/lib/services/config.service'
 
@@ -11,13 +11,23 @@ export interface PublicConfigState {
   minVersionAndroid?: string | null
   storeUrlIos?: string | null
   storeUrlAndroid?: string | null
+  /** Version of the Terms and Privacy Policy in force; absent until loaded. */
+  termsVersion?: string | null
   /** `true` only until the first request settles; later refreshes keep the current values. */
   loading: boolean
 }
 
 const PAID_PLANS_OFF: PublicConfigState = { paidPlansEnabled: false, individualsOnlyDefault: false, loading: false }
 
-export const PublicConfigContext = createContext<PublicConfigState>(PAID_PLANS_OFF)
+interface PublicConfigContextValue extends PublicConfigState {
+  /** Asks the server again and resolves with the Terms version, or `null` when unknown. */
+  refresh?: () => Promise<string | null>
+}
+
+export const PublicConfigContext = createContext<PublicConfigContextValue>({
+  ...PAID_PLANS_OFF,
+  refresh: async () => null,
+})
 
 export function PublicConfigProvider({
   children,
@@ -31,17 +41,20 @@ export function PublicConfigProvider({
     initialValue ? { ...PAID_PLANS_OFF, ...initialValue } : { ...PAID_PLANS_OFF, loading: true },
   )
   const fixed = initialValue !== undefined
+  const refreshRef = useRef<() => Promise<string | null>>(async () => initialValue?.termsVersion ?? null)
+  const refreshNow = useCallback(() => refreshRef.current(), [])
 
   useEffect(() => {
     if (fixed) return
     let active = true
     let latest = 0
 
-    const refresh = async () => {
+    const refresh = async (): Promise<string | null> => {
       const request = ++latest
       try {
         const config = await getPublicConfig()
-        if (!active || request !== latest) return
+        const version = config?.termsVersion ?? null
+        if (!active || request !== latest) return version
         setState({
           paidPlansEnabled: config?.paidPlansEnabled === true,
           individualsOnlyDefault: config?.individualsOnlyDefault === true,
@@ -49,14 +62,18 @@ export function PublicConfigProvider({
           minVersionAndroid: config?.minVersionAndroid ?? null,
           storeUrlIos: config?.storeUrlIos ?? null,
           storeUrlAndroid: config?.storeUrlAndroid ?? null,
+          termsVersion: version,
           loading: false,
         })
+        return version
       } catch {
-        if (!active || request !== latest) return
+        if (!active || request !== latest) return null
         // Keep the last known values so a network blip does not eject a checkout or reshuffle the feed.
         setState((prev) => ({ ...prev, loading: false }))
+        return null
       }
     }
+    refreshRef.current = refresh
 
     void refresh()
     const subscription = AppState.addEventListener('change', (status) => {
@@ -68,9 +85,11 @@ export function PublicConfigProvider({
     }
   }, [fixed])
 
-  return <PublicConfigContext.Provider value={state}>{children}</PublicConfigContext.Provider>
+  return (
+    <PublicConfigContext.Provider value={{ ...state, refresh: refreshNow }}>{children}</PublicConfigContext.Provider>
+  )
 }
 
-export function usePublicConfig(): PublicConfigState {
+export function usePublicConfig(): PublicConfigContextValue {
   return useContext(PublicConfigContext)
 }

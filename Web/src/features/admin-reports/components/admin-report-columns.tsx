@@ -8,9 +8,12 @@ import type {
   ReportReasonType,
   ReportStatusType,
 } from "@/features/admin-reports/types";
+import { formatDate } from "@/lib/i18n/format";
+import type { WebLang } from "@/lib/i18n";
 
 interface AdminReportColumnActions {
   t: TranslateFn;
+  lang: WebLang;
   onUphold: (report: AdminReportSummary) => void;
   onDismiss: (report: AdminReportSummary) => void;
   onTakedown: (report: AdminReportSummary) => void;
@@ -180,7 +183,7 @@ export function getAdminReportColumns(
       enableColumnFilter: false,
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleDateString()}
+          {formatDate(row.original.createdAt, actions.lang)}
         </span>
       ),
     },

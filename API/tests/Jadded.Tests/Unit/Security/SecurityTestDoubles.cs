@@ -108,6 +108,7 @@ internal static class SecurityHandlers
             PostCommit(),
             tokenState ?? new IgnoringTokenState(),
             apple ?? new RecordingAppleRevoker(),
+            new AccountDeletionService(db),
             clock);
 
     private sealed class IgnoringTokenState : IAccessTokenStateCheck

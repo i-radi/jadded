@@ -5,6 +5,7 @@ import {
   normalizePublicConfig,
   type PublicConfig,
 } from "@/lib/config/public-config";
+import { getPageLang } from "@/lib/i18n/server";
 
 /** Server Component variant of `fetchPublicConfig` (calls the API directly). */
 export async function getServerPublicConfig(): Promise<PublicConfig> {
@@ -16,7 +17,10 @@ export async function getServerPublicConfig(): Promise<PublicConfig> {
     const response = await fetch(
       `${env.API_BASE_URL.replace(/\/$/, "")}/config/public`,
       {
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "Accept-Language": await getPageLang(),
+        },
         cache: "no-store",
         signal: AbortSignal.timeout(env.API_TIMEOUT_MS),
       }

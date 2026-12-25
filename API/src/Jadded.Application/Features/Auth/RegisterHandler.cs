@@ -5,6 +5,7 @@ using Jadded.Application.Common;
 using Jadded.Application.Common.Bases;
 using Jadded.Application.Common.Behaviors;
 using Jadded.Application.Common.Interfaces;
+using Jadded.Application.Features.Config;
 using Jadded.Domain.Commons;
 using Jadded.Domain.Users;
 
@@ -17,7 +18,8 @@ public sealed record RegisterRequest(
     string PhoneNumber,
     string AccountType = UserAccountTypes.Individual,
     string? ShowroomName = null,
-    SignupAttribution? Attribution = null) : IRequest<Response<RegisterResponse>>, IRollbackOnFailure;
+    SignupAttribution? Attribution = null,
+    string? AcceptedTermsVersion = null) : IRequest<Response<RegisterResponse>>, IRollbackOnFailure;
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -59,6 +61,16 @@ public sealed class RegisterHandler(
 {
     public async Task<Response<RegisterResponse>> Handle(RegisterRequest request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.AcceptedTermsVersion))
+        {
+            return UnprocessableEntity<RegisterResponse>(TermsAcceptance.RequiredMessage, ApiErrorCodes.TermsAcceptanceRequired);
+        }
+
+        if (request.AcceptedTermsVersion != LegalDocuments.CurrentVersion)
+        {
+            return Conflict<RegisterResponse>(TermsAcceptance.OutdatedMessage, ApiErrorCodes.TermsVersionOutdated);
+        }
+
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
 #pragma warning disable CA1304, CA1311, CA1862
@@ -138,6 +150,8 @@ public sealed class RegisterHandler(
             request.Attribution?.ApplyTo(targetUser);
             db.Users.Add(targetUser);
         }
+
+        TermsAcceptance.Record(db, targetUser, now);
 
         var code = await emailOtpService.PrepareOtpAsync(targetUser, OtpPurposes.RegisterEmail, cancellationToken);
 

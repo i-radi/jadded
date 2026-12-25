@@ -7,15 +7,22 @@ import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { colors, fonts, spacing } from '@/lib/theme'
 import { isVersionLower } from '@/lib/utils/version'
 
-/** Covers the app when this build is older than the server's minimum for the platform. */
-export function ForceUpdateGate({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n()
+/** Whether this build is older than the server's minimum, and where to update it. */
+export function useForceUpdate() {
   const config = usePublicConfig()
 
   const platform = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null
   const minimum = platform === 'ios' ? config.minVersionIos : platform === 'android' ? config.minVersionAndroid : null
   const storeUrl = (platform === 'ios' ? config.storeUrlIos : config.storeUrlAndroid)?.trim() ?? ''
   const blocked = platform !== null && isVersionLower(Constants.expoConfig?.version, minimum)
+
+  return { blocked, storeUrl }
+}
+
+/** Covers the app when this build is older than the server's minimum for the platform. */
+export function ForceUpdateGate({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
+  const { blocked, storeUrl } = useForceUpdate()
 
   return (
     <>

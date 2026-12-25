@@ -190,7 +190,7 @@ public sealed class PrivateFileTests
     private static async Task<(string Token, Guid UserId)> SignUpAsync(
         HttpClient client, AuthEndToEndHttpTests.InMemoryAuthApiFactory factory, string email, string phone)
     {
-        await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Proof User", email, password = "StrongPass123!", phoneNumber = phone });
+        await client.PostAsJsonAsync("/api/auth/register", new { fullName = "Proof User", acceptedTermsVersion = "2026-12-25", email, password = "StrongPass123!", phoneNumber = phone });
         var verified = await client.PostAsJsonAsync("/api/auth/email-otp/verify", new { email, code = factory.EmailSender.CodesByEmail[email] });
         var data = (await verified.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
         return (data.GetProperty("accessToken").GetString()!, data.GetProperty("user").GetProperty("id").GetGuid());

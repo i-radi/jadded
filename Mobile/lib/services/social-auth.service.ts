@@ -6,21 +6,26 @@ export interface SocialAuthResponse extends AuthSession {
   isNewUser: boolean
 }
 
-export async function loginWithGoogle(idToken: string): Promise<SocialAuthResponse> {
+export async function loginWithGoogle(idToken: string, acceptedTermsVersion?: string | null): Promise<SocialAuthResponse> {
   return callApi<SocialAuthResponse>('/api/auth/oauth/google', {
     method: 'POST',
     auth: false,
-    body: { idToken },
+    body: { idToken, ...(acceptedTermsVersion ? { acceptedTermsVersion } : {}) },
   })
 }
 
-export async function loginWithApple(idToken: string, fullName?: string | null): Promise<SocialAuthResponse> {
+export async function loginWithApple(
+  idToken: string,
+  fullName?: string | null,
+  acceptedTermsVersion?: string | null,
+): Promise<SocialAuthResponse> {
   return callApi<SocialAuthResponse>('/api/auth/oauth/apple', {
     method: 'POST',
     auth: false,
     body: {
       idToken,
       ...(fullName ? { fullName } : {}),
+      ...(acceptedTermsVersion ? { acceptedTermsVersion } : {}),
     },
   })
 }

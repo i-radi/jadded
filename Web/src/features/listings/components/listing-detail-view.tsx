@@ -52,6 +52,7 @@ import type {
   PublicListingDetail,
 } from "@/features/listings/types";
 import type { WebTranslationKey } from "@/lib/i18n";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 
 const CONDITION_DESC_KEYS: Record<ListingCondition, WebTranslationKey> = {
   NewSealed: "listings.condNewSealedDesc",
@@ -84,13 +85,7 @@ export function ListingDetailSkeleton() {
 }
 
 function formatMonthYear(iso: string, lang: "ar" | "en"): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", {
-    year: "numeric",
-    month: "long",
-    timeZone: "Africa/Cairo",
-  });
+  return formatDate(iso, lang, { year: "numeric", month: "long" });
 }
 
 /**
@@ -148,7 +143,7 @@ export function ListingDetailView({
     lang === "ar" ? listing.categoryNameAr : listing.categoryNameEn;
   const locationName =
     lang === "ar"
-      ? `${listing.districtNameAr}، ${listing.governorateNameAr}`
+      ? `${listing.districtNameAr}${t("common.listSeparator")} ${listing.governorateNameAr}`
       : `${listing.districtNameEn}, ${listing.governorateNameEn}`;
   const memberSince = formatMonthYear(listing.seller.memberSince, lang);
   const needsMaintenance = listing.condition === "NeedsMaintenance";
@@ -292,7 +287,7 @@ export function ListingDetailView({
                 <Eye className="size-4 shrink-0" aria-hidden="true" />
                 {t("listingDetail.viewCount").replace(
                   "{count}",
-                  listing.viewCount.toLocaleString("en-US")
+                  formatNumber(listing.viewCount, lang)
                 )}
               </li>
             </ul>

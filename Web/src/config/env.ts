@@ -80,6 +80,9 @@ export const env = createEnv({
     NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().min(1).optional(),
     NEXT_PUBLIC_META_PIXEL_ID: z.string().min(1).optional(),
     NEXT_PUBLIC_CLARITY_PROJECT_ID: z.string().min(1).optional(),
+    // Support contacts shown on the legal pages (STORY-058). Unset: hidden.
+    NEXT_PUBLIC_SUPPORT_EMAIL: z.string().optional(),
+    NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().optional(),
   },
 
   /**
@@ -123,6 +126,10 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || undefined,
     NEXT_PUBLIC_CLARITY_PROJECT_ID:
       process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim() || undefined,
+    NEXT_PUBLIC_SUPPORT_EMAIL:
+      process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || undefined,
+    NEXT_PUBLIC_SUPPORT_WHATSAPP:
+      process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.trim() || undefined,
   },
 
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

@@ -138,6 +138,14 @@ function useAccountLimitMutation<TVariables>(
   });
 }
 
+export function useDeleteUserAccount() {
+  return useAccountLimitMutation(
+    ({ id, reason }: { id: string; reason: string }) =>
+      adminUsersApi.deleteAccount(id, reason),
+    "adminUsers.accountDeletedDone"
+  );
+}
+
 export function useSetListingLimit() {
   return useAccountLimitMutation(
     ({ id, body }: { id: string; body: SetListingLimitBody }) =>

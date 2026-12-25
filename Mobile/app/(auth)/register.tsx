@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { KeyboardSafeScrollView, KeyboardSafeView } from '@/components/ui/KeyboardSafeView'
 import { Card } from '@/components/ui/Primitives'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { useLanguageSwitch } from '@/hooks/useLanguageSwitch'
 import { ltrText, rtlText } from '@/lib/i18n/rtl-style'
@@ -25,6 +26,7 @@ export default function RegisterScreen() {
   const returnTo = sanitizeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo)
   const { t, isRTL } = useI18n()
   const switchLanguage = useLanguageSwitch()
+  const { termsVersion, refresh: refreshConfig } = usePublicConfig()
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -61,6 +63,7 @@ export default function RegisterScreen() {
     setErrorMsg(null)
     setTakenPhone(null)
     try {
+      const acceptedTermsVersion = termsVersion ?? (await refreshConfig?.()) ?? null
       const res = await registerAccount({
         fullName: fullName.trim(),
         email: email.trim(),
@@ -68,6 +71,7 @@ export default function RegisterScreen() {
         phoneNumber: phoneNumber.trim(),
         accountType,
         showroomName: accountType === 'Merchant' ? showroomName.trim() : undefined,
+        ...(acceptedTermsVersion ? { acceptedTermsVersion } : {}),
       })
       if (res.requiresEmailVerification) {
         router.replace({
@@ -80,6 +84,8 @@ export default function RegisterScreen() {
         })
       }
     } catch (err) {
+      // The Terms changed since the settings were read: fetch the new version for the next attempt.
+      if (err instanceof ApiRequestError && err.code === 'TERMS_VERSION_OUTDATED') await refreshConfig?.()
       if (err instanceof ApiRequestError && err.code === 'PHONE_ALREADY_IN_USE') {
         setTakenPhone(phoneNumber.trim())
       } else if (err instanceof ApiRequestError && err.code === 'OTP_RATE_LIMITED') {

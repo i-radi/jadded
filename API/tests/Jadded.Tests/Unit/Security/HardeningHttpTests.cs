@@ -205,7 +205,7 @@ public sealed class HardeningHttpTests
         using var client = factory.CreateClient();
         await client.PostAsJsonAsync("/api/auth/register", new
         {
-            fullName = "No Body", email = "nobody@jadded.eg", password = "StrongPass123!", phoneNumber = "01055555555",
+            fullName = "No Body", acceptedTermsVersion = "2026-12-25", email = "nobody@jadded.eg", password = "StrongPass123!", phoneNumber = "01055555555",
         });
         var verify = await client.PostAsJsonAsync(
             "/api/auth/email-otp/verify", new { email = "nobody@jadded.eg", code = factory.EmailSender.CodesByEmail["nobody@jadded.eg"] });

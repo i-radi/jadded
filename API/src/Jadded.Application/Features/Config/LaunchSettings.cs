@@ -77,4 +77,5 @@ public sealed record PublicConfigDto(
     string? MinVersionIos = null,
     string? MinVersionAndroid = null,
     string? StoreUrlIos = null,
-    string? StoreUrlAndroid = null);
+    string? StoreUrlAndroid = null,
+    string TermsVersion = LegalDocuments.CurrentVersion);

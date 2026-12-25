@@ -42,7 +42,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>
     }
 
     public static object Registration(string email, string phone) =>
-        new { fullName = "Integration User", email, password = Password, phoneNumber = phone, accountType = "Individual" };
+        new { fullName = "Integration User", acceptedTermsVersion = "2026-12-25", email, password = Password, phoneNumber = phone, accountType = "Individual" };
 
     public static async Task<HttpResponseMessage> GetAsync(HttpClient client, string url, string? accessToken)
     {

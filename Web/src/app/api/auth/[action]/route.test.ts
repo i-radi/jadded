@@ -566,7 +566,8 @@ describe("BFF language forwarding", () => {
     await POST(
       new NextRequest(`http://localhost:3000/api/auth/${action}`, {
         method: "POST",
-        headers: { "Accept-Language": "en" },
+        // The browser header is ignored in favour of the site cookie.
+        headers: { "Accept-Language": "fr", cookie: "jadded_lang=en" },
         body: JSON.stringify(body),
       }),
       { params: Promise.resolve({ action }) }

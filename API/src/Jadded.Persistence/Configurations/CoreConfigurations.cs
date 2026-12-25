@@ -141,6 +141,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Jadded.Domain
         builder.Property(x => x.SignupLandingPath).HasColumnName("signup_landing_path").HasMaxLength(300);
         builder.Property(x => x.ListingLimitOverride).HasColumnName("listing_limit_override");
         builder.Property(x => x.ListingLimitOverrideUntil).HasColumnName("listing_limit_override_until");
+        builder.Property(x => x.TermsAcceptedVersion).HasColumnName("terms_accepted_version").HasMaxLength(20);
+        builder.Property(x => x.TermsAcceptedAt).HasColumnName("terms_accepted_at");
         builder.HasIndex(x => x.Email).IsUnique().HasFilter("is_deleted = false");
         builder.HasIndex(x => x.PhoneNumber)
             .IsUnique()

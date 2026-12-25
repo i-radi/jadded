@@ -45,6 +45,7 @@ public sealed record VerifyMerchantBody(bool Verified, string? Note);
 public sealed record ReclassifyMerchantBody(string? ShowroomName, string Reason);
 
 public sealed record BanUserBody(string Reason);
+public sealed record DeleteUserAccountBody(string Reason);
 
 public sealed record AdminPhoneActionBody(string Reason);
 

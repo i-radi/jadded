@@ -124,7 +124,7 @@ export function GeoLocationSelector({ inline = false }: GeoLocationSelectorProps
 
   const pillLabel = useMemo(() => {
     if (!activeGovernorate) {
-      return lang === "ar" ? "الإسكندرية" : "Alexandria";
+      return t("geo.defaultGovernorate");
     }
     const govName =
       lang === "ar" ? activeGovernorate.nameAr : activeGovernorate.nameEn;

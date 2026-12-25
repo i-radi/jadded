@@ -9,6 +9,7 @@ import {
   formatDate,
   isFeaturedNow,
 } from "@/features/subscriptions/utils/subscription-utils";
+import { formatNumber } from "@/lib/i18n/format";
 
 const STATUS_LABEL_KEYS: Record<string, WebTranslationKey> = {
   Approved: "listings.statusApproved",
@@ -19,7 +20,7 @@ const STATUS_LABEL_KEYS: Record<string, WebTranslationKey> = {
 function CountCell({ value }: { value: number }) {
   return (
     <span dir="ltr" className="font-mono text-sm font-medium">
-      {value.toLocaleString("en-US")}
+      {formatNumber(value, "en")}
     </span>
   );
 }

@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
+import type { ReactElement, ReactNode } from "react";
+import { LanguageProvider } from "@/lib/i18n/language-context";
 
 interface RowItem {
   id: string;
@@ -48,9 +50,14 @@ const ROWS: RowItem[] = [
   { id: "2", name: "Desk Mat", category: "Workspace", inStock: false },
 ];
 
+const english = ({ children }: { children: ReactNode }) => (
+  <LanguageProvider lang="en">{children}</LanguageProvider>
+);
+const renderEnglish = (ui: ReactElement) => render(ui, { wrapper: english });
+
 describe("Generic DataTable", () => {
   it("renders rows and per-column filter controls", () => {
-    render(<DataTable columns={COLUMNS} data={ROWS} />);
+    renderEnglish(<DataTable columns={COLUMNS} data={ROWS} />);
 
     expect(screen.getByText("ANC Headphones")).toBeInTheDocument();
     expect(screen.getByText("Desk Mat")).toBeInTheDocument();
@@ -60,7 +67,7 @@ describe("Generic DataTable", () => {
   });
 
   it("filters rows using per-column select filter", () => {
-    render(<DataTable columns={COLUMNS} data={ROWS} />);
+    renderEnglish(<DataTable columns={COLUMNS} data={ROWS} />);
 
     const categorySelect = screen.getByLabelText("Filter Category");
     fireEvent.change(categorySelect, { target: { value: "Audio" } });
@@ -70,7 +77,7 @@ describe("Generic DataTable", () => {
   });
 
   it("renders empty state when data is empty and error state with retry callback", () => {
-    const { rerender } = render(
+    const { rerender } = renderEnglish(
       <DataTable
         columns={COLUMNS}
         data={[]}

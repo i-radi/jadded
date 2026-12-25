@@ -25,7 +25,7 @@ export function AdminReportsTable() {
   const upholdMutation = useUpholdReports();
   const dismissMutation = useDismissReports();
   const takedownMutation = useTakedownReportedListing();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [takedownTarget, setTakedownTarget] =
     useState<AdminReportSummary | null>(null);
 
@@ -39,6 +39,7 @@ export function AdminReportsTable() {
     () =>
       getAdminReportColumns({
         t,
+        lang,
         isBusy,
         onUphold: (report) => setUpholdTarget(report),
         onTakedown: (report) => setTakedownTarget(report),
@@ -46,7 +47,7 @@ export function AdminReportsTable() {
           dismissMutation.mutate({ listingId: report.listingId });
         },
       }),
-    [dismissMutation, isBusy, t]
+    [dismissMutation, isBusy, t, lang]
   );
 
   return (

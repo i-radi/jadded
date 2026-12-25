@@ -17,6 +17,8 @@ export interface AuthUser {
   avatarUrl?: string | null
   /** Language of the messages the server sends this user. */
   preferredLanguage?: Language
+  /** `true` until the current Terms and Privacy Policy are accepted. */
+  requiresTermsAcceptance?: boolean
 }
 
 export interface AuthSession {

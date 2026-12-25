@@ -24,6 +24,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { useRegister } from "@/features/auth/hooks/use-auth";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
+import { TermsNotice } from "@/features/auth/components/terms-notice";
 import {
   createRegisterSchema,
   type RegisterFormValues,
@@ -65,7 +66,11 @@ export function RegisterForm() {
           );
           return;
         }
-        const mappedToFields = applyServerValidationErrors(error, form.setError);
+        // The terms version is not a form field, so it must land at the top.
+        const isTermsError =
+          isAppError(error) && error.apiCode?.startsWith("TERMS_");
+        const mappedToFields =
+          !isTermsError && applyServerValidationErrors(error, form.setError);
         if (!mappedToFields) {
           form.setError("root", {
             type: "server",
@@ -255,6 +260,7 @@ export function RegisterForm() {
               ? t("auth.creatingAccount")
               : t("auth.createAccountBtn")}
           </Button>
+          <TermsNotice />
           <p className="text-center text-sm text-muted-foreground">
             {t("auth.hasAccount")}{" "}
             <Link

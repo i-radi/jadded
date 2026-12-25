@@ -52,7 +52,6 @@ export default function MySubscriptionScreen() {
     }, [load]),
   )
 
-  const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-US'
   const goToPricing = () => router.push('/subscription/pricing' as Href)
   const goToCheckout = (planCode: string) =>
     router.push(`/subscription/checkout?planCode=${encodeURIComponent(planCode)}` as Href)
@@ -103,13 +102,13 @@ export default function MySubscriptionScreen() {
 
                 {data.startsAt ? (
                   <Text style={[s.row, rtlText(isRTL)]}>
-                    {t('subscription.startsAt', { date: formatShortDate(data.startsAt, dateLocale) })}
+                    {t('subscription.startsAt', { date: formatShortDate(data.startsAt, lang) })}
                   </Text>
                 ) : null}
                 {data.endsAt ? (
                   <Text style={[s.row, rtlText(isRTL)]}>
                     {t(data.source === 'LaunchPromo' ? 'subscription.promoEndsAt' : 'subscription.endsAt', {
-                      date: formatShortDate(data.endsAt, dateLocale),
+                      date: formatShortDate(data.endsAt, lang),
                     })}
                   </Text>
                 ) : null}
@@ -172,7 +171,7 @@ export default function MySubscriptionScreen() {
                         {t('subscription.proofPending', { plan: planNameFor(pending.planCode) })}
                       </Text>
                       <Text style={[s.pendingTxt, rtlText(isRTL)]}>
-                        {t('subscription.submittedOn', { date: formatShortDate(pending.createdAt, dateLocale) })}
+                        {t('subscription.submittedOn', { date: formatShortDate(pending.createdAt, lang) })}
                       </Text>
                       {pending.manualProofNote ? (
                         <Text style={[s.pendingTxt, rtlText(isRTL)]}>
@@ -236,14 +235,14 @@ export default function MySubscriptionScreen() {
                       {item.isFeatured && item.featuredUntil ? (
                         <Text style={[s.muted, rtlText(isRTL)]}>
                           {t('subscription.featuredUntil', {
-                            date: formatShortDate(item.featuredUntil, dateLocale),
+                            date: formatShortDate(item.featuredUntil, lang),
                           })}
                         </Text>
                       ) : null}
                       {item.expiresAt ? (
                         <Text style={[s.muted, rtlText(isRTL)]}>
                           {t('subscription.listingExpiresAt', {
-                            date: formatShortDate(item.expiresAt, dateLocale),
+                            date: formatShortDate(item.expiresAt, lang),
                           })}
                         </Text>
                       ) : null}

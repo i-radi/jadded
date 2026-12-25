@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import { startLanguageSync } from "@/features/auth/utils/language-sync";
+import { pageActions, readLangCookie } from "@/lib/i18n/lang";
 import { useUiStore } from "@/stores/ui-store";
 import type { AuthUser } from "@/types/common";
 
@@ -23,18 +24,26 @@ describe("startLanguageSync", () => {
   let queryClient: QueryClient;
   let stop: () => void;
   const update = vi.spyOn(authApi, "updateLanguage");
+  const reload = vi.spyOn(pageActions, "reload").mockImplementation(() => {});
   const signIn = async (language: "ar" | "en") => {
     queryClient.setQueryData(authKeys.me(), user(language));
     await flush();
   };
+  const choose = (language: "ar" | "en") => {
+    document.cookie = `jadded_lang=${language}; Path=/`;
+    useUiStore.getState().markLanguageChosen();
+  };
   const toggle = async () => {
-    useUiStore.getState().toggleDir();
+    choose(readLangCookie() === "en" ? "ar" : "en");
     await flush();
   };
 
   beforeEach(() => {
     env.NEXT_PUBLIC_DEMO_MODE = false;
-    useUiStore.setState({ dir: "rtl", languageChosen: false });
+    useUiStore.setState({ languageChosen: false });
+    document.cookie = "jadded_lang=; Path=/; Max-Age=0";
+    document.documentElement.lang = "ar";
+    reload.mockClear();
     update.mockReset().mockResolvedValue(user("en"));
     queryClient = new QueryClient();
     stop = startLanguageSync(queryClient);
@@ -48,24 +57,23 @@ describe("startLanguageSync", () => {
   it("adopts the account language when the browser has no explicit choice", async () => {
     await signIn("en");
 
-    expect(useUiStore.getState()).toMatchObject({
-      dir: "ltr",
-      languageChosen: false,
-    });
+    expect(readLangCookie()).toBe("en");
+    expect(useUiStore.getState().languageChosen).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
     expect(update).not.toHaveBeenCalled();
   });
 
   it("pushes an explicit choice that differs, once", async () => {
-    useUiStore.getState().setDir("ltr");
+    choose("en");
     await signIn("ar");
     await signIn("ar"); // stale refetch
 
     expect(update.mock.calls).toEqual([["en"]]);
-    expect(useUiStore.getState().dir).toBe("ltr");
+    expect(readLangCookie()).toBe("en");
   });
 
   it("makes no request when already in sync", async () => {
-    useUiStore.getState().setDir("ltr");
+    choose("en");
     await signIn("en");
 
     expect(update).not.toHaveBeenCalled();
@@ -86,7 +94,7 @@ describe("startLanguageSync", () => {
     await signIn("ar");
 
     expect(update).toHaveBeenCalledTimes(1);
-    expect(useUiStore.getState().dir).toBe("ltr");
+    expect(readLangCookie()).toBe("en");
   });
 
   it("does nothing while signed out, and re-checks at the next sign-in", async () => {
@@ -106,7 +114,7 @@ describe("startLanguageSync", () => {
     stop();
     env.NEXT_PUBLIC_DEMO_MODE = true;
     stop = startLanguageSync(queryClient);
-    useUiStore.getState().setDir("ltr");
+    choose("en");
     await signIn("ar");
 
     expect(update).not.toHaveBeenCalled();

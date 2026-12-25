@@ -7,6 +7,7 @@ import {
   useBanUser,
   useClearListingLimit,
   useClearPhone,
+  useDeleteUserAccount,
   useVerifyPhone,
   useReclassifyIndividual,
   useSetListingLimit,
@@ -23,6 +24,7 @@ import {
 } from "@/features/admin-users/components/admin-user-governance-modals";
 import {
   ClearPhoneModal,
+  DeleteUserAccountModal,
   MakeIndividualModal,
   MakeMerchantModal,
   VerifyPhoneModal,
@@ -40,7 +42,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
   const { queryState, setQueryState } = useUrlDataTableState({ pageSize: 10 });
   const { data, isLoading, isFetching, isError, refetch } =
     useAdminUsersPaged(queryState);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   const verifyMutation = useVerifyMerchant();
   const reclassifyMutation = useReclassifyMerchant();
@@ -65,16 +67,19 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
       | "individual"
       | "merchant"
       | "verifyPhone"
-      | "clearPhone";
+      | "clearPhone"
+      | "deleteAccount";
     user: AdminUser;
   } | null>(null);
 
   const verifyPhoneMutation = useVerifyPhone();
   const clearPhoneMutation = useClearPhone();
+  const deleteAccountMutation = useDeleteUserAccount();
 
   const isBusy =
     verifyPhoneMutation.isPending ||
     clearPhoneMutation.isPending ||
+    deleteAccountMutation.isPending ||
     setLimitMutation.isPending ||
     clearLimitMutation.isPending ||
     individualMutation.isPending ||
@@ -88,6 +93,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
     () =>
       getAdminUserColumns({
         t,
+        lang,
         currentUserId,
         isBusy,
         onVerifyMerchant: (user, verified) => {
@@ -103,6 +109,8 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
           setAccountAction({ kind: "verifyPhone", user }),
         onClearPhone: (user) =>
           setAccountAction({ kind: "clearPhone", user }),
+        onDeleteAccount: (user) =>
+          setAccountAction({ kind: "deleteAccount", user }),
         onSetListingLimit: (user) =>
           setAccountAction({ kind: "setLimit", user }),
         onRemoveListingLimit: (user) =>
@@ -114,7 +122,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         onUpdateRole: (user, targetRole) =>
           setRoleTarget({ user, targetRole }),
       }),
-    [t, currentUserId, isBusy, verifyMutation]
+    [t, currentUserId, isBusy, verifyMutation, lang]
   );
 
   return (
@@ -210,6 +218,20 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
           onClose={() => setAccountAction(null)}
           onConfirm={(reason) =>
             clearPhoneMutation.mutateAsync({
+              id: accountAction.user.id,
+              reason,
+            })
+          }
+        />
+      ) : null}
+
+      {accountAction?.kind === "deleteAccount" ? (
+        <DeleteUserAccountModal
+          user={accountAction.user}
+          isPending={deleteAccountMutation.isPending}
+          onClose={() => setAccountAction(null)}
+          onConfirm={(reason) =>
+            deleteAccountMutation.mutateAsync({
               id: accountAction.user.id,
               reason,
             })

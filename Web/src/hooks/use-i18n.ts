@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { createTranslator, type WebLang } from "@/lib/i18n";
-import { useUiStore } from "@/stores/ui-store";
+import { dirFor } from "@/lib/i18n/lang";
+import { LanguageContext } from "@/lib/i18n/language-context";
 
 export function useI18n() {
-  const dir = useUiStore((state) => state.dir);
-  const lang: WebLang = dir === "rtl" ? "ar" : "en";
+  const lang: WebLang = useContext(LanguageContext);
+  const dir = dirFor(lang);
   const isRTL = dir === "rtl";
 
   const t = useCallback(

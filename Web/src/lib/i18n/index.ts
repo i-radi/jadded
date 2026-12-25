@@ -1,7 +1,7 @@
 import { ar } from "@/lib/i18n/ar";
 import { en, type WebTranslationKey } from "@/lib/i18n/en";
+import type { WebLang } from "@/lib/i18n/lang";
 
-export type WebLang = "ar" | "en";
 export type TranslateFn = (key: WebTranslationKey) => string;
 
 export function getDictionary(lang: WebLang): Record<WebTranslationKey, string> {
@@ -13,4 +13,4 @@ export function createTranslator(lang: WebLang): TranslateFn {
   return (key: WebTranslationKey) => dict[key] ?? en[key] ?? key;
 }
 
-export { ar, en, type WebTranslationKey };
+export { ar, en, type WebTranslationKey, type WebLang };

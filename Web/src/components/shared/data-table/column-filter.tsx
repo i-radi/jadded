@@ -5,6 +5,7 @@ import type { Column } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { useI18n } from "@/hooks/use-i18n";
 
 interface ColumnFilterProps<TData, TValue> {
   column: Column<TData, TValue>;
@@ -34,6 +35,7 @@ function TextColumnFilter<TData, TValue>({
   placeholder: string;
   debounceMs?: number;
 }) {
+  const { t } = useI18n();
   const externalValue = getStringFilterValue(column.getFilterValue());
   const [prevExternal, setPrevExternal] = useState(externalValue);
   const [localValue, setLocalValue] = useState(externalValue);
@@ -73,14 +75,14 @@ function TextColumnFilter<TData, TValue>({
         value={localValue}
         onChange={(e) => handleChange(e.target.value)}
         placeholder={placeholder}
-        aria-label={`Filter ${colLabel}`}
+        aria-label={t("table.filterColumn").replace("{column}", colLabel)}
         className="h-8 pe-7 text-xs"
       />
       {localValue ? (
         <button
           type="button"
           onClick={handleClear}
-          aria-label={`Clear ${colLabel} filter`}
+          aria-label={t("table.clearFilter").replace("{column}", colLabel)}
           className="absolute end-1.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <X className="size-3" />
@@ -99,6 +101,7 @@ function RangeColumnFilter<TData, TValue>({
   inputType: "number" | "date";
   debounceMs?: number;
 }) {
+  const { t } = useI18n();
   const [extMin, extMax] = getRangeTuple(column.getFilterValue());
   const externalKey = `${extMin}|${extMax}`;
   const [prevKey, setPrevKey] = useState(externalKey);
@@ -141,8 +144,8 @@ function RangeColumnFilter<TData, TValue>({
           setMinVal(val);
           scheduleUpdate(val, maxVal);
         }}
-        placeholder={inputType === "number" ? "Min" : "From"}
-        aria-label={`Minimum ${colLabel}`}
+        placeholder={t(inputType === "number" ? "table.min" : "table.from")}
+        aria-label={t("table.minimum").replace("{column}", colLabel)}
         className="h-8 px-2 text-xs"
       />
       <Input
@@ -153,8 +156,8 @@ function RangeColumnFilter<TData, TValue>({
           setMaxVal(val);
           scheduleUpdate(minVal, val);
         }}
-        placeholder={inputType === "number" ? "Max" : "To"}
-        aria-label={`Maximum ${colLabel}`}
+        placeholder={t(inputType === "number" ? "table.max" : "table.to")}
+        aria-label={t("table.maximum").replace("{column}", colLabel)}
         className="h-8 px-2 text-xs"
       />
     </div>
@@ -169,6 +172,7 @@ export function ColumnFilter<TData, TValue>({
   column,
   debounceMs = 350,
 }: ColumnFilterProps<TData, TValue>) {
+  const { t } = useI18n();
   const meta = column.columnDef.meta;
   const variant = meta?.filterVariant;
 
@@ -189,10 +193,10 @@ export function ColumnFilter<TData, TValue>({
           const selected = e.target.value;
           column.setFilterValue(selected ? selected : undefined);
         }}
-        aria-label={`Filter ${colLabel}`}
+        aria-label={t("table.filterColumn").replace("{column}", colLabel)}
         className="h-8 text-xs"
       >
-        <option value="">All</option>
+        <option value="">{t("table.all")}</option>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -211,12 +215,12 @@ export function ColumnFilter<TData, TValue>({
           const selected = e.target.value;
           column.setFilterValue(selected ? selected : undefined);
         }}
-        aria-label={`Filter ${colLabel}`}
+        aria-label={t("table.filterColumn").replace("{column}", colLabel)}
         className="h-8 text-xs"
       >
-        <option value="">All</option>
-        <option value="true">Yes</option>
-        <option value="false">No</option>
+        <option value="">{t("table.all")}</option>
+        <option value="true">{t("table.yes")}</option>
+        <option value="false">{t("table.no")}</option>
       </Select>
     );
   }
@@ -234,7 +238,7 @@ export function ColumnFilter<TData, TValue>({
   return (
     <TextColumnFilter
       column={column}
-      placeholder={meta?.filterPlaceholder ?? `Filter...`}
+      placeholder={meta?.filterPlaceholder ?? t("table.filterPlaceholder")}
       debounceMs={debounceMs}
     />
   );

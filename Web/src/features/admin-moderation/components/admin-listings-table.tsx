@@ -33,12 +33,12 @@ export function AdminListingsTable() {
   const { data, isLoading, isFetching, isError, refetch } =
     useAdminListingsPaged(queryState, status);
   const takedownMutation = useTakedownListing();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [target, setTarget] = useState<AdminListing | null>(null);
 
   const columns = useMemo(
-    () => getAdminListingColumns({ t, onTakedown: setTarget }),
-    [t]
+    () => getAdminListingColumns({ t, lang, onTakedown: setTarget }),
+    [lang, t]
   );
 
   return (

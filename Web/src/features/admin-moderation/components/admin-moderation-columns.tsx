@@ -8,6 +8,7 @@ import type {
   ModerationListingCondition,
   ModerationQueueItem,
 } from "@/features/admin-moderation/types";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/i18n/format";
 
 interface AdminModerationColumnActions {
   lang: WebLang;
@@ -102,7 +103,7 @@ export function getAdminModerationColumns(
       enableColumnFilter: false,
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs font-semibold text-foreground">
-          {row.original.priceEgp.toLocaleString()} {actions.t("adminCategories.egp")}
+          {formatNumber(row.original.priceEgp, actions.lang)} {actions.t("adminCategories.egp")}
         </span>
       ),
     },
@@ -175,7 +176,7 @@ export function getAdminModerationColumns(
       enableColumnFilter: false,
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleDateString()}
+          {formatDate(row.original.createdAt, actions.lang)}
         </span>
       ),
     },
@@ -186,7 +187,7 @@ export function getAdminModerationColumns(
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
           {row.original.reviewEnteredAt
-            ? new Date(row.original.reviewEnteredAt).toLocaleString()
+            ? formatDateTime(row.original.reviewEnteredAt, actions.lang)
             : "—"}
         </span>
       ),

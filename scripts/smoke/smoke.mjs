@@ -32,7 +32,7 @@ async function call(plan, method, path, { token, body, form, expect = [200] } = 
 const login = async (plan, email, password) =>
   (await call(plan, "POST", "/api/auth/login", { body: { email, password } })).data.accessToken;
 
-async function register(plan) {
+async function register(plan, termsVersion) {
   const { default: pg } = await import("pg");
   const email = `smoke+${Date.now()}-${randomInt(1e6)}@${env.SMOKE_EMAIL_DOMAIN}`;
   const password = `Sm0ke!${randomUUID()}`;
@@ -41,7 +41,7 @@ async function register(plan) {
   for (let attempt = 0; ; attempt++) {
     const phoneNumber = `010${String(randomInt(1e8)).padStart(8, "0")}`;
     const result = await call(plan, "POST", "/api/auth/register", {
-      body: { fullName: "Smoke Test", email, password, phoneNumber, accountType: "Individual" },
+      body: { fullName: "Smoke Test", email, password, phoneNumber, accountType: "Individual", acceptedTermsVersion: termsVersion },
       expect: [201, 409],
     });
     if (result.status === 201) break;
@@ -108,7 +108,7 @@ async function main() {
   console.log(`Smoke test in ${plan.mode} mode against ${new URL(plan.apiBase).host}.`);
   if (plan.mode === "account") console.log("Registration is skipped in account mode.");
 
-  await call(plan, "GET", "/api/config/public");
+  const config = (await call(plan, "GET", "/api/config/public")).data;
   if (plan.webUrl) {
     const web = await fetch(plan.webUrl, { signal: AbortSignal.timeout(60_000) });
     if (!web.ok) throw new SmokeError(`The web page answered ${web.status}.`);
@@ -123,7 +123,7 @@ async function main() {
   let failure = null;
   try {
     if (plan.mode === "full") {
-      seller = await register(plan);
+      seller = await register(plan, config.termsVersion);
       step("account registered and verified");
     } else {
       seller = { token: await login(plan, env.SMOKE_SELLER_EMAIL, env.SMOKE_SELLER_PASSWORD) };

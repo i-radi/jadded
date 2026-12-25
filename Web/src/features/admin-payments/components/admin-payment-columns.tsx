@@ -8,6 +8,7 @@ import type {
   AdminManualProof,
   ManualProofStatus,
 } from "@/features/admin-payments/types";
+import { formatDateTime, formatNumber } from "@/lib/i18n/format";
 
 interface AdminPaymentColumnActions {
   t: TranslateFn;
@@ -99,7 +100,7 @@ export function getAdminPaymentColumns(
       meta: { label: t("adminPayments.colAmount") },
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-sm font-semibold">
-          {row.original.amountEgp.toLocaleString("en-US")}{" "}
+          {formatNumber(row.original.amountEgp, lang)}{" "}
           {t("adminCategories.egp")}
         </span>
       ),
@@ -194,7 +195,7 @@ export function getAdminPaymentColumns(
       meta: { label: t("adminPayments.colCreatedAt") },
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleString()}
+          {formatDateTime(row.original.createdAt, lang)}
         </span>
       ),
     },

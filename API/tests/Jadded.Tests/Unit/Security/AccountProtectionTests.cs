@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -458,7 +459,7 @@ public sealed class AccountProtectionTests
                     new EmailOtpService(Db, new QuietEmail(), new NullRequestHeaderAccessor(), Clock),
                     new NullRequestHeaderAccessor(),
                     Clock)
-                .Handle(new RegisterRequest("Ali Hassan", email, Password, phone), CancellationToken.None);
+                .Handle(new RegisterRequest("Ali Hassan", email, Password, phone, AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
 
         public Task<Jadded.Application.Common.Bases.Response<AuthResponse>> LoginAsync(string email, string password) =>
             new LoginHandler(Db, Hasher, Tokens, Throttle, new TestUser(Guid.Empty, "9.9.9.9"), Clock)

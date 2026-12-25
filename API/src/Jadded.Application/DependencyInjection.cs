@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<PasswordChangedNotifier>();
         services.AddScoped<FilePurgeProcessor>();
         services.AddScoped<SocialLoginService>();
+        services.AddScoped<AccountDeletionService>();
         services.AddScoped<ISellerQuotaProvider, DefaultSellerQuotaProvider>();
         services.AddScoped<IListingNotificationDispatcher, ListingNotificationDispatcher>();
         services.AddScoped<IEffectivePlanResolver, EffectivePlanResolver>();

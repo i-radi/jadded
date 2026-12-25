@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -95,7 +96,7 @@ public sealed class SocialLoginTests
         var otpService = new EmailOtpService(db, emailSender, new EmptyHeaderAccessor(), clock);
 
         var register = new RegisterHandler(db, hasher, otpService, new EmptyHeaderAccessor(), clock);
-        await register.Handle(new RegisterRequest("Pending User", "linkme@jadded.eg", "StrongPass123!", "01012345678"), CancellationToken.None);
+        await register.Handle(new RegisterRequest("Pending User", "linkme@jadded.eg", "StrongPass123!", "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
 
         var verifier = new FakeExternalIdentityVerifier
         {
@@ -305,6 +306,36 @@ public sealed class SocialLoginTests
         Assert.True(secondLogin.Succeeded);
         Assert.True(secondLogin.Data!.IsNewUser);
         Assert.NotEqual(firstUserId, secondLogin.Data.User.Id);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("2020-01-01", false)]
+    [InlineData(LegalDocuments.CurrentVersion, true)]
+    public async Task SocialLogin_RecordsTheTerms_OnlyWithTheCurrentVersion_ForNewAndExistingUsers(string? version, bool recorded)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+        await using var db = CreateInMemoryDb();
+        var verifier = new FakeExternalIdentityVerifier
+        {
+            GoogleClaims = new ExternalIdentityClaims(ExternalAuthProviders.Google, "google-terms", "terms@jadded.eg", true, "Terms"),
+        };
+        var handler = new GoogleOAuthLoginHandler(CreateService(db, verifier, clock));
+
+        var first = await handler.Handle(new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: version), CancellationToken.None);
+        var returning = await handler.Handle(new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: version), CancellationToken.None);
+
+        Assert.True(first.Succeeded);
+        Assert.True(returning.Succeeded);
+        Assert.Equal(!recorded, first.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(!recorded, returning.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(recorded ? 1 : 0, await db.AuditLogs.CountAsync(a => a.Action == "TERMS_ACCEPTED"));
+
+        // An account that signed in without it is recorded the next time the current version arrives.
+        var later = await handler.Handle(
+            new GoogleOAuthLoginRequest("token", AcceptedTermsVersion: LegalDocuments.CurrentVersion), CancellationToken.None);
+        Assert.False(later.Data!.User.RequiresTermsAcceptance);
+        Assert.Equal(1, await db.AuditLogs.CountAsync(a => a.Action == "TERMS_ACCEPTED"));
     }
 
     private static SocialLoginService CreateService(

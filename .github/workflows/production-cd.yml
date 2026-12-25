@@ -105,6 +105,9 @@ jobs:
           # Error reporting is off while the DSN is unset.
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
           NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          # Contact details on the legal pages; hidden while unset.
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
           # Source maps are uploaded only when the token is set.
           SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}
@@ -396,6 +399,9 @@ jobs:
           # Error reporting is off while the DSN is unset.
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
           NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          # Contact details on the legal pages; hidden while unset.
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL || '' }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '' }}
           # Source maps are uploaded only when the token is set.
           SENTRY_ORG: ${{ vars.SENTRY_ORG || '' }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || '' }}

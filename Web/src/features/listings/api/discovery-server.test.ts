@@ -13,6 +13,7 @@ vi.mock("react", async (original) => ({
   cache: <T,>(fn: T) => fn,
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/root-params", () => ({ lang: async () => "en" }));
 vi.mock("@/config/env", () => ({
   env: { API_BASE_URL: "http://api.test/api", API_TIMEOUT_MS: 1000 },
 }));

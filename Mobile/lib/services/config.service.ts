@@ -11,6 +11,8 @@ export interface PublicConfig {
   minVersionAndroid?: string | null
   storeUrlIos?: string | null
   storeUrlAndroid?: string | null
+  /** Version of the Terms and Privacy Policy now in force. */
+  termsVersion?: string | null
 }
 
 export async function getPublicConfig(): Promise<PublicConfig> {

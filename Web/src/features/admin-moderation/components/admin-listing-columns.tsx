@@ -2,11 +2,12 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { TranslateFn, WebTranslationKey } from "@/lib/i18n";
+import type { TranslateFn, WebLang, WebTranslationKey } from "@/lib/i18n";
 import type {
   AdminListing,
   ModerationListingStatus,
 } from "@/features/admin-moderation/types";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 
 export const LISTING_STATUS_LABELS: Record<
   ModerationListingStatus,
@@ -24,9 +25,10 @@ export const LISTING_STATUS_LABELS: Record<
 
 export function getAdminListingColumns(actions: {
   t: TranslateFn;
+  lang: WebLang;
   onTakedown: (listing: AdminListing) => void;
 }): ColumnDef<AdminListing>[] {
-  const { t } = actions;
+  const { t, lang } = actions;
   return [
     {
       accessorKey: "title",
@@ -69,7 +71,7 @@ export function getAdminListingColumns(actions: {
       meta: { label: t("adminModeration.colPrice"), filterVariant: "numberRange" },
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs font-semibold">
-          {row.original.priceEgp.toLocaleString()} {t("adminCategories.egp")}
+          {formatNumber(row.original.priceEgp, lang)} {t("adminCategories.egp")}
         </span>
       ),
     },
@@ -108,7 +110,7 @@ export function getAdminListingColumns(actions: {
       header: t("adminListings.colCreatedAt"),
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono text-xs text-muted-foreground">
-          {new Date(row.original.createdAt).toLocaleDateString()}
+          {formatDate(row.original.createdAt, lang)}
         </span>
       ),
     },

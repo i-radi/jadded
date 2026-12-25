@@ -19,6 +19,8 @@ export interface RegisterPayload {
   phoneNumber: string
   accountType: UserAccountType
   showroomName?: string
+  /** The Terms version shown to the person; the server refuses a registration without the current one. */
+  acceptedTermsVersion?: string
 }
 
 export interface RegisterResponse {
@@ -61,6 +63,7 @@ export interface AuthUserProfile {
   /** Absolute URL, or a relative `/api/auth/avatars/...` path. */
   avatarUrl?: string | null
   preferredLanguage?: Language
+  requiresTermsAcceptance?: boolean
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -76,6 +79,14 @@ export async function register(payload: RegisterPayload): Promise<RegisterRespon
     method: 'POST',
     auth: false,
     body: payload,
+  })
+}
+
+/** Records that the signed-in user accepted this version. Idempotent; `TERMS_VERSION_OUTDATED` when stale. */
+export async function acceptTerms(version: string): Promise<AuthUser> {
+  return callApi<AuthUser>('/api/auth/terms/accept', {
+    method: 'POST',
+    body: { version },
   })
 }
 

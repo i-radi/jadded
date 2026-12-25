@@ -1,3 +1,4 @@
+using Jadded.Application.Features.Config;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -282,7 +283,7 @@ public sealed class PasswordFlowTests
     public async Task PasswordRule_IsTheSameForRegisterResetAndChange(string? password, bool valid)
     {
         var register = await new RegisterRequestValidator().ValidateAsync(
-            new RegisterRequest("Ali", Email, password!, "01012345678"));
+            new RegisterRequest("Ali", Email, password!, "01012345678", AcceptedTermsVersion: LegalDocuments.CurrentVersion));
         var reset = await new ResetPasswordRequestValidator().ValidateAsync(
             new ResetPasswordRequest(Email, "123456", password!));
         var change = await new ChangePasswordRequestValidator().ValidateAsync(

@@ -2,6 +2,7 @@ import React from 'react'
 import { Stack } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { LanguageSync } from '@/components/i18n/LanguageSync'
+import { TermsGate } from '@/components/legal/TermsGate'
 import { PushNotificationRouter } from '@/components/push/PushNotificationRouter'
 import { DialogHost } from '@/components/ui/DialogHost'
 import { AppErrorBoundary } from '@/components/ui/Primitives'
@@ -24,6 +25,7 @@ export default function RootLayout() {
               <ForceUpdateGate>
                 <Stack screenOptions={{ headerShown: false }} />
               </ForceUpdateGate>
+              <TermsGate />
               <DialogHost />
               <PushNotificationRouter />
               <LanguageSync />

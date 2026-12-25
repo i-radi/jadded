@@ -6,6 +6,7 @@ import { useRouter, type Href } from 'expo-router'
 import { TermsNotice } from '@/components/legal/TermsNotice'
 import { useAuth } from '@/contexts/AuthContext'
 import { useI18n } from '@/contexts/I18nContext'
+import { usePublicConfig } from '@/contexts/PublicConfigContext'
 import { ApiRequestError } from '@/lib/api/http'
 import { rtlText } from '@/lib/i18n/rtl-style'
 import { loginWithApple, loginWithGoogle, type SocialAuthResponse } from '@/lib/services/social-auth.service'
@@ -17,6 +18,7 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
   const router = useRouter()
   const { signIn } = useAuth()
   const { t, isRTL } = useI18n()
+  const { termsVersion } = usePublicConfig()
 
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? ''
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? ''
@@ -101,7 +103,7 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
         setErrorMsg(t('auth.oauthTokenInvalid'))
         return
       }
-      const session = await loginWithGoogle(idToken)
+      const session = await loginWithGoogle(idToken, termsVersion)
       await completeSocialSignIn(session)
     } catch (err) {
       if (isErrorWithCode(err) && (err.code === statusCodes.SIGN_IN_CANCELLED || err.code === statusCodes.IN_PROGRESS)) {
@@ -130,7 +132,7 @@ export function SocialAuthButtons({ returnTo }: { returnTo?: string | null } = {
       }
       const fullName =
         [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ').trim() || null
-      const session = await loginWithApple(credential.identityToken, fullName)
+      const session = await loginWithApple(credential.identityToken, fullName, termsVersion)
       if (session.user?.id) await rememberAppleSignIn(session.user.id)
       await completeSocialSignIn(session)
     } catch (err) {

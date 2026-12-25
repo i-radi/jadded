@@ -36,6 +36,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   BLOCK_LIMIT_REACHED: 'block.err.limit',
   USER_NOT_FOUND: 'block.err.userNotFound',
   PHONE_ALREADY_IN_USE: 'auth.err.phoneInUse',
+  TERMS_ACCEPTANCE_REQUIRED: 'legal.err.acceptanceRequired',
+  TERMS_VERSION_OUTDATED: 'legal.err.versionOutdated',
   REAUTH_REQUIRED: 'account.delete.err.reauthRequired',
   REAUTH_FAILED: 'account.delete.err.reauthFailed',
   ADMIN_SELF_DELETE_NOT_ALLOWED: 'account.delete.err.adminNotAllowed',
