@@ -280,7 +280,10 @@ describe('confirm dialog', () => {
   ])('draws its own modal on web: %s', async (testID, result) => {
     Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'web' })
     const view = await render(<DialogHost />, { wrapper })
-    const answer = ask()
+    let answer!: Promise<boolean>
+    await act(async () => {
+      answer = ask()
+    })
 
     await waitFor(() => expect(view.getByTestId('dialog')).toBeTruthy())
     await fireEvent.press(view.getByTestId(testID))

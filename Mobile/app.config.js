@@ -8,6 +8,12 @@ if (process.env.EAS_BUILD_PROFILE === 'production') {
 // Universal / app links need a public https web origin; changing it needs a new build.
 const linkHost = publicHttpsHost(process.env.EXPO_PUBLIC_WEB_URL)
 
+// Source maps are uploaded only with full Sentry credentials; without them a build never fails.
+const uploadToSentry = Boolean(
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
+)
+if (!uploadToSentry) process.env.SENTRY_DISABLE_AUTO_UPLOAD = 'true'
+
 module.exports = {
   expo: {
     name: 'Jadded',
@@ -78,6 +84,14 @@ module.exports = {
         },
       ],
       'expo-notifications',
+      ...(uploadToSentry
+        ? [
+            [
+              '@sentry/react-native/expo',
+              { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT },
+            ],
+          ]
+        : []),
       ...(process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [['@react-native-google-signin/google-signin', { iosUrlScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME }]]
         : []),
@@ -86,6 +100,8 @@ module.exports = {
       typedRoutes: true,
     },
     extra: {
+      // The EAS build profile, reported as the error-reporting environment.
+      ...(process.env.EAS_BUILD_PROFILE ? { appEnvironment: process.env.EAS_BUILD_PROFILE } : {}),
       eas: {
         projectId: 'ae91ef48-4445-42e0-b904-cf0bd562313d',
       },

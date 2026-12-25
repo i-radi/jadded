@@ -30,6 +30,11 @@ export default function PrivacyPage() {
             اختيارك في أي وقت من رابط «اختيارات الخصوصية» أسفل الصفحة؛ البيانات
             اللي اتبعتت قبل كده بتفضل عند الشركات دي.
           </p>
+          <p>
+            لو حصل خطأ في الموقع، بنبعت تقرير تقني لخدمة Sentry علشان نصلحه، من
+            غير كوكيز أو تسجيل للجلسة أو اسمك أو بريدك أو رقمك، وده بيحصل حتى لو
+            رفضت أدوات القياس.
+          </p>
           <div dir="ltr" lang="en" className="space-y-3 border-t border-border pt-3 text-start">
             <p>
               If you arrive from an ad or campaign link, we keep the campaign (UTM)
@@ -44,6 +49,11 @@ export default function PrivacyPage() {
               phone number. You can change your choice at any time with the
               &quot;Privacy choices&quot; link in the footer; data already sent stays
               with those companies.
+            </p>
+            <p>
+              If something breaks, we send a technical error report to Sentry so
+              we can fix it, with no cookies, session replay, name, email or
+              phone number. This happens even if you decline measurement tools.
             </p>
           </div>
         </CardContent>

@@ -18,12 +18,21 @@ interface Props {
   email?: string
   /** `undefined` while unknown: every way of proving identity is then offered. */
   hasPassword: boolean | undefined
+  /** From the profile; `undefined` falls back to what this device remembers. */
+  linkedProviders?: Array<'google' | 'apple'>
   onSetPassword: () => void
   onDeleted: () => Promise<void>
 }
 
 /** Confirmed inline (not with `Alert`, which does nothing on web). */
-export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, onDeleted }: Props) {
+export function DeleteAccountCard({
+  userId,
+  email,
+  hasPassword,
+  linkedProviders,
+  onSetPassword,
+  onDeleted,
+}: Props) {
   const { t, isRTL } = useI18n()
   const [confirming, setConfirming] = useState(false)
   const [password, setPassword] = useState('')
@@ -62,9 +71,13 @@ export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, o
     }
   }, [userId])
 
-  const appleLinked = appleAvailable && (rememberedApple || Boolean(email?.endsWith('@privaterelay.appleid.com')))
+  const appleHinted = rememberedApple || Boolean(email?.endsWith('@privaterelay.appleid.com'))
+  const appleLinked = appleAvailable && (linkedProviders ? linkedProviders.includes('apple') : appleHinted)
   const showPassword = hasPassword !== false && (!appleLinked || appleRefused)
-  const showSocial = hasPassword !== true || appleLinked
+  // Without the list, a social-only account is offered every provider this device has.
+  const offerApple = linkedProviders ? appleLinked : appleAvailable && (hasPassword !== true || appleLinked)
+  const offerGoogle =
+    googleAvailable && hasPassword !== true && (linkedProviders ? linkedProviders.includes('google') : true)
 
   const run = async (kind: 'password' | ReauthProvider) => {
     if (busy) return
@@ -143,10 +156,10 @@ export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, o
               />
             </>
           ) : null}
-          {showSocial && (googleAvailable || appleAvailable) ? (
+          {offerApple || offerGoogle ? (
             <>
               <Text style={[s.muted, rtlText(isRTL)]}>{t('account.delete.socialPrompt')}</Text>
-              {appleAvailable ? (
+              {offerApple ? (
                 <Button
                   label={t('account.delete.withApple')}
                   tone="danger"
@@ -156,7 +169,7 @@ export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, o
                   testID="delete-confirm-apple-button"
                 />
               ) : null}
-              {googleAvailable && hasPassword !== true ? (
+              {offerGoogle ? (
                 <Button
                   label={t('account.delete.withGoogle')}
                   tone="danger"
@@ -168,7 +181,8 @@ export function DeleteAccountCard({ userId, email, hasPassword, onSetPassword, o
               ) : null}
             </>
           ) : null}
-          {hasPassword === false ? (
+          {/* With a known, usable provider there is nothing else to suggest. */}
+          {hasPassword === false && !(linkedProviders && (offerApple || offerGoogle)) ? (
             <>
               {/* The linked provider may be one this device cannot use (e.g. Apple on Android). */}
               <Text style={[s.muted, rtlText(isRTL)]}>{t('account.delete.noProvider')}</Text>

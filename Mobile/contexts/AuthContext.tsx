@@ -8,6 +8,7 @@ import {
   type AuthSession,
   type AuthUser,
 } from '@/lib/api/session'
+import { setErrorReportingUser } from '@/lib/observability/sentry'
 import { registerPushToken, unregisterPushToken } from '@/lib/push/push-notifications'
 import { logout } from '@/lib/services/auth.service'
 
@@ -44,6 +45,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (s) void registerPushToken()
     })
   }, [])
+
+  const userId = session?.user?.id ?? null
+  useEffect(() => setErrorReportingUser(userId), [userId])
 
   const signIn = useCallback(async (next: AuthSession) => {
     await saveSession(next)

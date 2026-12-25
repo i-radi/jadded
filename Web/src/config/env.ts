@@ -46,7 +46,7 @@ export const env = createEnv({
     SITE_URL: z.string().url().optional(),
     /** Public media hosts (R2) allowed in the CSP, space or comma separated. */
     MEDIA_PUBLIC_ORIGINS: z.string().optional(),
-    /** Server-side Sentry DSN; only its origin is used here (CSP). */
+    /** Server-side Sentry DSN (STORY-062). Unset: server reporting is off. */
     SENTRY_DSN: z.string().optional(),
     /** Shared with the API so it trusts the forwarded client IP. Unset = off. */
     BFF_CLIENT_IP_SECRET: z.string().min(1).optional(),
@@ -74,6 +74,8 @@ export const env = createEnv({
     NEXT_PUBLIC_DEMO_MODE: booleanString,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     NEXT_PUBLIC_SENTRY_DSN: z.string().optional(),
+    /** Git SHA of the build, set by CD. */
+    NEXT_PUBLIC_SENTRY_RELEASE: z.string().optional(),
     // Tracking (STORY-053). A tool with no ID never loads.
     NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().min(1).optional(),
     NEXT_PUBLIC_META_PIXEL_ID: z.string().min(1).optional(),
@@ -103,6 +105,8 @@ export const env = createEnv({
     CLIENT_IP_XFF_HOPS: process.env.CLIENT_IP_XFF_HOPS,
     NEXT_PUBLIC_SENTRY_DSN:
       process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined,
+    NEXT_PUBLIC_SENTRY_RELEASE:
+      process.env.NEXT_PUBLIC_SENTRY_RELEASE?.trim() || undefined,
     APPLE_TEAM_ID: process.env.APPLE_TEAM_ID?.trim() || undefined,
     IOS_BUNDLE_ID: process.env.IOS_BUNDLE_ID?.trim() || undefined,
     ANDROID_PACKAGE_NAME: process.env.ANDROID_PACKAGE_NAME?.trim() || undefined,

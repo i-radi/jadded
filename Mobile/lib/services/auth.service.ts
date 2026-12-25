@@ -52,6 +52,8 @@ export interface AuthUserProfile {
   isPhoneVerified?: boolean
   isEmailVerified?: boolean
   hasPassword?: boolean
+  /** Social providers linked to the account; absent on older API versions. */
+  linkedProviders?: Array<'google' | 'apple'>
   requiresProfileCompletion?: boolean
   accountType?: UserAccountType
   showroomName?: string | null

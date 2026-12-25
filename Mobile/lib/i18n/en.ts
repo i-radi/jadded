@@ -3,6 +3,7 @@ export const en = {
   'brand.tagline': 'Upgrade your home, home to home',
   'common.back': 'Back',
   'common.cancel': 'Cancel',
+  'common.ok': 'OK',
   'common.confirm': 'Confirm',
   'common.retry': 'Retry',
   'common.loading': 'Loading...',

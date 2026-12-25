@@ -32,23 +32,26 @@ export function useAdminUsersPaged(params: DataTableQueryParams) {
 
 export function useVerifyMerchant() {
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   return useMutation({
     mutationFn: (payload: VerifyMerchantPayload) =>
       adminUsersApi.verifyMerchant(payload),
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
-      toast.success(
+      const message = t(
         user.isVerifiedMerchant
-          ? `تم توثيق التاجر ${user.fullName}`
-          : `تم إلغاء توثيق ${user.fullName}`
+          ? "adminUsers.merchantVerifiedDone"
+          : "adminUsers.merchantUnverifiedDone"
       );
+      toast.success(`${message}: ${user.fullName}`);
     },
   });
 }
 
 export function useReclassifyMerchant() {
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   return useMutation({
     mutationFn: (payload: ReclassifyMerchantPayload) =>
@@ -56,7 +59,9 @@ export function useReclassifyMerchant() {
     meta: { skipGlobalErrorToast: true },
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
-      toast.success(`تم تحويل ${user.fullName} إلى حساب تاجر`);
+      toast.success(
+        `${t("adminUsers.reclassifiedMerchantDone")}: ${user.fullName}`
+      );
     },
   });
 }

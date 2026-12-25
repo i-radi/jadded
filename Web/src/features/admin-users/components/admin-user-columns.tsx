@@ -35,11 +35,11 @@ export function getAdminUserColumns(
   return [
     {
       accessorKey: "fullName",
-      header: "الاسم",
+      header: actions.t("adminUsers.colName"),
       meta: {
-        label: "الاسم",
+        label: actions.t("adminUsers.colName"),
         filterVariant: "text",
-        filterPlaceholder: "بحث بالاسم...",
+        filterPlaceholder: actions.t("adminUsers.searchByName"),
       },
       cell: ({ row }) => (
         <div className="min-w-[160px] text-start">
@@ -50,11 +50,11 @@ export function getAdminUserColumns(
     },
     {
       accessorKey: "phoneNumber",
-      header: "الموبايل / واتساب",
+      header: actions.t("adminUsers.colPhone"),
       meta: {
-        label: "الموبايل",
+        label: actions.t("adminUsers.colPhoneShort"),
         filterVariant: "text",
-        filterPlaceholder: "بحث بالرقم...",
+        filterPlaceholder: actions.t("adminUsers.searchByPhone"),
       },
       cell: ({ row }) => (
         <div className="space-y-1 text-start">
@@ -69,13 +69,13 @@ export function getAdminUserColumns(
     },
     {
       accessorKey: "accountType",
-      header: "نوع الحساب",
+      header: actions.t("adminUsers.colAccountType"),
       meta: {
-        label: "نوع الحساب",
+        label: actions.t("adminUsers.colAccountType"),
         filterVariant: "select",
         filterOptions: [
-          { label: "فرد (من بيت لبيت)", value: "Individual" },
-          { label: "تاجر / معرض", value: "Merchant" },
+          { label: actions.t("adminUsers.filterIndividual"), value: "Individual" },
+          { label: actions.t("adminUsers.filterMerchant"), value: "Merchant" },
         ],
       },
       cell: ({ row }) => {
@@ -83,7 +83,9 @@ export function getAdminUserColumns(
         return (
           <div className="space-y-1 text-start">
             <Badge variant={isMerchant ? "default" : "secondary"}>
-              {isMerchant ? "تاجر" : "فرد"}
+              {isMerchant
+                ? actions.t("adminUsers.typeMerchant")
+                : actions.t("adminUsers.typeIndividual")}
             </Badge>
             {row.original.showroomName ? (
               <p className="text-xs text-muted-foreground">
@@ -96,19 +98,21 @@ export function getAdminUserColumns(
     },
     {
       accessorKey: "isVerifiedMerchant",
-      header: "توثيق التاجر",
+      header: actions.t("adminUsers.colMerchantVerification"),
       meta: {
-        label: "توثيق التاجر",
+        label: actions.t("adminUsers.colMerchantVerification"),
         filterVariant: "boolean",
       },
       cell: ({ row }) =>
         row.original.isVerifiedMerchant ? (
           <Badge className="gap-1">
             <BadgeCheck className="size-3.5" />
-            تاجر موثّق
+            {actions.t("adminUsers.merchantVerified")}
           </Badge>
         ) : (
-          <span className="text-xs text-muted-foreground">غير موثّق</span>
+          <span className="text-xs text-muted-foreground">
+            {actions.t("adminUsers.merchantUnverified")}
+          </span>
         ),
     },
     {
@@ -252,7 +256,7 @@ export function getAdminUserColumns(
     },
     {
       id: "actions",
-      header: "إجراءات",
+      header: actions.t("adminUsers.colActions"),
       enableSorting: false,
       cell: ({ row }) => {
         const user = row.original;
@@ -273,7 +277,9 @@ export function getAdminUserColumns(
                 }
               >
                 <BadgeCheck className="size-3.5" />
-                {user.isVerifiedMerchant ? "إلغاء التوثيق" : "توثيق التاجر"}
+                {user.isVerifiedMerchant
+                  ? actions.t("adminUsers.unverifyAction")
+                  : actions.t("adminUsers.verifyMerchantAction")}
               </Button>
             ) : (
               <Button
@@ -283,7 +289,7 @@ export function getAdminUserColumns(
                 onClick={() => actions.onReclassifyMerchant(user)}
               >
                 <Building2 className="size-3.5" />
-                تحويل لتاجر
+                {actions.t("adminUsers.makeMerchantAction")}
               </Button>
             )}
 

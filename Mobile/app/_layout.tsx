@@ -9,6 +9,10 @@ import { ForceUpdateGate } from '@/components/update/ForceUpdateGate'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { I18nProvider } from '@/contexts/I18nContext'
 import { PublicConfigProvider } from '@/contexts/PublicConfigContext'
+import { initSentry } from '@/lib/observability/sentry'
+
+// Before the first render, so start-up crashes are reported too. No-op without a DSN.
+initSentry()
 
 export default function RootLayout() {
   return (

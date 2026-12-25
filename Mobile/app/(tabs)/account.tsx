@@ -176,6 +176,7 @@ export default function AccountScreen() {
               userId={profile?.id ?? session.user?.id}
               email={profile?.email ?? session.user?.email}
               hasPassword={hasPassword}
+              linkedProviders={profile?.linkedProviders}
               onSetPassword={handlePassword}
               onDeleted={async () => {
                 await signOut()

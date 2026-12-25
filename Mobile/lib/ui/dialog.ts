@@ -65,3 +65,13 @@ export async function confirm(options: {
   })
   return choice === 'confirm'
 }
+
+/** A message with a single button to dismiss it. */
+export async function notify(options: { title: string; message?: string; okLabel: string }): Promise<void> {
+  await showDialog({
+    title: options.title,
+    message: options.message,
+    actions: [{ key: 'ok', label: options.okLabel }],
+  })
+}
+

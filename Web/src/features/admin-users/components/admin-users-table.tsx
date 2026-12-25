@@ -132,7 +132,7 @@ export function AdminUsersTable({ currentUserId }: AdminUsersTableProps) {
         onRetry={() => refetch()}
         pageSizeOptions={[10, 20, 50]}
         defaultPageSize={10}
-        globalSearchPlaceholder="ابحث بالاسم أو البريد أو رقم الموبايل..."
+        globalSearchPlaceholder={t("adminUsers.searchPlaceholder")}
         getRowId={(row) => row.id}
       />
 

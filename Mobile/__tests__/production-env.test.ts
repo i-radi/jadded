@@ -59,6 +59,8 @@ describe('.env.example', () => {
       'EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID',
       'EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME',
       'GOOGLE_SERVICES_JSON',
+      'EXPO_PUBLIC_SENTRY_DSN',
+      'SENTRY_AUTH_TOKEN',
     ]) {
       expect(example).toMatch(new RegExp(`^(# )?${name}=`, 'm'))
     }

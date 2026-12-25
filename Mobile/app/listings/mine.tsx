@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -177,10 +177,13 @@ export default function MyListingsScreen() {
       await loadData()
     } catch (err) {
       if (errorCodeOf(err) === 'BOOST_NOT_AVAILABLE') {
-        Alert.alert(t('boost.unavailableTitle'), t('boost.err.notAvailable'), [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('boost.viewPlans'), onPress: goToPricing },
-        ])
+        const viewPlans = await confirm({
+          title: t('boost.unavailableTitle'),
+          message: t('boost.err.notAvailable'),
+          confirmLabel: t('boost.viewPlans'),
+          cancelLabel: t('common.cancel'),
+        })
+        if (viewPlans) goToPricing()
       } else {
         setErrorMsg(describeSubscriptionError(err, t))
       }
@@ -189,14 +192,17 @@ export default function MyListingsScreen() {
     }
   }
 
-  const handleBoost = (id: string) => {
+  const handleBoost = async (id: string) => {
     const message = subscription
       ? t('boost.confirmMsgRemaining', { remaining: subscription.boostsRemaining })
       : t('boost.confirmMsg')
-    Alert.alert(t('boost.confirmTitle'), message, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('boost.action'), onPress: () => void runBoost(id) },
-    ])
+    const agreed = await confirm({
+      title: t('boost.confirmTitle'),
+      message,
+      confirmLabel: t('boost.action'),
+      cancelLabel: t('common.cancel'),
+    })
+    if (agreed) await runBoost(id)
   }
 
   const handleDelete = async (id: string) => {
@@ -407,7 +413,7 @@ export default function MyListingsScreen() {
                     <TouchableOpacity
                       style={[s.actionChip, s.boostChip]}
                       disabled={isBusy}
-                      onPress={() => handleBoost(item.id)}
+                      onPress={() => void handleBoost(item.id)}
                       testID={`boost-listing-${item.id}`}
                     >
                       <Text style={s.boostChipTxt}>{t('boost.action')}</Text>

@@ -43,6 +43,6 @@ internal sealed partial class ScheduledJobRunner(
         return results;
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Triggered job {Job} failed; continuing with the remaining jobs")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Triggered job {Job} failed; continuing with the remaining jobs")]
     private static partial void LogFailed(ILogger logger, Exception exception, string job);
 }

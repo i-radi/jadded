@@ -7,6 +7,7 @@ import { en } from '@/lib/i18n/en'
 import { getCurrentLanguage } from '@/lib/i18n/language'
 import { registerDevicePushToken, removeDevicePushToken, type PushPlatform } from '@/lib/services/devices.service'
 import { showDialog } from '@/lib/ui/dialog'
+import { isExpoGo } from '@/lib/utils/expo-go'
 
 /**
  * Push registration for subscription (Sprint 7) and listing (STORY-049) events.
@@ -28,13 +29,10 @@ export const FALLBACK_CHANNEL_ID = 'expo_notifications_fallback_notification_cha
 
 type NotificationsModule = typeof import('expo-notifications')
 
-/** Expo Go has no remote push since SDK 53, and merely loading the module there logs errors. */
-function isExpoGo(): boolean {
-  const constants = Constants as unknown as { executionEnvironment?: string; appOwnership?: string | null }
-  return constants.executionEnvironment === 'storeClient' || constants.appOwnership === 'expo'
-}
-
-/** Loaded lazily so an unsupported runtime never evaluates the native module. */
+/**
+ * Loaded lazily so an unsupported runtime never evaluates the native module. Expo Go has no
+ * remote push since SDK 53, and merely loading the module there logs errors.
+ */
 export function loadNotifications(): NotificationsModule | null {
   if (Platform.OS === 'web' || isExpoGo()) return null
   try {

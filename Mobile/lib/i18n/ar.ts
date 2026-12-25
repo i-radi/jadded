@@ -5,6 +5,7 @@ export const ar: Record<TranslationKey, string> = {
   'brand.tagline': 'جدّد بيتك.. من بيت لبيت',
   'common.back': 'رجوع',
   'common.cancel': 'إلغاء',
+  'common.ok': 'حسنًا',
   'common.confirm': 'تأكيد',
   'common.retry': 'إعادة المحاولة',
   'common.loading': 'جارٍ التحميل...',

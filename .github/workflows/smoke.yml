@@ -1,0 +1,65 @@
+# On-demand smoke test of a deployed API (STORY-062). Run it after a deploy; nothing schedules it.
+# Secrets and variables come from the GitHub environment picked below.
+name: Smoke test (on demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub environment that holds the SMOKE_* secrets
+        type: choice
+        options: [qa, staging, production]
+        default: staging
+      api_url:
+        description: API base URL (empty = the environment's SMOKE_API_URL variable)
+        required: false
+      web_url:
+        description: Web base URL (optional; only checked to answer)
+        required: false
+      allow_production:
+        description: Allow production hosts (account mode only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: scripts/smoke
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Run smoke test
+        working-directory: scripts/smoke
+        env:
+          SMOKE_ENVIRONMENT: ${{ inputs.environment }}
+          SMOKE_API_URL: ${{ inputs.api_url || vars.SMOKE_API_URL || secrets.SMOKE_API_URL }}
+          SMOKE_WEB_URL: ${{ inputs.web_url || vars.SMOKE_WEB_URL }}
+          SMOKE_ALLOW_PRODUCTION: ${{ inputs.allow_production }}
+          SMOKE_ADMIN_EMAIL: ${{ secrets.SMOKE_ADMIN_EMAIL }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+          SMOKE_DATABASE_URL: ${{ secrets.SMOKE_DATABASE_URL }}
+          SMOKE_EMAIL_DOMAIN: ${{ vars.SMOKE_EMAIL_DOMAIN }}
+          SMOKE_SELLER_EMAIL: ${{ secrets.SMOKE_SELLER_EMAIL }}
+          SMOKE_SELLER_PASSWORD: ${{ secrets.SMOKE_SELLER_PASSWORD }}
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+          PRODUCTION_WEB_URL: ${{ vars.SITE_URL }}
+        run: node smoke.mjs

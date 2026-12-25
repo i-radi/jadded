@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { ar } from '@/lib/i18n/ar'
 import { en } from '@/lib/i18n/en'
 import { getCurrentLanguage } from '@/lib/i18n/language'
+import { captureError } from '@/lib/observability/sentry'
 import { colors, fonts, radii, spacing } from '@/lib/theme'
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -38,6 +39,10 @@ export class AppErrorBoundary extends React.Component<
 
   static getDerivedStateFromError() {
     return { hasError: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    captureError(error)
   }
 
   render() {

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ErrorState } from "@/components/shared/error-state";
+import { reportError } from "@/lib/observability/client";
 
 export default function RootError({
   error,
@@ -11,7 +12,7 @@ export default function RootError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Hook into telemetry (Sentry / OpenTelemetry / Application Insights) here
+    reportError(error);
     console.error("[RouteErrorBoundary]", error);
   }, [error]);
 
