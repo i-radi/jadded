@@ -1,13 +1,13 @@
 # جَدِّد (Jadded) — التقرير الشامل للتكاملات (عربي)
 
-- **تاريخ المراجعة:** 25 ديسمبر 2026 — بعد اكتمال Sprints 1–8.
+- **تاريخ المراجعة:** 25 ديسمبر 2026 — بعد Sprints 1–9. ويشمل قصة الفيديو (`STORY-038`).
 - **النسخة الإنجليزية المطابقة:** [integrations-master-report-en.md](./integrations-master-report-en.md) (نفس الأقسام ونفس الترقيم).
-- **النطاق:** `API/`، `db/`، `Web/`، `Mobile/`، `.github/workflows/`، `docker-compose.yml`، وملفات `Business/docs/integrations/sprint-2…8-integrations.md`.
+- **النطاق:** `API/`، `db/`، `Web/`، `Mobile/`، `.github/workflows/`، `docker-compose.yml`، وملفات `Business/docs/integrations/sprint-2…9-integrations.md`.
 - **قاعدة الأمان:** هذا الملف **لا يحتوي أي قيمة سرّية** — أسماء المتغيرات فقط. لا تلصق أي مفتاح حقيقي في git أو PR أو Issue أو في هذا الملف.
 - **كيف تقرأ عمود «الحالة»:** يصف ما يفعله **الكود وإعدادات النشر الموجودة في المستودع**. هل القيمة مضبوطة فعلاً في GitHub أو Google Cloud أو Expo أو لوحة المزوّد؟ هذا **لا يمكن معرفته من المستودع** — خطوة «التحقق» في كل قسم هي طريقة التأكد.
 
 - **قرارات الإطلاق (`@i-radi`، 24 ديسمبر 2026) المنعكسة بالأسفل:** الإطلاق **مجاني بالكامل بحدود إعلانات**، فلا يلزم أي تكامل دفع للطلوع. وعند فتح الدفع ستكون هناك **بوابة واحدة فقط — Paymob أولاً، و Kashier فقط إن تعذّر Paymob** — وتُحذف باقي محوّلات الدفع (`STORY-069`، Sprint 12). لذلك صفوف الدفع أولويتها `P2 Growth`.
-- **وثائق مرافقة:** [قائمة فحص الإنتاج](./production-go-live-checklist-ar.md) · [دليل النشر على المتاجر](./store-publishing-guide-ar.md) · [قصص Sprints 8–12](../04-jadded-sprints-8-12-roadmap-and-stories.md). تفاصيل قيم Sprint 8 في [sprint-8-integrations.md](./sprint-8-integrations.md). سيُراجَع هذا التقرير مرة أخرى بعد تسليم Sprint 9. **لم يُشغَّل أي شيء من Sprint 8 على جهاز أو متصفح أو PostgreSQL أو مشروع GCP أو حساب تتبع حقيقي.**
+- **وثائق مرافقة:** [قائمة فحص الإنتاج](./production-go-live-checklist-ar.md) · [دليل النشر على المتاجر](./store-publishing-guide-ar.md) · [قصص Sprints 8–12](../04-jadded-sprints-8-12-roadmap-and-stories.md). تفاصيل قيم Sprint 8 في [sprint-8-integrations.md](./sprint-8-integrations.md)، وقيم Sprint 9 في [sprint-9-integrations.md](./sprint-9-integrations.md). **لم يُشغَّل أي شيء من Sprint 8 و9 على جهاز أو متصفح أو PostgreSQL ببيانات شبيهة بالإنتاج أو مشروع GCP أو حساب مزوّد حقيقي.**
 
 | الحالة | المعنى |
 | :--- | :--- |
@@ -29,13 +29,13 @@
 | 4 | **حساب الأدمن الأول (Bootstrap)** | Not Configured | API / CI | لا شيء | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_FULLNAME`، والسر `BOOTSTRAP_ADMIN_PASSWORD` | GitHub variable أو secret؛ كلمة السر في Secret Manager | **P0 Blocker** |
 | 5 | **Google Cloud Run + Workload Identity** | Not Configured | CI/CD | مشروع GCP عليه فوترة، WIF Pool، حساب خدمة للنشر | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_REGION`, `CLOUDRUN_API_SERVICE`, `CLOUDRUN_WEB_SERVICE`, `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `API_BASE_URL` | GitHub Secrets / Variables | **P0 Blocker** |
 | 6 | **GitHub Actions (CI + CD)** | Working | CI/CD | بيئة GitHub باسم `production` بمراجع إلزامي | `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_DEMO_MODE` | GitHub Variables | P0 Blocker |
-| 7 | **تخزين Cloudflare R2** | Not Configured | API | حساب Cloudflare + Bucket + API Token | `FileStorage__Provider`, `FileStorage__R2__AccountId`, `__Bucket`, `__AccessKeyId`, `__SecretAccessKey`, `FileStorage__PublicBaseUrl` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | **P0 Blocker** |
+| 7 | **تخزين Cloudflare R2** | Not Configured | API, Web | حساب Cloudflare + Bucket **عام وآخر خاص** + API Token | `FileStorage__Provider`, `FileStorage__R2__AccountId`, `__Bucket`, `__PrivateBucket`, `__AccessKeyId`, `__SecretAccessKey`, `FileStorage__PublicBaseUrl`, `MEDIA_PUBLIC_ORIGINS`, `MEDIA_PRIVATE_ORIGINS` (= `https://<account id>.r2.cloudflarestorage.com`) | Secret Manager + `CLOUDRUN_API_ENV_VARS`؛ GitHub Variables | **P0 Blocker** |
 | 8 | **تخزين AWS S3 (بديل)** | Not Configured | API | حساب AWS (فقط لو فضّلت S3) | `FileStorage__S3__Bucket`, `__Region`, `__AccessKeyId`, `__SecretAccessKey` | مثل R2 | P2 Growth |
 | 9 | **تخزين محلي على القرص** | Working (للتطوير فقط) | API | لا شيء | `FileStorage__Provider=local`, `FileStorage__LocalRoot` | محلي | — |
 | 10 | **البريد — Resend** | Not Configured | API | حساب Resend + دومين إرسال موثّق | `Email__Provider=resend`, `Email__ResendApiKey`, `Email__From`, `Email__TeamInbox` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | **P0 Blocker** |
 | 11 | **البريد — SMTP (بديل)** | Not Configured | API | أي صندوق SMTP | `Email__Provider=smtp`, `Email__Smtp__Host`, `__Port`, `__Username`, `__Password`, `__EnableSsl` | مثله | P0 (واحد من 10/11) |
 | 12 | **تسجيل الدخول بجوجل** | Not Configured | API, Web, Mobile | OAuth Clients في Google Cloud (Web + Android + iOS) | API: `OAuth__Google__ClientIds__0..n`؛ Web: `NEXT_PUBLIC_GOOGLE_CLIENT_ID`؛ Mobile: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` | `CLOUDRUN_API_ENV_VARS`؛ GitHub Variable؛ EAS env | **P0 Blocker** |
-| 13 | **تسجيل الدخول بـ Apple** | Not Configured (iOS فقط؛ غير موجود على الويب) | API, Mobile | Apple Developer Program | `OAuth__Apple__ClientIds__0` (= `com.jadded.app`) | `CLOUDRUN_API_ENV_VARS` | P1 Launch (إلزامي عند نشر iOS) |
+| 13 | **تسجيل الدخول بـ Apple** | Not Configured (iOS فقط؛ غير موجود على الويب) | API, Mobile | Apple Developer Program + مفتاح Sign in with Apple | `OAuth__Apple__ClientIds__0` (= `com.jadded.app`)؛ ولإلغاء الربط عند الحذف `__TeamId`, `__KeyId`, `__PrivateKey` | `CLOUDRUN_API_ENV_VARS`؛ المفتاح الخاص في Secret Manager | P1 Launch (إلزامي عند نشر iOS) |
 | 14 | **الروابط العامة** | Not Configured | API, Web, Mobile | — (يُنصح بدومين خاص) | `SITE_URL`, `PublicWeb__BaseUrl`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL` | متغير GitHub `SITE_URL` (الـ workflow يمرره للويب والـ API)؛ EAS env | **P0 Blocker** |
 | 15 | **الدفع اليدوي (InstaPay / فودافون كاش)** | Working — يحتاج إدخال بيانات | API, Web, Mobile | عنوان InstaPay ومحفظتك | `app_settings`: `Payment.InstaPayAddress`, `Payment.InstaPayBeneficiary`, `Payment.VodafoneCashNumber`, `Payment.ManualReviewSlaTextAr/En` | لوحة الأدمن `/admin/payments` | P2 Growth (مؤجل — الإطلاق مجاني) |
 | 16 | **Paymob (مصر)** | Not Configured — لم يُختبر على Sandbox أبداً | API | حساب تاجر Paymob | `PaymentProviders__PaymobEg__SecretKey`, `__PublicKey`, `__HmacSecret`, `__IntegrationId`, `__BaseUrl` | Secret Manager + `CLOUDRUN_API_ENV_VARS` | P2 Growth — **الاختيار الأول** للبوابة الواحدة |
@@ -47,23 +47,27 @@
 | 22 | **Meta WhatsApp OTP** | Not Configured — الـ Feature Flag مغلق | API | Meta Business + WhatsApp Business Account + قالب معتمد | `Whatsapp__PhoneNumberId`, `Whatsapp__AccessToken`, `Whatsapp__OtpTemplateName`, `Whatsapp__OtpTemplateLanguage`, `Whatsapp__ApiVersion` | Secret Manager + `CLOUDRUN_API_ENV_VARS`؛ الـ Flag من لوحة الأدمن | P1 Launch |
 | 23 | **الوظائف المجدولة (Cloud Scheduler)** | Not Configured — الكود والـ workflow جاهزان | API / CI | Cloud Scheduler + Secret Manager | `JOBS_TRIGGER_SECRET` (← `Jobs__TriggerSecret`)، `GCP_SCHEDULER_REGION`؛ و`Jobs__Enabled` تظل `false` | Secret Manager؛ GitHub Variable | **P0 Blocker** |
 | 24 | **Expo EAS Build** | Partial | CI/CD, Mobile | حساب Expo (`radialprofs-team`)، Play Console، Apple Developer | `EXPO_TOKEN`؛ متغيرات EAS (الصفوف 12، 14، 21) | GitHub Secret؛ expo.dev | P1 Launch |
-| 25 | **EAS Submit / تحديثات OTA** | Missing | Mobile | — | — (`submit.production` فارغ؛ `expo-updates` غير مثبتة) | — | P2 Growth |
-| 26 | **الروابط العميقة (Deep Links)** | Partial (المخطط `jadded://` فقط) | Mobile, Web | دومين خاص | — (لا `associatedDomains` ولا `intentFilters` ولا ملفات AASA / assetlinks) | — | P1 Launch |
+| 25 | **EAS Submit / تحديثات OTA** | Submit: Not Configured؛ OTA: Missing | Mobile | حساب خدمة Play، ومفتاح App Store Connect API | — (الاعتمادات محفوظة في EAS؛ `submit.production`: مسار internal لأندرويد كمسودة) | EAS | P1 Launch |
+| 26 | **Universal / App Links** | Not Configured — الكود جاهز | Mobile, Web | Apple Developer، Play Console | `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`, `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256`؛ و`EXPO_PUBLIC_WEB_URL` في EAS | GitHub Variables؛ EAS | P1 Launch |
 | 27 | **التحليلات (GA4 / Meta Pixel / Clarity)** | Not Configured (الويب فقط؛ لا SDK في الموبايل) | Web | GA4 Property، Meta Pixel، مشروع Clarity | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID` | GitHub Variables (وقت البناء) | **P0 للإعلانات المدفوعة** |
-| 28 | **تتبع الأخطاء (Sentry)** | Missing | API, Web, Mobile | منظمة Sentry + 3 مشاريع | مقترح: `Sentry__Dsn`, `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Secret Manager / GitHub / EAS | P1 Launch |
-| 29 | **السجلات / فحوص الصحة** | Partial | API | Cloud Logging (تلقائي) | `/health/live`, `/health/ready`, `/health/jobs` | — | P1 Launch |
-| 30 | **مراقبة التوفر (Uptime)** | Missing | DevOps | GCP Uptime Checks أو UptimeRobot | — | لوحة المزوّد | P1 Launch |
+| 28 | **تتبع الأخطاء (Sentry)** | Not Configured — الكود جاهز | API, Web, Mobile | منظمة Sentry، ويُنصح بثلاثة مشاريع | `SENTRY_DSN_API`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN_WEB`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | GitHub Variables + secret؛ EAS | P1 Launch |
+| 29 | **السجلات / فحوص الصحة / اختبار الدخان** | Partial | API, CI | Cloud Logging (تلقائي) | `/health/live`, `/health/ready`, `/health/jobs`؛ و`SMOKE_*` | GitHub environments | P1 Launch |
+| 30 | **مراقبة التوفر والتنبيهات** | Not Configured — الـ workflow جاهز | DevOps | GCP Cloud Monitoring | `ALERT_EMAIL`, `UPTIME_READY_PERIOD_MINUTES`؛ ودور `roles/monitoring.editor` | GitHub Variables؛ IAM | P1 Launch |
 | 31 | **النسخ الاحتياطي لقاعدة البيانات** | Not Configured (يعتمد على خطة Neon) | DevOps | Neon | — | لوحة Neon | P1 Launch |
 | 32 | **تحديد المعدل / الكاش** | Partial (في الذاكرة، لكل نسخة على حدة) | API | Redis فقط عند تجاوز 1–2 نسخة | `RateLimit__PermitsPerMinute`, `__AuthPermitsPerMinute`, `__ContactRevealPermitsPerHour` | `CLOUDRUN_API_ENV_VARS` | P2 Growth |
-| 33 | **CORS** | Partial (القائمة الفارغة = أي مصدر) | API | — | `Cors__AllowedOrigins__0..n` | `CLOUDRUN_API_ENV_VARS` | P1 Launch |
+| 33 | **CORS** | Working — الإنتاج لا يبدأ بدون مصادر https | API, CI | — | `SITE_URL`, `CORS_EXTRA_ORIGINS`, `Cors__AllowedOrigins__0..n` | GitHub Variables؛ و`CLOUDRUN_API_ENV_VARS` له الأولوية | **P0 Blocker** |
 | 34 | **الحماية من الروبوتات (reCAPTCHA / Turnstile)** | Missing | Web, API | Cloudflare Turnstile | مقترح: `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `Turnstile__SecretKey` | — | P2 Growth |
 | 35 | **الخرائط / تحديد موقع الجهاز** | Missing (بالتصميم: إحداثيات الأحياء المخزنة) | — | — | — | — | P2 Growth |
-| 36 | **دومين خاص / CDN** | Missing | DevOps | مسجّل دومين + Cloudflare DNS | — | Cloud Run domain mapping | P1 Launch |
+| 36 | **دومين خاص / CDN** | Missing | DevOps | مسجّل دومين + Cloudflare DNS | — | Cloud Run domain mapping؛ دومين خاص لـ R2 | P1 Launch |
 | 37 | **OpenRouter AI** | Stubbed للمنتج (العميل موجود ولا شيء يستدعيه) | API | حساب OpenRouter (للمرحلة الثانية فقط) | `Ai__OpenRouterApiKey`, `Ai__DefaultModel`, `Ai__VisionModel`, `Ai__BaseUrl` | Secret Manager | P2 Growth |
 | 38 | **Frankfurter لأسعار الصرف** | Stubbed للمنتج (العميل موجود ولا شيء يستدعيه) | API | لا شيء | `ExchangeRates__BaseUrl` | — | غير مطلوب (جنيه فقط) |
 | 39 | **Twilio SMS** | Stubbed للمنتج (مسجَّل ولا شيء يستدعيه) | API | — | `Sms__TwilioAccountSid`, `__TwilioAuthToken`, `__TwilioVerifyServiceSid` | — | غير مطلوب (الـ BRD: لا SMS OTP) |
 | 40 | **Firebase (`.firebaserc`)** | بقايا — لا يوجد Firebase SDK في المستودع | — | — | — | — | تنظيف |
-| 41 | **Play Console / App Store Connect** | Missing (لا أصول متجر ولا إعداد Submit) | Mobile | حساب مطور Google Play (25$)، Apple Developer (99$/سنة) | — | لوحات المتاجر | P1 Launch |
+| 41 | **Play Console / App Store Connect** | Not Configured (لا أصول متجر) | Mobile | حساب مطور Google Play (25$)، Apple Developer (99$/سنة) | أقل إصدار ورابط المتجر (لوحة الأدمن) | لوحات المتاجر؛ `/admin/plans` | P1 Launch |
+| 42 | **تمرير IP الزائر (BFF)** | Not Configured | API, Web | — | السر `BFF_CLIENT_IP_SECRET` (← `Bff__ClientIpSecret`) | Secret Manager، وتقرأه الخدمتان | **P0 Blocker** |
+| 43 | **الصفحات القانونية وبيانات الدعم** | Partial (مسودات بدون مراجعة قانونية) | Web, Mobile | مراجعة محامٍ | `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP`؛ و`Web/src/content/legal/meta.ts` | GitHub Variables؛ الكود | P1 Launch |
+| 44 | **محركات البحث (SEO)** | Not Configured — الكود جاهز | Web | Google Search Console | `SITE_URL` | GitHub Variable | P1 Launch |
+| 45 | **البحث العربي (`pg_trgm`)** | يعمل في الكود ولم يُتحقق منه على Neon | db | Neon | — (ترحيل `0026`) | — | P1 Launch |
 
 ---
 
@@ -84,6 +88,7 @@
 - شريط الموافقة وتحميل GA4 / Meta Pixel / Clarity وحفظ UTM من أول زيارة على الويب (Sprint 8).
 - وضع الإطلاق المجاني، تجديد الإعلان، أحياء برج العرب مع إدارتها، وضغط الصور على جهاز المستخدم (Sprint 8).
 - CI (3 مهام اختبار) و CD (API + Web على Cloud Run، Workload Identity، بوابة موافقة يدوية).
+- Sprint 9: رؤوس الأمان وCSP، صور إثبات دفع خاصة، إبطاء محاولات الدخول، حظر المستخدمين، تعديل الملف الشخصي، مؤشرات الأدمن وسجل التدقيق وتصدير CSV، إيميل تجميعي للأعمال المعلّقة، صفحات قانونية (مسودات) مع تسجيل الموافقة، Sitemap وصفحات هبوط وصور مصغّرة، بحث يفهم العربية وترتيب، Sentry اختياري، خطوة المراقبة، اختبار الدخان، واختبارات على PostgreSQL حقيقي في CI.
 
 ### 2.2 وهمي / خامل
 | البند | الواقع | الملف |
@@ -96,7 +101,7 @@
 | OpenRouter، Frankfurter، Twilio، Moyasar، Paymob KSA، التحويلات، مولّد PDF، مصدّر Excel | العملاء موجودون و**لا توجد ميزة تستدعيهم** | `API/src/Jadded.Infrastructure/` |
 
 ### 2.3 يجب إضافته (غير موجود في المستودع)
-تتبع الأخطاء · فحوص التوفر · تنبيه عند فشل وظيفة مجدولة · Universal Links / App Links · دومين خاص · حماية من الروبوتات · EAS Submit وتحديثات OTA · معرفة مصدر تثبيت التطبيق · صندوق إشعارات داخل التطبيق · فواتير/إيصالات.
+دومين خاص · حماية من الروبوتات · تحديثات OTA · معرفة مصدر تثبيت التطبيق · صندوق إشعارات داخل التطبيق · فواتير/إيصالات · الإبلاغ عن مستخدم · إزالة البيانات الوصفية من الصور المرفوعة قبل Sprint 9.
 
 ### 2.4 عيوب ظهرت أثناء مراجعة التكاملات
 1. **أُصلح في Sprint 8:** الوظائف المجدولة تعمل عبر Cloud Scheduler (وتظل `Jobs__Enabled` = `false`)، ويمكن تجديد الإعلان. لم يُتحقق منه على GCP حقيقي.
@@ -107,7 +112,7 @@
 6. **R2 يفشل عند أول رفع لا عند التشغيل.** نشر بدون قيم R2 يبدو سليماً حتى يرفع أول بائع صورة.
 7. **الإنتاج افتراضياً `Email:Provider=smtp` بـ Host فارغ.** حتى يُضبط البريد لا يستطيع أحد إكمال تسجيل بإيميل أو استعادة كلمة السر، ولا تصل إيميلات الإعلانات.
 8. **أُصلح في Sprint 8:** بناء EAS بملف `production` يفشل ما لم يكن `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_WEB_URL` بصيغة https وغير محليين. نسخ preview لا تُفحص.
-9. **صور إثبات الدفع تُعرض بدون تسجيل دخول** (`GET /api/subscriptions/manual-proof/screenshot/{owner}/{file}`) ويحميها اسم صعب التخمين فقط.
+9. **أُصلح في Sprint 9:** صور إثبات الدفع تُعرض لصاحبها أو للأدمن فقط من Bucket خاص؛ وبدون `FileStorage__R2__PrivateBucket` يُرفض الرفع الجديد.
 10. **المنطقة الافتراضية `us-east1`** — بعيدة عن مصر. `europe-west1` أو `me-central1` تقلل زمن الاستجابة.
 11. **أُصلح:** ملفات الأمثلة للويب والموبايل أصبحت تذكر المتغيرات الناقصة.
 12. **اختلاف الوثائق عن الكود:** `sprint-3` يذكر `GET /api/geo/governorates` (الحقيقي: `/api/geo/catalog` و`/api/geo/active`)؛ `sprint-4` يستخدم الدومين `media.gaddid.app` ويقول إن R2 يفشل «عند التشغيل»؛ `sprint-2/3` يذكران OpenRouter كمطلوب في Sprint 5 (غير مستخدم).
@@ -148,8 +153,8 @@ DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,
 1. افتح <https://console.neon.tech> وأنشئ مشروعاً (أقرب منطقة لمنطقة Cloud Run) وقاعدة بيانات `jadded`.
 2. انسخ **رابطي** اتصال: الـ **Pooled** والـ **Direct**.
 3. في <https://console.cloud.google.com/security/secret-manager> أنشئ السرّين `DATABASE_URL` (Pooled) و`DIRECT_DATABASE_URL` (Direct).
-4. **قبل نشر الإنتاج** طبّق الترحيلات على فرع Neon: شغّل الـ API محلياً مع `ConnectionStrings__Database` و`ConnectionStrings__DirectDatabase` موجّهين للفرع ([تكاملات Sprint 8](./sprint-8-integrations.md) القسم 2). ثم انشر؛ الترحيلات `0001`–`0020` تعمل تلقائياً عند تشغيل الـ API.
-5. **التحقق:** `GET https://<api-host>/health/ready` يرجع سليماً؛ وفي محرر SQL في Neon: `select count(*) from schema_migrations;` يعرض الملفات المطبقة. الترحيلات `0011`–`0020` لم تُشغَّل أبداً على PostgreSQL حقيقي، و`0013` يمسح الجدولين التجريبيين `products` و`items`.
+4. **قبل نشر الإنتاج** طبّق الترحيلات على فرع Neon: شغّل الـ API محلياً مع `ConnectionStrings__Database` و`ConnectionStrings__DirectDatabase` موجّهين للفرع ([تكاملات Sprint 8](./sprint-8-integrations.md) القسم 2). ثم انشر؛ الترحيلات `0001`–`0027` تعمل تلقائياً عند تشغيل الـ API. الـ CI، وبالتالي أول تشغيل للترحيلات على PostgreSQL حقيقي، يحدث عند فتح الـ Pull Request وليس عند Push للفرع.
+5. **التحقق:** `GET https://<api-host>/health/ready` يرجع سليماً؛ وفي محرر SQL في Neon: `select count(*) from schema_migrations;` يعرض الملفات المطبقة. الترحيلات من `0011` فصاعداً لم تُشغَّل أبداً على بيانات شبيهة بالإنتاج؛ و`0013` يمسح الجدولين التجريبيين `products` و`items`، و`0021` و`0022` و`0026` تغيّر بيانات موجودة ([تكاملات Sprint 9](./sprint-9-integrations.md) القسم 2).
 6. فعّل الاستعادة لنقطة زمنية / النسخ الاحتياطي من لوحة Neon ودوّن مدة الاحتفاظ في خطتك.
 
 ### 4.2 مفتاح التوقيع ومفتاح التشفير
@@ -187,8 +192,9 @@ DATABASE_URL=DATABASE_URL:latest,DIRECT_DATABASE_URL=DIRECT_DATABASE_URL:latest,
 2. R2 ← Manage API Tokens ← أنشئ Token بصلاحية **Object Read & Write** مقصورة على هذا الـ Bucket. دوّن Account ID و Access Key ID و Secret Access Key.
 3. أنشئ الأسرار `R2_ACCOUNT_ID`، `R2_ACCESS_KEY_ID`، `R2_SECRET_ACCESS_KEY` وأضفها إلى `CLOUDRUN_API_SECRETS` كما في القسم 3.
 4. أضف `FileStorage__R2__Bucket=<bucket>` إلى `CLOUDRUN_API_ENV_VARS`. قيمة `FileStorage__Provider` هي `r2` بالفعل في Production.
-5. اختياري: اربط دوميناً خاصاً بالـ Bucket واضبط `FileStorage__PublicBaseUrl`. **لا تفعل ذلك** قبل نقل صور إثبات الدفع إلى مسار خاص (العيب 9).
-6. **التحقق:** أنشئ إعلاناً بثلاث صور على موقع الإنتاج؛ الصور تظهر في صفحة الإعلان والملفات تظهر في الـ Bucket.
+5. أنشئ Bucket **ثانياً خاصاً** (بدون وصول عام) لصور الإثبات والفيديو، وأعط الـ Token صلاحية القراءة والكتابة على الاثنين، وأضف `FileStorage__R2__PrivateBucket=<name>`.
+6. موصى به: اربط دوميناً خاصاً بالـ Bucket **العام فقط** واضبط `FileStorage__PublicBaseUrl` ومتغير GitHub `MEDIA_PUBLIC_ORIGINS`.
+7. **التحقق:** أنشئ إعلاناً بثلاث صور على موقع الإنتاج؛ الصور تظهر في صفحة الإعلان والملفات تظهر في الـ Bucket.
 
 ### 4.6 البريد (يُنصح بـ Resend)
 1. <https://resend.com/domains> ← أضف دومين الإرسال ووثّقه (سجلات SPF و DKIM في الـ DNS). بدون دومين لا ترسل إلا لعنوانك أنت.
@@ -271,24 +277,25 @@ gcloud scheduler jobs create http jadded-api-scheduled-jobs --project=<PROJECT_I
 
 ### 5.4 تسجيل الدخول بـ Apple
 1. <https://developer.apple.com/account/resources/identifiers/list> ← App ID `com.jadded.app` ← فعّل **Sign in with Apple**.
-2. المتغير: `OAuth__Apple__ClientIds__0=com.jadded.app`. لا حاجة لمفتاح `.p8` (تحقق من ID Token فقط).
+2. المتغير: `OAuth__Apple__ClientIds__0=com.jadded.app`. ولإلغاء ربط Apple عند حذف الحساب أنشئ أيضاً مفتاح `.p8` لـ Sign in with Apple واضبط `OAuth__Apple__TeamId` و`__KeyId` (متغيرات) و`__PrivateKey` (Secret Manager).
 3. **التحقق:** سجّل الدخول من نسخة TestFlight. لا يوجد زر Apple على الويب.
 
 ### 5.5 Expo EAS والمتاجر
 1. <https://expo.dev> ← المشروع `jadded` (المالك `radialprofs-team`). أنشئ Access Token وخزّنه كسر GitHub باسم `EXPO_TOKEN`.
-2. عرّف كل متغيرات `EXPO_PUBLIC_*` لبيئة `production` على expo.dev (الصفان 12 و14). بناء الإنتاج يفشل بدون الرابطين. وأضاف Sprint 8 الوحدتين الأصليتين `expo-image` و`expo-image-manipulator`، لذلك **يلزم بناء متجر جديد**.
+2. عرّف كل متغيرات `EXPO_PUBLIC_*` لبيئة `production` على expo.dev (الصفان 12 و14). بناء الإنتاج يفشل بدون الرابطين. وأضاف Sprint 8 و9 وحدات أصلية (`expo-image`، `expo-image-manipulator`، `@sentry/react-native`، `react-native-compressor`، `expo-video`)، لذلك **يلزم بناء متجر جديد**.
 3. شغّل `deploy-mobile-eas.yml` يدوياً أو ادفع Tag بصيغة `mobile-v*`. الخطة المجانية تسمح بنحو 15 بناء Android + 15 بناء iOS شهرياً.
 4. Google Play (<https://play.google.com/console>): الحساب الشخصي الجديد ملزم باختبار مغلق بـ 12 مختبِراً لمدة 14 يوماً قبل النشر العام. وتحتاج أيضاً رابط سياسة خصوصية منشور، ورابط حذف الحساب (`https://<web-host>/delete-account`)، ونموذج Data Safety.
 5. App Store (<https://appstoreconnect.apple.com>): بيع الاشتراكات والتمييز عبر متصفح خارجي أو تحويل يدوي يتعارض مع بند المراجعة 3.1.1 — احسم القرار قبل الرفع (إخفاء الشراء في iOS أو إضافة الشراء داخل التطبيق).
 6. **التحقق:** النسخة الإنتاجية المثبتة تتصل بـ API الإنتاج (لا `localhost`) وتعرض زر جوجل.
 
 ### 5.6 المراقبة
-1. **التوفر:** <https://console.cloud.google.com/monitoring/uptime> ← فحص HTTPS على `https://<api-host>/health/ready` و`https://<web-host>/` مع تنبيه بالإيميل.
-2. **تتبع الأخطاء (يحتاج تطوير Sprint 9):** أنشئ منظمة على <https://sentry.io> بثلاثة مشاريع (.NET، Next.js، React Native) وجهّز الـ DSNs.
-3. **السجلات:** لوج الـ API بصيغة JSON على stdout ويظهر في Cloud Logging تلقائياً؛ وأخطاء السيرفر تُخزَّن أيضاً في جدول `error_logs` لمدة 7 أيام.
+1. **التوفر:** ينشئها النشر (أربعة فحوص وتنبيهات بالإيميل). اضبط `ALERT_EMAIL`، وفعّل `monitoring.googleapis.com`، وامنح `roles/monitoring.editor`. فحوص قاعدة البيانات كل 5 دقائق قد تُبقي Neon مستيقظاً؛ و`UPTIME_READY_PERIOD_MINUTES` يخففها.
+2. **تتبع الأخطاء:** أنشئ مشاريع Sentry واضبط متغيرات الصف 28. يُحذف محتوى الطلب والكوكيز والرؤوس السرية والإيميلات وأرقام الموبايل والتوكنات.
+3. **اختبار الدخان:** شغّل الـ workflow اليدوي بعد أول نشر (أسماء `SMOKE_*` في [تكاملات Sprint 9](./sprint-9-integrations.md) القسم 4).
+4. **السجلات:** لوج الـ API بصيغة JSON على stdout ويظهر في Cloud Logging تلقائياً؛ وأخطاء السيرفر تُخزَّن أيضاً في جدول `error_logs` لمدة 7 أيام.
 
 ### 5.7 CORS
-أضف `Cors__AllowedOrigins__0=https://<web-host>` إلى `CLOUDRUN_API_ENV_VARS`. الويب يستدعي الـ API عبر سيرفره الخاص (BFF) والموبايل تطبيق Native، فلا يوجد استخدام مشروع يحتاج السماح للجميع.
+الـ workflow يضبط المصادر من `SITE_URL` (مع `CORS_EXTRA_ORIGINS`)، أو من رابط خدمة الويب الموجودة. قيمة `Cors__AllowedOrigins` في `CLOUDRUN_API_ENV_VARS` لها الأولوية على الاثنين. بدون مصدر https لا يبدأ الـ API في Production.
 
 ---
 
@@ -302,8 +309,8 @@ gcloud scheduler jobs create http jadded-api-scheduled-jobs --project=<PROJECT_I
 5. الأدوات لا تُحمّل إلا بعد «موافق» (الاختيار يُحفظ 180 يوماً، وكذلك الرفض) ولا تعمل أبداً على `/admin` و`/account`. ويُحفظ UTM لمدة 90 يوماً من أول زيارة، مثال: `https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg_el_arab_residents&utm_content=video_ar_01`.
 6. **التحقق:** لا طلبات للمزوّدين قبل الموافقة؛ بعدها Meta Pixel Helper يعرض `PageView` و`CompleteRegistration`، و GA4 Realtime يعرض زيارتك.
 
-### 6.2 Universal Links / App Links (Sprint 9)
-تحتاج دوميناً خاصاً، والملفين `/.well-known/apple-app-site-association` و`/.well-known/assetlinks.json` على الويب، و`ios.associatedDomains` و`android.intentFilters` في `Mobile/app.config.js`، ونسخة بناء جديدة.
+### 6.2 Universal Links / App Links (اتبنت في Sprint 9 وتحتاج القيم)
+اضبط `APPLE_TEAM_ID` و`IOS_BUNDLE_ID` و`ANDROID_PACKAGE_NAME` و`ANDROID_CERT_SHA256` (بصمتا Play App Signing ومفتاح الرفع في EAS)، وفعّل Associated Domains على الـ App ID، وابنِ النسخة مع `EXPO_PUBLIC_WEB_URL` العام. تغيير الدومين يحتاج بناءً جديداً.
 
 ### 6.3 صندوق الإشعارات داخل التطبيق (Sprint 10)
 إيميل و Push أحداث الإعلانات ولغة المستخدم المخزنة اتسلموا في Sprint 8. صندوق الإشعارات داخل التطبيق لم يُبنَ بعد.
@@ -317,7 +324,7 @@ Cloudflare Turnstile (<https://dash.cloudflare.com> ← Turnstile) على الت
 ### 6.6 الدومين الخاص (موصى به قبل الإعلانات المدفوعة)
 1. اشترِ الدومين وضع الـ DNS على Cloudflare.
 2. Cloud Run ← Manage custom domains ← اربط `<domain>` بـ `jadded-web` و`api.<domain>` بـ `jadded-api` (ربط الدومين غير متاح في كل المناطق — راجع قبل اختيار المنطقة؛ وإلا استخدم Load Balancer أو Firebase Hosting rewrite).
-3. حدّث: `PublicWeb__BaseUrl`، `SITE_URL`، `EXPO_PUBLIC_API_URL`، `EXPO_PUBLIC_WEB_URL`، `Cors__AllowedOrigins__0`، مصدر JavaScript في Google OAuth، Callback الخاص بـ Paymob، دومين الإرسال في Resend، وتوثيق الدومين في Meta.
+3. حدّث: `PublicWeb__BaseUrl`، `SITE_URL`، `EXPO_PUBLIC_API_URL`، `EXPO_PUBLIC_WEB_URL` (ثم بناء موبايل جديد)، `Cors__AllowedOrigins__0` لو ضبطته يدوياً، Search Console، مصدر JavaScript في Google OAuth، Callback الخاص بـ Paymob، دومين الإرسال في Resend، وتوثيق الدومين في Meta.
 
 ---
 
@@ -334,6 +341,8 @@ Cloudflare Turnstile (<https://dash.cloudflare.com> ← Turnstile) على الت
 | سياسة الخصوصية / الشروط | `https://<web-host>/privacy`، `/terms` | المتاجر، شاشة موافقة جوجل، Meta | — |
 | تشغيل الوظائف المجدولة | `https://<api-host>/api/internal/jobs/run` | Cloud Scheduler (عن طريق الـ workflow) | الرأس `X-Jobs-Secret` |
 | فحوص الصحة | `https://<api-host>/health/live`، `/health/ready`، `/health/jobs` | مراقب التوفر | — |
+| روابط التطبيق | `https://<web-host>/.well-known/apple-app-site-association`، `/.well-known/assetlinks.json` | يقدمها الويب | `404` حتى تُضبط المتغيرات |
+| خريطة الموقع | `https://<web-host>/sitemap.xml` | Google Search Console | — |
 
 ---
 
@@ -343,13 +352,17 @@ Cloudflare Turnstile (<https://dash.cloudflare.com> ← Turnstile) على الت
 - [ ] `GCP_PROJECT_ID`، `GCP_WORKLOAD_IDENTITY_PROVIDER`، `GCP_SERVICE_ACCOUNT`، `GCP_REGION` مضبوطة، وبيئة `production` لها مراجع إلزامي.
 - [ ] `BOOTSTRAP_ADMIN_EMAIL` مضبوط و`BOOTSTRAP_ADMIN_PASSWORD` في Secret Manager، وسر GitHub القديم ممسوح، ودخول الأدمن يعمل.
 - [ ] `JOBS_TRIGGER_SECRET` موجود وأدوار IAM ممنوحة **قبل** الدمج في `Production`.
-- [ ] الترحيلات `0011`–`0020` جُرِّبت على فرع Neon.
+- [ ] الترحيلات `0011`–`0027` جُرِّبت على فرع Neon، وأُخذ فرع احتياطي قبل النشر مباشرة.
+- [ ] `BFF_CLIENT_IP_SECRET` والـ Bucket الخاص و`SITE_URL` مضبوطة، والـ API والويب والموبايل نُشرت معاً.
+- [ ] راجعت أرقام الموبايل المكررة التي مُسحت في `audit_log` بعد النشر.
+- [ ] البيانات القانونية مكتملة، ومراجعة المحامي تمت، وشريط المسودة أُزيل.
+- [ ] اختبار الدخان ناجح، وخريطة الموقع مرسلة في Search Console.
 - [ ] أسرار R2 والـ Bucket مضبوطة، ورفع صورة ينجح على الإنتاج.
 - [ ] مزوّد البريد مضبوط، وكود التسجيل يصل.
 - [ ] معرّفات جوجل مضبوطة في الـ API والويب والموبايل، والزر ظاهر ويعمل.
 - [ ] `PublicWeb__BaseUrl`، `SITE_URL`، `EXPO_PUBLIC_API_URL`، `EXPO_PUBLIC_WEB_URL` تشير إلى الإنتاج.
 - [ ] `NEXT_PUBLIC_DEMO_MODE` قيمته `false` (أو غير مضبوط) في نسخة الإنتاج.
-- [ ] `Cors__AllowedOrigins__0` مضبوط.
+- [ ] مصادر CORS صحيحة (من `SITE_URL` أو من ضبطك اليدوي).
 - [ ] بيانات الدفع اليدوي مُدخلة في `/admin/payments`.
 - [ ] جوب Cloud Scheduler موجود وآخر محاولة له ناجحة.
 - [ ] حدود الإطلاق المجاني مراجعة في `/admin/plans`، وإحداثيات الأحياء مصححة في `/admin/geo`.

@@ -1,8 +1,8 @@
 # جَدِّد — قائمة فحص الطلوع للإنتاج (Production Go-Live Checklist)
 
-- **التاريخ:** 25 ديسمبر 2026 — محدّثة بعد Sprint 8.
+- **التاريخ:** 25 ديسمبر 2026 — محدّثة بعد Sprint 9.
 - **لمن:** `@i-radi` — تمشي عليها بند بند قبل ما تعلن عن التطبيق.
-- **التفاصيل الكاملة لكل بند:** [التقرير الشامل للتكاملات](./integrations-master-report-ar.md) (رقم القسم مذكور جنب كل بند)، و[تكاملات Sprint 8](./sprint-8-integrations.md).
+- **التفاصيل الكاملة لكل بند:** [التقرير الشامل للتكاملات](./integrations-master-report-ar.md) (رقم القسم مذكور جنب كل بند)، و[تكاملات Sprint 8](./sprint-8-integrations.md) و[تكاملات Sprint 9](./sprint-9-integrations.md).
 - **نشر الموبايل على المتاجر:** [دليل النشر على Google Play و Apple](./store-publishing-guide-ar.md).
 - **قاعدة:** ممنوع كتابة أي مفتاح أو كلمة سر حقيقية في هذا الملف أو في git.
 
@@ -15,7 +15,7 @@
 | 🔴 | مانع إطلاق — ما ينفعش تطلع من غيره |
 | 🟠 | لازم قبل الإعلانات المدفوعة أو قبل المتاجر |
 | 🟢 | مؤجل — بعد الإطلاق |
-| 🛠️ | محتاج كود من Sprint 9 الأول |
+| 🛠️ | لسه محتاج كود |
 
 ---
 
@@ -124,13 +124,48 @@ gcloud scheduler jobs create http jadded-api-scheduled-jobs \
 - ☐ حدّدت عنوان الويب النهائي (دومين خاص أو رابط Cloud Run).
 - ☐ أضفت متغير GitHub `SITE_URL` (Variable مش Secret، https من غير مسار). الـ workflow بيمرّره للويب كـ `SITE_URL` وللـ API كـ `PublicWeb__BaseUrl`.
 - ☐ لو ما ضبطتهوش: ⚠️ روابط الإيميلات هتشاور على `https://jadded.eg` الافتراضي.
-- ☐ `Cors__AllowedOrigins__0` مضبوط على عنوان الويب.
+- ☐ مصدر CORS على عنوان الويب (تلقائي من `SITE_URL`، البند 8-ب).
 - **التأكد:** شاركت إعلان على واتساب: المعاينة فيها الصورة والعنوان والسعر، واللينك بيفتح الإنتاج.
 
 ### 8. إعدادات لازم تتأكد إنها مقفولة
 - ☐ `NEXT_PUBLIC_DEMO_MODE` قيمته `false` أو مش مضبوط. ⚠️ لو `true` أي حد يدخل بأي باسورد و`admin@jadded.eg` ياخد صلاحية أدمن.
 - ☐ `TestTools__Enabled` مش مضبوط على الإنتاج.
 - ☐ مفيش أي قيمة من `appsettings.Development.json` مستخدمة على الإنتاج.
+
+### 8-ب. موانع النشر الخاصة بـ Sprint 9 *([Sprint 9 — القسم 1](./sprint-9-integrations.md))* 🔴
+> ⚠️ **خلّص البنود دي قبل الـ Merge لـ `Production`.** والـ API والويب والموبايل **لازم يتنشروا مع بعض**: التسجيل بقى بيشترط نسخة الشروط المقبولة، فأي ويب أو تطبيق قديم مش هيعرف يسجّل حساب.
+
+- ☐ متغير GitHub `SITE_URL` مضبوط (https من غير مسار ولا `/` في الآخر). منه الـ workflow بيضبط `Cors__AllowedOrigins__0`؛ والـ API **مش هيقوم** في Production من غير مصدر https. (`CORS_EXTRA_ORIGINS` اختياري لعناوين إضافية زي `www`.)
+- ☐ لو `CLOUDRUN_API_ENV_VARS` فيه `Cors__AllowedOrigins`، اتأكدت إنه صح — لأنه بيلغي القيمة التلقائية.
+- ☐ أنشأت السر `BFF_CLIENT_IP_SECRET` (من Git Bash أو Cloud Shell) وحساب تشغيل **الـ API وحساب تشغيل الويب** ليهم `roles/secretmanager.secretAccessor` عليه، وحساب النشر يقدر يشوفه:
+
+```bash
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets create BFF_CLIENT_IP_SECRET --data-file=- --project=<PROJECT_ID>
+```
+
+- ☐ أنشأت Bucket **خاص** في R2 (من غير وصول عام ولا دومين)، مختلف عن العام، والـ Token له قراءة وكتابة على الاثنين، وأضفت `FileStorage__R2__PrivateBucket=<name>` في `CLOUDRUN_API_ENV_VARS`. من غيره التطبيق بيشتغل لكن رفع إثبات الدفع والفيديو بيترفض بـ `503 PRIVATE_STORAGE_UNCONFIGURED`.
+- ☐ (للفيديو) متغير GitHub `MEDIA_PRIVATE_ORIGINS` = `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` (`production-cd.yml` بيمرره للويب؛ من غيره النشر بيدي تحذير بس والمتصفح يسمح بفيديو من أي مصدر https).
+- ☐ (موصى به) `MEDIA_PUBLIC_ORIGINS` = عنوان الصور العام.
+- **التأكد:** النشر من غير خطأ «No CORS origin» ولا تحذير «Client IP forwarding is off»، وقدرت تسجّل حساب جديد من الموقع، ومفيش خطأ «No private bucket» في اللوج.
+
+### 8-ج. الترحيلات `0021`–`0027` 🔴
+> ما اتجربتش على بيانات حقيقية. **الـ CI، وبالتالي أول تشغيل للترحيلات على PostgreSQL حقيقي، بيحصل لما تفتح الـ Pull Request — مش بمجرد Push لفرع الميزة.** (`ci.yml` بيشتغل كمان على Push لـ `QA`/`Staging` أو تشغيل يدوي.)
+
+| الملف | بيعمل إيه | بيغيّر بيانات؟ |
+| :--- | :--- | :--- |
+| `0021` | رقم موبايل واحد لكل حساب، عدّاد محاولات الدخول، طابور مسح الملفات، روابط إثبات خاصة | ⚠️ **نعم**: يوحّد صيغة الأرقام، و**يمسح الرقم المكرر من كل الحسابات ما عدا واحد**، ويمسح بيانات الحملة وملفات الحسابات المحذوفة |
+| `0022` | جدول الحظر وإعدادات أقل إصدار | ⚠️ **نعم**: يفضّي الإيميل المتبقي للحسابات المحذوفة |
+| `0023` | سجل كشف الأرقام، تاريخ أول نشر، فهارس التدقيق | يملأ `first_published_at` من تاريخ الموافقة |
+| `0024` | تسجيل قبول الشروط، توسيع الاسم لـ 160 | لا |
+| `0025` | أعمدة الصور المصغّرة وتحويل الروابط القديمة | الوظيفة المجدولة تولّد المصغّرات (50 صورة كل مرة) |
+| `0026` | البحث العربي (`pg_trgm`) وعدّ المشاهدات | ⚠️ يملأ نص البحث لكل الإعلانات |
+| `0027` | الفيديو | يفعّل الفيديو لفئات الأجهزة الكهربائية |
+
+- ☐ جربت كل الترحيلات على فرع Neon (نفس خطوات 1-ب، ومن غير مفاتيح التخزين والبريد الحقيقية).
+- ☐ الـ CI أخضر على الـ Pull Request.
+- ☐ أخذت **فرع Neon احتياطي قبل النشر مباشرة** (مدة الاستعادة في الخطة المجانية قصيرة جداً).
+- ☐ على الفرع: `select cardinality(show_trgm('غسالة'));` أكبر من صفر.
+- ☐ بعد النشر: `select target, old_value from public.audit_log where action = 'PHONE_CLEARED_DUPLICATE';` وتواصلت مع البائعين دول (المشترين مش هيقدروا يكشفوا رقمهم لحد ما يضيفوه تاني).
 
 ---
 
@@ -190,25 +225,37 @@ https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg
 
 - **التأكد:** قبل «موافق» مفيش أي طلبات لجوجل أو Meta أو Clarity؛ بعدها Meta Pixel Helper بيعرض `PageView` و`CompleteRegistration`؛ مفيش تتبع على `/admin` و`/account`؛ والحساب الجديد ظاهر بمصدر الحملة في `/admin/users`.
 
-### 13. المراقبة *(5.6)*
-- ☐ فحص Uptime على `/health/ready` وعلى الصفحة الرئيسية مع تنبيه بالإيميل.
-- ☐ Sentry متوصل بالـ API والويب والموبايل. 🛠️ `STORY-062`
-- ☐ جرّبت استعادة نسخة احتياطية من Neon مرة واحدة.
+### 13. المراقبة *([Sprint 9 — الأقسام 3 و4](./sprint-9-integrations.md))*
+- ☐ فعّلت `monitoring.googleapis.com` وأعطيت حساب النشر `roles/monitoring.editor`.
+- ☐ متغير GitHub `ALERT_EMAIL` مضبوط (من غيره الفحوص بتتعمل ومحدش بيتبلّغ). `UPTIME_READY_PERIOD_MINUTES` اختياري (الافتراضي 5).
+- ☐ بعد النشر ظهرت الفحوص الأربعة، وجربت واحد فاشل ووصلني الإيميل.
+- ☐ بعد أسبوع راجعت استهلاك Neon (فحوص قاعدة البيانات ممكن تمنعه ينام).
+- ☐ Sentry: `SENTRY_DSN_API`، `NEXT_PUBLIC_SENTRY_DSN`، `SENTRY_DSN_WEB` (اختياري)، ولخرائط المصدر `SENTRY_ORG`، `SENTRY_PROJECT` والسر `SENTRY_AUTH_TOKEN`. وفي EAS: `EXPO_PUBLIC_SENTRY_DSN` و`SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN`.
+- ☐ جربت خطأ من كل تطبيق، ومفيش فيه رقم ولا إيميل ولا توكن.
+- ☐ اختبار الدخان (Actions ← Smoke test): `SMOKE_API_URL`، `SMOKE_ADMIN_EMAIL`، `SMOKE_ADMIN_PASSWORD`، `SMOKE_SELLER_EMAIL`، `SMOKE_SELLER_PASSWORD`، `PRODUCTION_API_URL`، وعلّمت `allow_production`. النتيجة «Smoke test passed».
+- ☐ جرّبت استعادة نسخة من Neon مرة واحدة وكتبتها في [`neon-backup-restore.md`](../../../docs/playbook/neon-backup-restore.md).
 
-### 14. الأمان 🛠️ `STORY-056`
-- ☐ رؤوس الأمان (HSTS، CSP…) موجودة.
-- ☐ صور إثبات الدفع مش متاحة من غير تسجيل دخول.
-- ☐ كلمة سر الأدمن الأول في Secret Manager مش متغير بيئة. *(اتنفذت في Sprint 8 — اتأكد من الـ Revision الحالي)*
+### 14. الأمان *(اتنفذت في Sprint 9 — للتأكد)*
+- ☐ رؤوس الأمان (HSTS، CSP…) موجودة، ومفيش أخطاء CSP في Console المتصفح.
+- ☐ صورة إثبات الدفع من غير تسجيل دخول ترجع `401`، ومن حساب تاني `403`.
+- ☐ كلمة سر الأدمن الأول في Secret Manager مش متغير بيئة.
 - ☐ رقم الموبايل ما يتكررش بين حسابين.
+- ☐ بعد 5 محاولات دخول غلط بيطلب الانتظار.
 
-### 15. الصفحات القانونية 🛠️ `STORY-058`
-- ☐ الشروط، الخصوصية، نصائح الأمان، السلع الممنوعة، اتصل بنا — عربي وإنجليزي ومراجعة منك.
-- ☐ رابط حذف الحساب العام شغال: `https://<web-host>/delete-account`.
+### 15. الصفحات القانونية 🔴 قبل المتاجر
+> ⚠️ الصفحات **مسودة وعليها شريط تنبيه ولم يراجعها محامٍ**.
+- ☐ متغيرا GitHub `NEXT_PUBLIC_SUPPORT_EMAIL` و`NEXT_PUBLIC_SUPPORT_WHATSAPP` (وقت البناء، وبيختفوا لو فاضيين).
+- ☐ سلّمت اسم الكيان القانوني وعنوانه ومزوّد البريد المستخدم — دي **تعديل كود** في `Web/src/content/legal/meta.ts`.
+- ☐ محامٍ راجع النص وقائمة المزوّدين ومدد الاحتفاظ، وبعدها `LEGAL_IS_DRAFT = false`.
+- ☐ الصفحات الثمانية (`/terms`، `/privacy`، `/safety`، `/prohibited-items`، `/contact`، `/about`، `/faq`، `/delete-account`) بتفتح عربي وإنجليزي من غير دخول.
 
 ### 16. الموبايل *(5.3، 5.5)*
 - ☐ `EXPO_TOKEN` في GitHub Secrets.
 - ☐ `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_WEB_URL` (https) مضبوطين لبيئة `production` على expo.dev. ⚠️ من غيرهم بناء `production` بيفشل.
-- ☐ عملت **بناء متجر جديد** (فيه `expo-image` و`expo-image-manipulator`)، وجربت رفع صور من الكاميرا على جهاز حقيقي.
+- ☐ عملت **بناء متجر جديد** (فيه `expo-image`، `expo-image-manipulator`، Sentry، `react-native-compressor`، `expo-video`)، وجربت الصور والفيديو على جهاز حقيقي.
+- ☐ متغيرات روابط التطبيق في GitHub: `APPLE_TEAM_ID`، `IOS_BUNDLE_ID`، `ANDROID_PACKAGE_NAME`، `ANDROID_CERT_SHA256`، والملفين تحت `/.well-known` بيرجعوا JSON.
+- ☐ مفتاح Apple: `OAuth__Apple__TeamId`، `OAuth__Apple__KeyId`، والسر `OAuth__Apple__PrivateKey`.
+- ☐ من `/admin/plans`: أقل إصدار ورابط المتجر لكل منصة (فاضي = محدش يتمنع).
 - ☐ `google-services.json` مرفوع كسر ملف باسم `GOOGLE_SERVICES_JSON`.
 - ☐ مفتاح FCM V1 مرفوع في EAS Credentials.
 - ☐ Sign in with Apple مفعّل على App ID، و`OAuth__Apple__ClientIds__0` مضبوط.
@@ -217,6 +264,8 @@ https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg
 - ☐ خلصت خطوات [دليل النشر على المتاجر](./store-publishing-guide-ar.md).
 
 ### 17. لوحة الأدمن جاهزة للتشغيل
+- ☐ من `/admin`: راجعت مؤشرات اللوحة وإعدادات الإيميل التجميعي (مفعّل؛ 12 ساعة للإعلانات والبلاغات، 6 لإثباتات الدفع، و6 بين الرسائل).
+- ☐ من `/admin/categories` و`/admin/plans`: الفئات المسموح فيها الفيديو وحدّي المدة (30 ث) والحجم (25 ميجا). ملف الفيديو المحذوف بيتحفظ 30 يوم لو على الإعلان بلاغ مفتوح.
 - ☐ راجعت من `/admin/plans` ← «وضع الإطلاق المجاني»: الباقات المدفوعة مقفولة، حد الأفراد 5، حد التجار 3، المدة 30 يوم، وقررت «أفراد فقط» الافتراضي.
 - ☐ صححت إحداثيات أحياء برج العرب التسعة من `/admin/geo`.
 - ☐ راجعت الحد الأدنى للسعر لكل فئة.
@@ -252,6 +301,7 @@ https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg
 ## المرحلة (و) — يوم الإطلاق
 
 - ☐ كل بنود 🔴 عليها ✅.
+- ☐ Search Console: أضفت الموقع وأرسلت `https://<web-host>/sitemap.xml`، و`/robots.txt` بيعرض دوميني (العربي فقط بيتأرشف).
 - ☐ فيه 50 إعلان حقيقي على الأقل، منهم 30 من أفراد.
 - ☐ حصة إعلانات التجار ≤ 40%.
 - ☐ رقم واتساب الدعم شغال ومكتوب في صفحة «اتصل بنا».
@@ -265,9 +315,10 @@ https://<web-host>/?utm_source=facebook&utm_medium=paid_social&utm_campaign=borg
 
 | المكان | الأسماء |
 | :--- | :--- |
-| **Secret Manager** | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SIGNING_KEY`, `SECRETS_ENCRYPTION_KEY`, `JOBS_TRIGGER_SECRET`, `BOOTSTRAP_ADMIN_PASSWORD`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY` |
-| **GitHub Secrets** | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `EXPO_TOKEN` |
+| **Secret Manager** | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SIGNING_KEY`, `SECRETS_ENCRYPTION_KEY`, `JOBS_TRIGGER_SECRET`, `BOOTSTRAP_ADMIN_PASSWORD`, `BFF_CLIENT_IP_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`، ومفتاح Apple الخاص (الاسم من اختيارك) |
+| **GitHub Secrets** | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `EXPO_TOKEN`, `SENTRY_AUTH_TOKEN`، و`SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD`, `SMOKE_SELLER_EMAIL`, `SMOKE_SELLER_PASSWORD`, `SMOKE_DATABASE_URL` (داخل الـ Environment) |
 | **GitHub Variables** | `SITE_URL`, `GCP_REGION`, `GCP_SCHEDULER_REGION`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_FULLNAME` (أو Secrets)، `CLOUDRUN_API_SECRETS`, `CLOUDRUN_API_ENV_VARS`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID` |
-| **داخل `CLOUDRUN_API_ENV_VARS`** | `PublicWeb__BaseUrl`, `Email__Provider`, `Email__From`, `Email__TeamInbox`, `FileStorage__R2__Bucket`, `OAuth__Google__ClientIds__0`, `OAuth__Google__ClientIds__1`, `OAuth__Apple__ClientIds__0`, `Cors__AllowedOrigins__0` |
+| **GitHub Variables (Sprint 9)** | `CORS_EXTRA_ORIGINS`, `MEDIA_PUBLIC_ORIGINS`, `MEDIA_PRIVATE_ORIGINS`, `SENTRY_DSN_API`, `SENTRY_DSN_WEB`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP`, `ALERT_EMAIL`, `UPTIME_READY_PERIOD_MINUTES`, `APPLE_TEAM_ID`, `IOS_BUNDLE_ID`, `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256`, `SMOKE_API_URL`, `SMOKE_WEB_URL`, `SMOKE_EMAIL_DOMAIN`, `PRODUCTION_API_URL` |
+| **داخل `CLOUDRUN_API_ENV_VARS`** | `PublicWeb__BaseUrl`, `Email__Provider`, `Email__From`, `Email__TeamInbox`, `FileStorage__R2__Bucket`, `OAuth__Google__ClientIds__0`, `OAuth__Google__ClientIds__1`, `OAuth__Apple__ClientIds__0`, `Cors__AllowedOrigins__0`, `FileStorage__R2__PrivateBucket`, `FileStorage__PublicBaseUrl`, `OAuth__Apple__TeamId`, `OAuth__Apple__KeyId` |
 | **خدمة الويب على Cloud Run** | `SITE_URL` (الـ workflow بيضبطه من متغير GitHub) |
-| **EAS (بيئة production)** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`، وسر الملف `GOOGLE_SERVICES_JSON` |
+| **EAS (بيئة production)** | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`، `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`، وسر الملف `GOOGLE_SERVICES_JSON` |
